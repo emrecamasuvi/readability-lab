@@ -1,5 +1,5 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { relative, resolve } from "node:path";
+import { dirname, relative, resolve } from "node:path";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import * as z from "zod";
@@ -30,23 +30,28 @@ import {
   type ClaimKind,
   type OutcomeDomain,
 } from "@camasuvi/readability-lab-core";
-import { ALL_SCENARIOS, inspectUrl, parseViewport, type ScenarioKind } from "@camasuvi/readability-lab-cli";
+import { ALL_SCENARIOS, inspectUrl, parseViewport, toUrl, type ScenarioKind } from "@camasuvi/readability-lab-cli";
+import { createGuard, HELP, parseServerArgs, type ServerOptions } from "./guard.js";
 
 const text = (t: string) => ({ content: [{ type: "text" as const, text: t }] });
 
-function loadMaybe<T>(value: unknown, parse: (v: unknown) => T): T | null {
-  if (value === undefined || value === null || value === "") return null;
-  if (typeof value === "string") return parse(JSON.parse(readFileSync(resolve(value), "utf8")));
-  return parse(value);
-}
+
 
 const KINDS = ["accessibility-failure", "needs-review", "heuristic-deviation", "unsupported-check", "preference", "experiment-idea", "pass"] as const;
 
-export function createServer(): McpServer {
+export function createServer(options: ServerOptions = { roots: [process.cwd()], allowPrivateNetwork: false }): McpServer {
   const server = new McpServer({ name: "readability-lab", version: VERSION });
+  const guard = createGuard(options);
+
+  /** An inline object, or a path to a JSON file inside the allowed folders. */
+  function loadMaybe<T>(value: unknown, parse: (v: unknown) => T): T | null {
+    if (value === undefined || value === null || value === "") return null;
+    if (typeof value === "string") return parse(JSON.parse(readFileSync(guard.path(value, "read"), "utf8")));
+    return parse(value);
+  }
 
   const inspectShape = {
-    target: z.string().describe("URL (http/https/file) or local HTML path. Local dev servers are fine."),
+    target: z.string().describe("URL (http/https) or a local HTML path inside the server's allowed folders. Local dev servers (localhost) are fine; private-network addresses need the server's --allow-private-network flag."),
     selector: z.string().optional().describe("CSS selector of the reading region. Strongly recommended; otherwise auto-detected."),
     viewport: z.string().optional().describe("desktop|laptop|tablet|phone|WIDTHxHEIGHT[@DPR]. Default desktop 1280x800."),
     scenarios: z.array(z.enum(["text-spacing", "reflow-320", "zoom-200"])).optional().describe("Extra scenarios. Default: all three."),
@@ -60,8 +65,14 @@ export function createServer(): McpServer {
 
   async function runInspect(args: { target: string; selector?: string; viewport?: string; scenarios?: ScenarioKind[]; recipe?: unknown; profile?: unknown; policy?: unknown; outDir?: string; browser?: "chromium" | "firefox" | "webkit"; waitFor?: string }) {
     const policy = loadMaybe(args.policy, (v) => Policy.parse(v)) ?? undefined;
-    const out = args.outDir ? resolve(args.outDir) : null;
+    const out = args.outDir ? guard.path(args.outDir, "write to") : null;
+    const url = toUrl(args.target);
+    if (!/^(https?|file):/i.test(url)) throw new Error(`Unsupported target ${args.target}: use an http(s) URL or a local HTML path.`);
+    if ((args.browser ?? "chromium") !== "chromium" && !options.allowPrivateNetwork) throw new Error("The network policy needs Chromium. Use the default browser, or start the server with --allow-private-network.");
+    const network = await guard.forTarget(url);
+    if (network.targetReason) throw new Error(`Refusing to open ${args.target}: ${network.targetReason}.`);
     const { report, operationalErrors } = await inspectUrl({
+      requestGuard: options.allowPrivateNetwork && !url.startsWith("file:") ? undefined : network.check,
       target: args.target,
       selector: args.selector ?? null,
       viewport: parseViewport(args.viewport),
@@ -91,9 +102,10 @@ export function createServer(): McpServer {
     {
       title: "Inspect a reading region in a real browser",
       description:
-        "Measures rendered line lengths, typography, contrast, clipping and reflow for the reading region of a page, runs WCAG 1.4.12/1.4.10 checks (real browser) and a 200% zoom approximation, and returns findings separated into accessibility failures, needs-review, heuristic deviations, unsupported checks, preferences and experiment ideas, each with evidence claim IDs. Nothing is sent to remote services.",
+        "Measures rendered line lengths, typography, contrast, clipping and reflow for the reading region of a page, runs WCAG 1.4.12/1.4.10 checks (real browser) and a 200% zoom approximation, and returns findings separated into accessibility failures, needs-review, heuristic deviations, unsupported checks, preferences and experiment ideas, each with evidence claim IDs. The page is loaded in a local browser, so it makes its own network requests; measurements and reports are not sent anywhere. With outDir, report files and screenshots are written there.",
       inputSchema: inspectShape,
-      annotations: { readOnlyHint: true, openWorldHint: false },
+      // Loads arbitrary web pages and can write report files: neither read-only nor closed-world.
+      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     },
     async (args) => {
       const r = await runInspect(args as never);
@@ -108,7 +120,7 @@ export function createServer(): McpServer {
       title: "Check a page against project policy",
       description: "Like rl_inspect, but returns the policy gate verdict (pass/warn/fail). By default only performed accessibility failures fail; heuristic deviations never do.",
       inputSchema: inspectShape,
-      annotations: { readOnlyHint: true, openWorldHint: false },
+      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     },
     async (args) => {
       const r = await runInspect(args as never);
@@ -122,14 +134,18 @@ export function createServer(): McpServer {
       title: "Compare two reports",
       description: "Compares before/after report.json files. Flags differing conditions (viewport, browser, content fingerprint, scenarios, policy) and separates resolved, introduced and untested findings. Layout measurements only — never reading-performance results.",
       inputSchema: { before: z.string().describe("Path to before report.json"), after: z.string().describe("Path to after report.json"), out: z.string().optional().describe("Write comparison markdown here") },
-      annotations: { readOnlyHint: true },
+      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     },
     async ({ before, after, out }) => {
-      const b = Report.parse(JSON.parse(readFileSync(resolve(before), "utf8")));
-      const a = Report.parse(JSON.parse(readFileSync(resolve(after), "utf8")));
+      const b = Report.parse(JSON.parse(readFileSync(guard.path(before, "read"), "utf8")));
+      const a = Report.parse(JSON.parse(readFileSync(guard.path(after, "read"), "utf8")));
       const cmp = compareReports(b, a);
       const md = comparisonToMarkdown(cmp, b, a);
-      if (out) writeFileSync(resolve(out), md);
+      if (out) {
+        const file = guard.path(out, "write to");
+        mkdirSync(dirname(file), { recursive: true });
+        writeFileSync(file, md);
+      }
       return text(md);
     },
   );
@@ -150,8 +166,11 @@ export function createServer(): McpServer {
     },
     async ({ query, kinds, outcomes, questionId, nrqiOnly }) => {
       const q = QUESTIONS.find((x) => x.id === questionId);
+      if (questionId && !q) throw new Error(`Unknown questionId "${questionId}". Use one of: ${QUESTIONS.map((x) => x.id).join(", ")}.`);
       let list = searchClaims({ text: query, kinds: kinds as ClaimKind[] | undefined, outcomes: outcomes as OutcomeDomain[] | undefined, nrqiOnly });
+      // A question names its claims, or describes them by outcome (same logic as the workbench atlas).
       if (q?.claimIds.length) list = list.filter((c) => q.claimIds.includes(c.id));
+      else if (q?.query?.outcomes) list = list.filter((c) => c.outcomes.some((o) => q.query!.outcomes!.includes(o)));
       return text(list.map((c) => `${c.id} r${c.revision} [${c.kind}; evidence ${c.evidenceStrength}; ${c.status}] ${c.title}${c.noReliableQuantitativeImprovement ? ` — ${NRQI}` : ""}\n  ${c.plain}`).join("\n") || "No matching claims.");
     },
   );
@@ -185,7 +204,8 @@ export function createServer(): McpServer {
       annotations: { readOnlyHint: true },
     },
     async ({ recipe, format, scope, important }) => {
-      const r = loadMaybe(recipe, (v) => Recipe.parse(v))!;
+      const r = loadMaybe(recipe, (v) => Recipe.parse(v));
+      if (!r) throw new Error("recipe is required: pass a recipe object or the path of a recipe JSON file.");
       if (format === "css") return text(recipeToCss(r, { scope, important }));
       if (format === "tokens") return text(JSON.stringify(recipeToTokens(r), null, 2));
       if (format === "spec") return text(designSpec(r));
@@ -208,7 +228,11 @@ export function createServer(): McpServer {
   return server;
 }
 
-export async function main() {
-  const server = createServer();
+export async function main(argv: string[] = process.argv.slice(2)) {
+  if (argv.includes("--help") || argv.includes("-h")) {
+    console.error(HELP); // stdout carries the protocol
+    return;
+  }
+  const server = createServer(parseServerArgs(argv, process.cwd()));
   await server.connect(new StdioServerTransport());
 }

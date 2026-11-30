@@ -1,5 +1,8 @@
+import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
+import { createServer as createHttpServer, request as httpRequest } from "node:http";
 import { createRequire } from "node:module";
+import { connect as netConnect } from "node:net";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
@@ -44,8 +47,11 @@ export function parseViewport(v: string | undefined): Viewport {
   if (!v) return { ...VIEWPORTS.desktop };
   if (v in VIEWPORTS) return { ...VIEWPORTS[v as keyof typeof VIEWPORTS] };
   const m = /^(\d+)x(\d+)(?:@(\d+(?:\.\d+)?))?$/.exec(v);
-  if (!m) throw new Error(`Bad viewport "${v}". Use desktop|laptop|tablet|phone or WIDTHxHEIGHT[@DPR].`);
-  return { width: +m[1]!, height: +m[2]!, deviceScaleFactor: m[3] ? +m[3] : 1 };
+  if (!m) throw new UsageError(`Bad viewport "${v}". Use desktop|laptop|tablet|phone or WIDTHxHEIGHT[@DPR].`);
+  const vp = { width: +m[1]!, height: +m[2]!, deviceScaleFactor: m[3] ? +m[3] : 1 };
+  if (vp.width < 100 || vp.height < 100 || vp.width > 10000 || vp.height > 10000) throw new UsageError(`Bad viewport "${v}": width and height must be between 100 and 10000 CSS px.`);
+  if (vp.deviceScaleFactor <= 0 || vp.deviceScaleFactor > 8) throw new UsageError(`Bad viewport "${v}": device pixel ratio must be above 0 and at most 8.`);
+  return vp;
 }
 
 export function toUrl(target: string): string {
@@ -85,18 +91,31 @@ interface PageInspectResult {
   fit: { charsPerCh: number | null; achievedMedianCpl: number | null; iterations: number; css: string } | null;
 }
 
-async function ensureInspector(page: Page): Promise<void> {
-  const has = await page.evaluate(() => typeof (globalThis as Record<string, unknown>).ReadabilityLabInspector !== "undefined").catch(() => false);
-  if (!has) await page.addScriptTag({ content: inspectorSource() });
+const installed = new WeakMap<Page, string>();
+
+/**
+ * Install the inspector under a name the page cannot know or overwrite, and return that name.
+ * The page's own `ReadabilityLabInspector` global, if any, is never trusted: a page could
+ * define one that reports whatever it likes. Evaluating through the browser protocol also
+ * works under a strict Content Security Policy.
+ */
+async function ensureInspector(page: Page): Promise<string> {
+  const known = installed.get(page);
+  if (known && (await page.evaluate((k) => k in globalThis, known).catch(() => false))) return known;
+  const key = `__rl_${randomBytes(16).toString("hex")}`;
+  // The bundle is one `var ReadabilityLabInspector = ...` statement; inside this function it is a local.
+  await page.evaluate(`(() => { ${inspectorSource()}\n;Object.defineProperty(globalThis, ${JSON.stringify(key)}, { value: Object.freeze({ ...ReadabilityLabInspector }) }); })()`);
+  installed.set(page, key);
+  return key;
 }
 
 /** Run the in-page inspector on an already loaded Playwright page. Usable from Playwright tests. */
 export async function inspectPage(page: Page, opts: InspectPageOptions = {}): Promise<PageInspectResult> {
-  await ensureInspector(page);
+  const key = await ensureInspector(page);
   // Bounded: a font request that never finishes must not hang the run. The report's fonts status says "loading" then.
   await page.evaluate((ms) => Promise.race([document.fonts?.ready.then(() => undefined), new Promise<void>((r) => setTimeout(r, ms))]), FONT_WAIT_MS).catch(() => undefined);
-  return page.evaluate((o: InspectPageOptions) => {
-    const api = (globalThis as unknown as { ReadabilityLabInspector: typeof import("@camasuvi/readability-lab-inspector") }).ReadabilityLabInspector;
+  return page.evaluate(({ o, key }: { o: InspectPageOptions; key: string }) => {
+    const api = (globalThis as unknown as Record<string, typeof import("@camasuvi/readability-lab-inspector")>)[key]!;
     const reg = api.findRegion(document, o.selector ?? null);
     const base = { scenarioId: o.scenarioId, privacy: o.privacy, exceptionSelectors: o.exceptionSelectors, pageOverflow: o.pageOverflow };
     // A missing explicit region is an error: never apply settings to, or measure, something else.
@@ -105,7 +124,7 @@ export async function inspectPage(page: Page, opts: InspectPageOptions = {}): Pr
     const opts = { ...base, element: reg.element, selector: reg.selector, regionMethod: reg.method };
     const res = o.textSpacing ? api.inspectWithTextSpacing(opts) : api.inspect(opts);
     return { ...res, fit } as unknown as PageInspectResult;
-  }, opts) as Promise<PageInspectResult>;
+  }, { o: opts, key }) as Promise<PageInspectResult>;
 }
 
 export interface InspectUrlOptions {
@@ -127,6 +146,88 @@ export interface InspectUrlOptions {
   exceptions?: RuleException[];
   /** Inspect the document even when the server answers with an HTTP error status. */
   allowHttpErrors?: boolean;
+  /**
+   * Decide, per URL, whether the browser may request it: return a reason to block, or null to
+   * allow. It is asked for the page, every redirect hop, subresources and WebSockets, before
+   * any connection is made (HTTPS and WebSocket URLs are reduced to https://host:port/).
+   * Used by the MCP server to keep pages away from local files and private network addresses.
+   * Chromium only. Without it, the browser loads whatever the page asks for.
+   */
+  requestGuard?: (url: string) => Promise<string | null> | string | null;
+}
+
+/**
+ * A forward proxy on this machine that asks the guard before connecting anywhere. Every request
+ * the browser makes goes through it: the page, each redirect hop, subresources and WebSockets.
+ * (Intercepting requests in the browser is not enough: it does not see redirect hops.)
+ */
+async function startGuardProxy(guard: NonNullable<InspectUrlOptions["requestGuard"]>, blocked: string[]): Promise<{ server: string; close: () => Promise<void> }> {
+  const ask = async (url: string) => {
+    try {
+      return await guard(url);
+    } catch {
+      return "the network policy could not be evaluated";
+    }
+  };
+  const deny = (url: string, why: string) => blocked.push(`${url.slice(0, 200)} (${why})`);
+  const proxy = createHttpServer(async (req, res) => {
+    const url = req.url ?? "";
+    const why = /^http:\/\//i.test(url) ? await ask(url) : "not a proxy request";
+    if (why) {
+      deny(url, why);
+      return void res.socket?.destroy();
+    }
+    const u = new URL(url);
+    const headers = { ...req.headers };
+    delete headers["proxy-connection"];
+    const upstream = httpRequest({ host: u.hostname.replace(/^\[|\]$/g, ""), port: u.port || 80, path: `${u.pathname}${u.search}`, method: req.method, headers }, (r) => {
+      res.writeHead(r.statusCode ?? 502, r.headers);
+      r.pipe(res);
+    });
+    upstream.on("error", () => res.socket?.destroy());
+    req.pipe(upstream);
+  });
+  // HTTPS and WebSockets arrive as CONNECT host:port.
+  proxy.on("connect", async (req, socket, head) => {
+    const m = /^(.*):(\d+)$/.exec(req.url ?? "");
+    const why = m ? await ask(`https://${req.url}/`) : "malformed CONNECT";
+    if (why || !m) {
+      deny(`https://${req.url}`, why ?? "malformed CONNECT");
+      return void socket.destroy();
+    }
+    const upstream = netConnect(Number(m[2]), m[1]!.replace(/^\[|\]$/g, ""), () => {
+      socket.write("HTTP/1.1 200 Connection Established\r\n\r\n");
+      if (head.length) upstream.write(head);
+      upstream.pipe(socket);
+      socket.pipe(upstream);
+    });
+    upstream.on("error", () => socket.destroy());
+    socket.on("error", () => upstream.destroy());
+  });
+  await new Promise<void>((ok, fail) => proxy.once("error", fail).listen(0, "127.0.0.1", ok));
+  const { port } = proxy.address() as { port: number };
+  return {
+    server: `http://127.0.0.1:${port}`,
+    close: () =>
+      new Promise((ok) => {
+        proxy.closeAllConnections();
+        proxy.close(() => ok());
+      }),
+  };
+}
+
+/** Requests that never reach a proxy (local files and other non-HTTP schemes) are checked in the browser. */
+async function guardLocalSchemes(ctx: BrowserContext, guard: NonNullable<InspectUrlOptions["requestGuard"]>, blocked: string[]): Promise<void> {
+  await ctx.route(
+    (url) => url.protocol !== "http:" && url.protocol !== "https:",
+    async (route) => {
+      const url = route.request().url();
+      const why = await guard(url);
+      if (!why) return route.continue();
+      blocked.push(`${url.slice(0, 200)} (${why})`);
+      return route.abort("blockedbyclient");
+    },
+  );
 }
 
 async function launch(kind: InspectUrlOptions["browser"]): Promise<Browser> {
@@ -140,10 +241,13 @@ async function launch(kind: InspectUrlOptions["browser"]): Promise<Browser> {
   }
 }
 
-async function openPage(ctx: BrowserContext, url: string, opts: InspectUrlOptions): Promise<{ page: Page; loadState: string }> {
+async function openPage(ctx: BrowserContext, url: string, opts: InspectUrlOptions, blocked: string[]): Promise<{ page: Page; loadState: string }> {
   const page = await ctx.newPage();
   let loadState = "load";
-  const response = await page.goto(url, { waitUntil: "load", timeout: opts.timeoutMs ?? 45000 });
+  const response = await page.goto(url, { waitUntil: "load", timeout: opts.timeoutMs ?? 45000 }).catch((e: Error) => {
+    // Say why, when it was the network policy that stopped the page from loading.
+    throw blocked.length ? new Error(`Blocked by the network policy: ${blocked[0]}`) : e;
+  });
   // An error page is not the requested content: measuring it would report on the wrong document.
   if (response && response.status() >= 400 && !opts.allowHttpErrors) throw new Error(`HTTP ${response.status()} for ${url} (use --allow-http-errors to inspect the error page itself)`);
   try {
@@ -175,6 +279,7 @@ export async function inspectUrl(opts: InspectUrlOptions): Promise<{ report: Rep
   const observations: Observation[] = [];
   const shots: string[] = [];
   const uncertainty: string[] = [];
+  const blocked: string[] = [];
   const host = (() => {
     try {
       return new URL(url).hostname || null;
@@ -188,13 +293,20 @@ export async function inspectUrl(opts: InspectUrlOptions): Promise<{ report: Rep
   const proposedLabel = opts.recipe ? `recipe "${opts.recipe.name}"` : opts.profile ? "reader profile" : null;
   let baseline: PageInspectResult | null = null;
   let loadStateAll = "load";
+  // "<-loopback>" below makes Chromium send localhost requests through the proxy as well.
+  if (opts.requestGuard && browserName !== "chromium") {
+    await browser.close();
+    throw new UsageError("A request guard is only supported with Chromium.");
+  }
+  const proxy = opts.requestGuard ? await startGuardProxy(opts.requestGuard, blocked) : null;
   try {
     const run = async (sc: Scenario, vp: Viewport, extra: Partial<InspectPageOptions>) => {
       // bypassCSP lets the inspector (and its measurement-only styles) run on CSP- and
       // Trusted-Types-hardened pages; CSP does not change layout, so measurements are unaffected.
-      const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: vp.deviceScaleFactor, colorScheme: opts.colorScheme ?? "light", reducedMotion: "reduce", bypassCSP: true });
+      const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: vp.deviceScaleFactor, colorScheme: opts.colorScheme ?? "light", reducedMotion: "reduce", bypassCSP: true , ...(proxy ? { proxy: { server: proxy.server, bypass: "<-loopback>" } } : {})});
       try {
-        const { page, loadState } = await openPage(ctx, url, opts);
+        if (opts.requestGuard) await guardLocalSchemes(ctx, opts.requestGuard, blocked);
+        const { page, loadState } = await openPage(ctx, url, opts, blocked);
         loadStateAll = loadState;
         // Resolve recipe/profile at this scenario's viewport so responsive overrides apply.
         const settings = settingsAt(vp.width);
@@ -206,8 +318,8 @@ export async function inspectUrl(opts: InspectUrlOptions): Promise<{ report: Rep
           const { mkdirSync } = await import("node:fs");
           mkdirSync(opts.screenshots, { recursive: true });
           const file = resolve(opts.screenshots, `${sc.id}.png`);
-          await page.screenshot({ path: file, fullPage: true, animations: "disabled" }).catch(() => undefined);
-          shots.push(file);
+          // Record the artifact only if the file was written.
+          if (await page.screenshot({ path: file, fullPage: true, animations: "disabled" }).then(() => true, () => false)) shots.push(file);
         }
         if (opts.axe && sc.kind === "baseline") await runAxe(page, res.region.selector, observations, uncertainty);
         return res;
@@ -222,7 +334,9 @@ export async function inspectUrl(opts: InspectUrlOptions): Promise<{ report: Rep
     const baseDesc = proposedLabel ? `Page with ${proposedLabel} applied` : "Page as published";
     baseline = await run({ id: "baseline", label: "Baseline", kind: "baseline", fidelity: "real-browser", description: baseDesc, viewport, appliedCss: null }, viewport, {});
     if (baseline?.fit && scenarios[0]) scenarios[0].appliedCss = baseline.fit.css;
-    const wanted = opts.scenarios ?? [];
+    // If the page could not be opened or measured at all, the other scenarios would only repeat
+    // the same failure (and its timeout) up to three more times.
+    const wanted = baseline ? (opts.scenarios ?? []) : [];
     if (wanted.includes("text-spacing"))
       await run({ id: "text-spacing", label: "WCAG 1.4.12 text spacing", kind: "text-spacing", fidelity: "real-browser", description: "applying line-height 1.5, paragraph spacing 2em, letter spacing 0.12em and word spacing 0.16em (document and open shadow roots)", viewport, appliedCss: null }, viewport, { textSpacing: true, pageOverflow: false });
     if (wanted.includes("reflow-320")) {
@@ -234,10 +348,12 @@ export async function inspectUrl(opts: InspectUrlOptions): Promise<{ report: Rep
       await run({ id: "zoom-200", label: "200% zoom (approximation)", kind: "zoom-200", fidelity: "approximation", description: `emulating 200% page zoom as a ${vp.width}×${vp.height} CSS px viewport at ${vp.deviceScaleFactor}x; browser text-only zoom is not tested`, viewport: vp, appliedCss: null }, vp, {});
     }
   } finally {
+    await proxy?.close();
     await browser.close();
   }
   if (baseline?.fit?.charsPerCh) uncertainty.push(`Measure calibrated in ${browserName} ${browserVersion}: ${baseline.fit.charsPerCh} rendered characters per ch (median ${baseline.fit.achievedMedianCpl} CPL after ${baseline.fit.iterations} iteration(s)).`);
   if (baseline && baseline.page.fontsStatus !== "loaded") uncertainty.push(`Web fonts were still ${baseline.page.fontsStatus} after ${FONT_WAIT_MS / 1000}s; text was measured in the fonts available then, so line lengths may differ once they load.`);
+  if (blocked.length) uncertainty.push(`${blocked.length} request(s) made by the page were blocked by the network policy, for example ${blocked[0]}. Content that depends on them was not loaded.`);
   if (opts.profile) uncertainty.push("A reader profile was applied; results describe that reader's settings, not the published page.");
   const environment: Environment = {
     tool: "readability-lab-cli",

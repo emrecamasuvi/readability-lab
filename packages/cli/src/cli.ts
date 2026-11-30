@@ -1,5 +1,5 @@
 import { mkdirSync, writeFileSync } from "node:fs";
-import { relative, resolve } from "node:path";
+import { dirname, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import {
   comparisonToMarkdown,
@@ -69,7 +69,7 @@ function scenarioList(v: string | undefined, dflt: ScenarioKind[]): ScenarioKind
   if (v === "all") return ALL_SCENARIOS;
   if (v === "none") return [];
   const list = v.split(",").map((s) => s.trim()) as ScenarioKind[];
-  for (const s of list) if (!ALL_SCENARIOS.includes(s)) throw new Error(`Unknown scenario ${s}`);
+  for (const s of list) if (!ALL_SCENARIOS.includes(s)) throw new UsageError(`Unknown scenario "${s}". Use ${ALL_SCENARIOS.join(", ")}, all or none.`);
   return list;
 }
 
@@ -101,9 +101,9 @@ async function inspectCommand(args: string[], isCheck: boolean): Promise<number>
     },
   });
   const target = positionals[0];
-  if (!target) throw new Error("Missing <url|file>.");
+  if (!target) throw new UsageError("Missing <url|file>.");
   if (values["color-scheme"] && !["light", "dark"].includes(values["color-scheme"])) throw new UsageError(`Unknown color scheme "${values["color-scheme"]}". Use light or dark.`);
-  if (values["wait-ms"] && !(Number(values["wait-ms"]) >= 0)) throw new UsageError(`--wait-ms needs a number of milliseconds, got "${values["wait-ms"]}".`);
+  if (values["wait-ms"] && !(Number.isFinite(Number(values["wait-ms"])) && Number(values["wait-ms"]) >= 0)) throw new UsageError(`--wait-ms needs a number of milliseconds, got "${values["wait-ms"]}".`);
   const policy = values.policy ? Policy.parse(loadJson(values.policy)) : undefined;
   const out = values.out ? resolve(values.out) : null;
   const { report, operationalErrors } = await inspectUrl({
@@ -157,12 +157,15 @@ async function inspectCommand(args: string[], isCheck: boolean): Promise<number>
 function compareCommand(args: string[]): number {
   const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { out: { type: "string" }, json: { type: "boolean" } } });
   const [a, b] = positionals;
-  if (!a || !b) throw new Error("Usage: rlab compare <before.json> <after.json>");
+  if (!a || !b) throw new UsageError("Usage: rlab compare <before.json> <after.json>");
   const before = Report.parse(loadJson(a));
   const after = Report.parse(loadJson(b));
   const cmp = compareReports(before, after);
   const md = comparisonToMarkdown(cmp, before, after);
-  if (values.out) writeFileSync(values.out, md);
+  if (values.out) {
+    mkdirSync(dirname(resolve(values.out)), { recursive: true });
+    writeFileSync(values.out, md);
+  }
   process.stdout.write(values.json ? JSON.stringify(cmp, null, 2) + "\n" : md);
   return 0;
 }
@@ -170,7 +173,7 @@ function compareCommand(args: string[]): number {
 function recipeCommand(args: string[]): number {
   const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { scope: { type: "string" }, important: { type: "boolean" } } });
   const [sub, file] = positionals;
-  if (!sub || !file) throw new Error("Usage: rlab recipe css|tokens|spec|validate <recipe.json>");
+  if (!sub || !file) throw new UsageError("Usage: rlab recipe css|tokens|spec|validate <recipe.json>");
   const raw = loadJson(file);
   const parsed = Recipe.safeParse(raw);
   if (!parsed.success) {
@@ -188,12 +191,14 @@ function recipeCommand(args: string[]): number {
   if (sub === "css") process.stdout.write(recipeToCss(recipe, { scope: values.scope, important: values.important }));
   else if (sub === "tokens") process.stdout.write(JSON.stringify(recipeToTokens(recipe), null, 2) + "\n");
   else if (sub === "spec") process.stdout.write(designSpec(recipe));
-  else throw new Error(`Unknown recipe subcommand ${sub}`);
+  else throw new UsageError(`Unknown recipe subcommand "${sub}". Use css, tokens, spec or validate.`);
   return 0;
 }
 
 function claimsCommand(args: string[]): number {
   const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { kind: { type: "string", multiple: true }, nrqi: { type: "boolean" }, json: { type: "boolean" } } });
+  const KINDS = ["normative", "empirical", "heuristic", "hypothesis"];
+  for (const k of values.kind ?? []) if (!KINDS.includes(k)) throw new UsageError(`Unknown claim kind "${k}". Use ${KINDS.join(", ")}.`);
   const res = searchClaims({ text: positionals.join(" "), kinds: values.kind as ClaimKind[] | undefined, nrqiOnly: values.nrqi });
   if (values.json) process.stdout.write(JSON.stringify(res, null, 2) + "\n");
   else for (const c of res) console.log(`${c.id} r${c.revision} [${c.kind}, evidence: ${c.evidenceStrength}] ${c.title}${c.noReliableQuantitativeImprovement ? ` — ${NRQI}` : ""}`);
