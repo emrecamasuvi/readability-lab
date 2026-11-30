@@ -8,7 +8,10 @@ export const MeasureUnit = z.enum(["cpl", "ch", "em", "px", "none"]);
  * it must be converted to CSS using a calibration measured in a real browser,
  * because `ch` widths are not measured CPL.
  */
-export const Measure = z.object({ value: z.number().positive().max(400), unit: MeasureUnit });
+export const Measure = z
+  .object({ value: z.number().positive().max(4000), unit: MeasureUnit })
+  // Character and em counts stay small; only pixel widths reach the hundreds or thousands.
+  .refine((m) => m.unit === "px" || m.value <= 400, { message: "Too big: at most 400 unless the unit is px", path: ["value"] });
 export type Measure = z.infer<typeof Measure>;
 
 /**

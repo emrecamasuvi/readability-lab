@@ -159,6 +159,7 @@ export function compareReports(before: Report, after: Report): ReportComparison 
   const fp = (r: Report) => r.observations.find((o) => o.metric === METRICS.contentFingerprint && o.scenarioId === "baseline")?.value ?? null;
   if (fp(before) === null || fp(after) === null) diffs.push("Content fingerprint missing from one report; cannot confirm identical content.");
   else if (fp(before) !== fp(after)) diffs.push(`Content differs (fingerprint ${fp(before)} vs ${fp(after)}).`);
+  if (before.environment.colorScheme !== after.environment.colorScheme) diffs.push(`Color scheme differs: ${before.environment.colorScheme} vs ${after.environment.colorScheme}`);
   if (before.environment.fontsStatus !== after.environment.fontsStatus) diffs.push(`Font loading state differs: ${before.environment.fontsStatus} vs ${after.environment.fontsStatus}`);
 
   const ran = (r: Report) => new Map(r.scenarios.filter((sc) => r.observations.some((o) => o.metric === METRICS.scenarioCompleted && o.scenarioId === sc.id && o.value === true)).map((sc) => [sc.id, `${sc.kind}|${sc.fidelity}|${sc.viewport ? `${sc.viewport.width}x${sc.viewport.height}@${sc.viewport.deviceScaleFactor}` : ""}`]));
@@ -225,12 +226,15 @@ function fmtValue(v: Observation["value"], unit: string | null): string {
   return String(v);
 }
 
+/** Page-controlled text (title, URL) on one line, so it cannot add its own lines to the report. */
+const oneLine = (s: string) => s.replace(/[\u0000-\u001f\u007f\u0085\u2028\u2029]+/g, " ").trim();
+
 export function reportToMarkdown(r: Report, opts: { gate?: GateResult } = {}): string {
   const L: string[] = [];
   const obs = (m: string) => r.observations.find((o) => o.metric === m && o.scenarioId === "baseline");
   L.push(`# Readability Lab report`, "");
-  L.push(`- **Target:** ${r.target.url}${r.target.title ? ` — ${r.target.title}` : ""}`);
-  L.push(`- **Reading region:** \`${r.target.regionSelector ?? "(whole document)"}\` (${r.target.regionMethod})`);
+  L.push(`- **Target:** ${oneLine(r.target.url)}${r.target.title ? ` — ${oneLine(r.target.title)}` : ""}`);
+  L.push(`- **Reading region:** \`${oneLine(r.target.regionSelector ?? "(whole document)").replace(/`/g, "'")}\` (${r.target.regionMethod})`);
   L.push(`- **Conditions:** ${r.environment.browser ?? "unknown browser"} ${r.environment.browserVersion ?? ""}, viewport ${r.environment.viewport.width}×${r.environment.viewport.height} @${r.environment.viewport.deviceScaleFactor}x, fonts ${r.environment.fontsStatus ?? "unknown"}`);
   L.push(`- **Tool:** ${r.environment.tool} ${r.environment.toolVersion}, evidence registry ${r.registryVersion}`);
   L.push(`- **Created:** ${r.createdAt}`);

@@ -6,11 +6,15 @@
 const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 function inline(s: string): string {
-  return escapeHtml(s)
-    .replace(/`([^`]+)`/g, "<code>$1</code>")
+  // Code spans are taken out first and put back last, so bold and link syntax inside them
+  // stays literal and markup can never interleave with the <code> element.
+  const code: string[] = [];
+  const held = escapeHtml(s.replace(/\u0000/g, "")).replace(/`([^`]+)`/g, (_m, c: string) => `\u0000${code.push(c) - 1}\u0000`);
+  return held
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
     .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2">$1</a>')
-    .replace(/\\\|/g, "|");
+    .replace(/\\\|/g, "|")
+    .replace(/\u0000(\d+)\u0000/g, (_m, i: string) => `<code>${code[Number(i)]!.replace(/\\\|/g, "|")}</code>`);
 }
 
 export function markdownToHtml(md: string): string {

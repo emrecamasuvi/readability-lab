@@ -249,6 +249,7 @@ export function toCss(input: TypographySettings, opts: CssOptions): string {
   const s = TypographySettings.parse(input);
   // Braces, ";" and comments could end the rule; "<" could close a <style> element.
   // ">" is the child combinator and cannot break out of either, so it is allowed.
+  if (!opts.scope.trim()) throw new Error("Empty scope selector");
   if (/[{}<;]|\/\*|\*\//.test(opts.scope)) throw new Error("Unsafe scope selector");
   const imp = opts.important ? " !important" : "";
   // :is() keeps selector lists intact: ":is(main, article) :is(p, li)".
@@ -352,7 +353,10 @@ export function recipeToTokens(recipe: Recipe): Record<string, unknown> {
     t["letter-spacing"] = { $type: "dimension", $value: { value: Math.round(s.letterSpacingEm * s.fontSizePx * 100) / 100, unit: "px" } };
   if (s.paragraphGapEm !== undefined && s.fontSizePx !== undefined)
     t["paragraph-gap"] = { $type: "dimension", $value: { value: Math.round(s.paragraphGapEm * s.fontSizePx * 100) / 100, unit: "px" }, $description: "Additional gap after paragraphs" };
-  if (s.measure) {
+  if (s.measure?.unit === "none") {
+    // "No limit" has no number: record the choice without inventing a numeric token.
+    t["measure"] = { $value: "none", $description: "No column max-width", $extensions: ext({ measure: s.measure }) };
+  } else if (s.measure) {
     const m = measureToCss(s.measure, recipe.calibration?.charsPerCh ?? null);
     t["measure"] = {
       $type: "number",

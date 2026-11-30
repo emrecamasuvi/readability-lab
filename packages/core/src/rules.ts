@@ -114,11 +114,16 @@ function contrastRules(c: Ctx) {
       continue;
     }
     const sizeNote = d.large ? "large-scale text (3:1 AA)" : "ordinary text (4.5:1 AA)";
+    // The policy's target is for ordinary text; large text keeps the AAA proportion (4.5 of 7).
+    const target = Math.max(th.AA, Math.round(c.policy.contrastTarget * (d.large ? 4.5 / 7 : 1) * 100) / 100);
+    const aaa = c.policy.conformanceTarget === "AAA";
+    const aaaFail = aaa && s.value < th.AAA;
+    const goal = aaaFail ? th.AAA : target;
+    const goalNote = goal === th.AAA ? `the ${goal}:1 baseline target (WCAG 1.4.6 AAA level)` : `the ${goal}:1 target set in your policy`;
     if (s.value < th.AA) {
-      c.push({ ruleId: "contrast-aa", kind: "accessibility-failure", title: `Contrast ${fmt(s.value, 2)}:1 is below ${th.AA}:1`, reason: `${d.fg} on ${d.bg} measures ${fmt(s.value, 2)}:1 for ${sizeNote}. Affects ${d.elementCount ?? 1} element(s).`, element: s.element, observationIds: [s.id], verification: "computed-from-rendered-styles", priority: "essential", suggestion: `Darken the text or lighten the background to reach at least ${th.AA}:1; the baseline target is ${th.AAA}:1.` });
-    } else if (s.value < th.AAA) {
-      const aaa = c.policy.conformanceTarget === "AAA";
-      c.push({ ruleId: "contrast-target", kind: aaa ? "accessibility-failure" : "heuristic-deviation", title: `Contrast ${fmt(s.value, 2)}:1 meets AA but not ${th.AAA}:1`, reason: `${d.fg} on ${d.bg} passes WCAG 1.4.3 AA. It is below the ${th.AAA}:1 baseline target (WCAG 1.4.6 AAA level). ${aaa ? "Your policy targets AAA." : "This is not an AA failure."} For a universal reading-speed or comprehension gain from more contrast: ${NRQI}`, element: s.element, observationIds: [s.id], verification: "computed-from-rendered-styles", priority: aaa ? "essential" : "recommended", suggestion: `Consider ${th.AAA}:1 for extra margin, especially for readers with reduced contrast sensitivity.`, wcag: { criterion: "1.4.6", level: "AAA" } });
+      c.push({ ruleId: "contrast-aa", kind: "accessibility-failure", title: `Contrast ${fmt(s.value, 2)}:1 is below ${th.AA}:1`, reason: `${d.fg} on ${d.bg} measures ${fmt(s.value, 2)}:1 for ${sizeNote}. Affects ${d.elementCount ?? 1} element(s).`, element: s.element, observationIds: [s.id], verification: "computed-from-rendered-styles", priority: "essential", suggestion: `Darken the text or lighten the background to reach at least ${th.AA}:1; the target is ${target}:1.` });
+    } else if (aaaFail || s.value < target) {
+      c.push({ ruleId: "contrast-target", kind: aaaFail ? "accessibility-failure" : "heuristic-deviation", title: `Contrast ${fmt(s.value, 2)}:1 meets AA but not ${goal}:1`, reason: `${d.fg} on ${d.bg} passes WCAG 1.4.3 AA. It is below ${goalNote}. ${aaaFail ? "Your policy targets AAA." : "This is not an AA failure."} For a universal reading-speed or comprehension gain from more contrast: ${NRQI}`, element: s.element, observationIds: [s.id], verification: "computed-from-rendered-styles", priority: aaaFail ? "essential" : "recommended", suggestion: `Consider ${goal}:1 for extra margin, especially for readers with reduced contrast sensitivity.`, ...(goal === th.AAA ? { wcag: { criterion: "1.4.6", level: "AAA" as const } } : {}) });
       measuredPass++;
     } else measuredPass++;
   }
@@ -263,7 +268,14 @@ function scenarioRules(c: Ctx, scenarios: Report["scenarios"]) {
         c.push({ ruleId, scenarioId: sc.id, kind: "needs-review", title: "Page scrolls horizontally; cause not attributed", reason: o.unknownReason ?? "Unattributed horizontal overflow.", observationIds: [o.id], verification, priority: "essential" });
       }
       const page = first(c.obs, METRICS.pageHorizontalOverflow, sc.id);
-      if (page && page.value === true && !all(c.obs, METRICS.horizontalOverflowElement, sc.id).length && !all(c.obs, METRICS.horizontalOverflowUnattributed, sc.id).length) problems++;
+      if (page && page.status === "unknown") {
+        // Not tested (for example a vertical page): say so; never let it count as a pass.
+        problems++;
+        c.push({ ruleId, scenarioId: sc.id, kind: "unsupported-check", title: `Horizontal scrolling not assessed under ${sc.label}`, reason: page.unknownReason ?? "The page-level reflow check could not run.", observationIds: [page.id], verification: "not-tested", priority: "informational" });
+      } else if (page && page.value === true && !all(c.obs, METRICS.horizontalOverflowElement, sc.id).length && !all(c.obs, METRICS.horizontalOverflowUnattributed, sc.id).length) {
+        problems++;
+        c.push({ ruleId, scenarioId: sc.id, kind: "needs-review", title: "Page scrolls horizontally; cause not attributed", reason: "The page is wider than the viewport, but no element was identified as the cause.", observationIds: [page.id], verification, priority: "essential" });
+      }
     }
     if (!problems) {
       c.push({ ruleId, scenarioId: sc.id, kind: "pass", title: `No content loss detected under ${sc.label}`, reason: `Checked hidden text, spilled text and horizontal scrolling after ${sc.description}. Loss of functionality other than hidden text (e.g. broken interactions) is not detected automatically.`, observationIds: [completed.id], verification, priority: "informational" });
@@ -297,12 +309,15 @@ export function isExceptionActive(e: RuleException, today: string): boolean {
  * (or an ancestor) during inspection — recorded in element.matchedSelectors.
  */
 function matchException(f: Finding, exceptions: RuleException[]): RuleException | null {
+  // When several match, the one reviewed last wins, so a renewed exception is not shadowed
+  // by the expired entry it replaces (reviewBy is an ISO date, so strings compare correctly).
+  let best: RuleException | null = null;
   for (const e of exceptions) {
     if (e.ruleId !== f.ruleId) continue;
-    if (e.selector === null) return e;
-    if (f.element?.matchedSelectors?.includes(e.selector)) return e;
+    if (e.selector !== null && !f.element?.matchedSelectors?.includes(e.selector)) continue;
+    if (!best || e.reviewBy > best.reviewBy) best = e;
   }
-  return null;
+  return best;
 }
 
 /** Turn observations into findings. Pure; no LLM, no network. */

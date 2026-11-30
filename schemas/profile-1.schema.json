@@ -138,7 +138,7 @@
             "value": {
               "type": "number",
               "exclusiveMinimum": 0,
-              "maximum": 400
+              "maximum": 4000
             },
             "unit": {
               "type": "string",
