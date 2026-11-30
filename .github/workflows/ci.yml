@@ -18,6 +18,7 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm evidence:check
+      - run: pnpm packages:check
       - run: pnpm test:e2e
       - run: pnpm -C apps/extension lint:firefox
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

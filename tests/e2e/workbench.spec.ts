@@ -161,7 +161,8 @@ test("opening a local HTML file asks for the region in a native modal dialog", a
   await expect(page.locator("#sample option:checked")).toHaveText("my-page.html");
   const frame = page.frameLocator("[data-testid=pane-B]");
   await expect(frame.locator("#story")).toContainText("A local page");
-  expect(await frame.locator("script").count()).toBeGreaterThanOrEqual(0);
+  // The file's own inline script is removed; only the inspector (loaded by URL) may be present.
+  expect(await frame.locator("script:not([src])").count()).toBe(0);
   expect(await page.frameLocator("[data-testid=pane-B]").locator("body").evaluate(() => (window as unknown as { pwned?: number }).pwned)).toBeUndefined();
 });
 

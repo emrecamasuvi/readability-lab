@@ -1,6 +1,6 @@
 {
   "name": "@camasuvi/readability-lab-controls",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Embeddable reading-settings web component and headless API using the portable Readability Lab profile format.",
   "license": "Apache-2.0",
   "type": "module",
@@ -13,7 +13,11 @@
         "types": "./dist/index.d.ts",
         "import": "./dist/index.js"
       },
-      "./element": "./dist/reading-controls.js"
+      "./element": {
+        "types": "./dist/element-auto.d.ts",
+        "import": "./dist/reading-controls.js"
+      },
+      "./iife": "./dist/reading-controls.iife.js"
     },
     "access": "public"
   },
@@ -24,10 +28,6 @@
     "build": "node build.mjs && node ../../scripts/emit-types.mjs && node ../../scripts/licenses.mjs dist zod",
     "typecheck": "tsc -p tsconfig.json"
   },
-  "devDependencies": {
-    "@camasuvi/readability-lab-core": "workspace:*",
-    "@camasuvi/readability-lab-inspector": "workspace:*"
-  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/emrecamasuvi/readability-lab.git",
@@ -35,5 +35,16 @@
   },
   "homepage": "https://github.com/emrecamasuvi/readability-lab#readme",
   "bugs": "https://github.com/emrecamasuvi/readability-lab/issues",
-  "author": "Readability Lab contributors"
+  "author": "Readability Lab contributors",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@camasuvi/readability-lab-core": "workspace:*",
+    "@camasuvi/readability-lab-inspector": "workspace:*"
+  },
+  "sideEffects": [
+    "./dist/reading-controls.js",
+    "./dist/reading-controls.iife.js"
+  ]
 }

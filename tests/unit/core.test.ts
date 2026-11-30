@@ -257,3 +257,57 @@ describe("review 2 regressions (pure)", () => {
     expect(r.settings).toEqual({ lineHeight: 1.5 });
   });
 });
+
+describe("independent review, 0.1.1 (pure)", () => {
+  const scen = (id: string, kind: Scenario["kind"]): Scenario => ({ id, label: id, kind, fidelity: "real-browser", description: id, viewport: null, appliedCss: null });
+  const base = { scenarios: [scen("baseline", "baseline")], viewportWidth: 1280 };
+  const sample = (value: number, large = false) => obs({ metric: "contrast.sample", value, details: { large, fg: "#000", bg: "#fff" }, element: el("#x") });
+
+  it("a pixel measure may be hundreds of px; character measures stay bounded", async () => {
+    const { Measure } = await import("../../packages/core/src/index.js");
+    expect(Measure.safeParse({ value: 650, unit: "px" }).success).toBe(true);
+    expect(Measure.safeParse({ value: 5000, unit: "px" }).success).toBe(false);
+    expect(Measure.safeParse({ value: 650, unit: "cpl" }).success).toBe(false);
+    expect(Measure.safeParse({ value: 65, unit: "cpl" }).success).toBe(true);
+  });
+  it("the policy's contrast target is honoured, and never drops below AA", () => {
+    const policy = (contrastTarget: number) => ({ format: "readability-lab/policy" as const, formatVersion: 1 as const, contrastTarget });
+    const kinds = (value: number, target: number, large = false) => evaluate({ ...base, observations: [sample(value, large)], policy: policy(target) }).filter((f) => f.ruleId === "contrast-target").map((f) => f.kind);
+    expect(kinds(6, 5)).toEqual([]); // 6:1 meets a 5:1 target
+    expect(kinds(6, 7)).toEqual(["heuristic-deviation"]);
+    expect(kinds(8, 10)).toEqual(["heuristic-deviation"]); // a stricter target than AAA
+    expect(kinds(4, 7, true)).toEqual(["heuristic-deviation"]); // large text: 4.5:1 goal
+    expect(kinds(4.6, 7, true)).toEqual([]);
+    expect(kinds(4.6, 3)).toEqual([]); // a target under AA is raised to AA, which 4.6:1 meets
+    // Never labelled a WCAG failure unless the policy targets AAA.
+    const f = evaluate({ ...base, observations: [sample(6)], policy: policy(7) }).find((x) => x.ruleId === "contrast-target")!;
+    expect(f.kind).toBe("heuristic-deviation");
+  });
+  it("a renewed exception is not shadowed by the expired entry it replaces", () => {
+    const ex = (reviewBy: string) => ({ ruleId: "contrast-aa", selector: null, reason: "legacy brand colour", approvedBy: null, reviewBy });
+    for (const exceptions of [[ex("2025-01-01"), ex("2099-01-01")], [ex("2099-01-01"), ex("2025-01-01")]]) {
+      const policy = { format: "readability-lab/policy" as const, formatVersion: 1 as const, exceptions };
+      const g = gate(evaluate({ ...base, observations: [sample(2)], policy }), policy, "2026-11-30");
+      expect({ status: g.status, failing: g.failing.length, excepted: g.excepted.length }).toEqual({ status: "pass", failing: 0, excepted: 1 });
+    }
+  });
+  it("page-level overflow without a culprit, or not assessed, is never a pass", () => {
+    const run = (page: Observation) => evaluate({ observations: [obs({ metric: "scenario.completed", value: true, scenarioId: "reflow-320" }), page], scenarios: [scen("baseline", "baseline"), scen("reflow-320", "reflow-320")], viewportWidth: 320 }).filter((f) => f.scenarioId === "reflow-320").map((f) => f.kind);
+    expect(run(obs({ metric: "overflow.pageHorizontal", value: true, scenarioId: "reflow-320" }))).toEqual(["needs-review"]);
+    expect(run(obs({ metric: "overflow.pageHorizontal", value: null, status: "unknown", unknownReason: "Vertical writing mode", scenarioId: "reflow-320" }))).toEqual(["unsupported-check"]);
+    expect(run(obs({ metric: "overflow.pageHorizontal", value: false, scenarioId: "reflow-320" }))).toEqual(["pass"]);
+  });
+  it("Markdown: code spans stay literal, and page titles cannot add report lines", async () => {
+    const { markdownToHtml } = await import("../../packages/core/src/index.js");
+    const html = markdownToHtml("Use `[evil](https://evil.test)` and `a**b` + `c**d`, then **bold** and [ok](https://ok.test).");
+    expect(html).toBe('<p>Use <code>[evil](https://evil.test)</code> and <code>a**b</code> + <code>c**d</code>, then <strong>bold</strong> and <a href="https://ok.test">ok</a>.</p>');
+    expect(() => markdownToHtml("stray \u00005\u0000 marker")).not.toThrow();
+  });
+  it("tokens and CSS reject or describe edge cases instead of emitting broken output", async () => {
+    const { createRecipe, recipeToTokens } = await import("../../packages/core/src/index.js");
+    const tokens = recipeToTokens(createRecipe({ name: "Full width", settings: { measure: { value: 1, unit: "none" } } })) as { reading: { measure: { $value: unknown } } };
+    expect(tokens.reading.measure.$value).toBe("none");
+    expect(JSON.stringify(tokens)).not.toContain("null");
+    expect(() => toCss({ fontSizePx: 18 }, { scope: "   " })).toThrow(/Empty scope/);
+  });
+});

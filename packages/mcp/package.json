@@ -1,6 +1,6 @@
 {
   "name": "@camasuvi/readability-lab-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "MCP server exposing Readability Lab inspection, comparison, recipes and the evidence registry to coding agents.",
   "license": "Apache-2.0",
   "type": "module",
@@ -38,5 +38,8 @@
   "publishConfig": {
     "access": "public"
   },
-  "author": "Readability Lab contributors"
+  "author": "Readability Lab contributors",
+  "engines": {
+    "node": ">=20"
+  }
 }

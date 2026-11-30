@@ -1,6 +1,5 @@
 # Example: copy into your project's .github/workflows/ and adapt the build/serve steps and pages.
-# Note: @camasuvi/readability-lab-cli is not yet published to npm (v0.1 is source-only); until then, vendor
-# this repository and call node <path>/packages/cli/bin/rlab.mjs instead of npx.
+# Uses the published CLI: npx -y @camasuvi/readability-lab-cli (bin: rlab).
 name: Reading check
 on: [pull_request]
 permissions:

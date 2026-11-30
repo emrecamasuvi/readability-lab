@@ -5,13 +5,14 @@ import { describe, expect, it } from "vitest";
 import { getRegistry } from "../../packages/core/src/index.js";
 
 const ROOT = resolve(__dirname, "../..");
-const UI_DIRS = ["packages/core/src", "packages/inspector/src", "packages/cli/src", "packages/controls/src", "packages/mcp/src", "apps/workbench/src", "apps/extension/src", "apps/site", "skills"];
+const UI_DIRS = ["packages/core/src", "packages/inspector/src", "packages/cli/src", "packages/controls/src", "packages/mcp/src", "apps/workbench/src", "apps/extension/src", "apps/site", "skills", "docs", "README.md", "packages/core/README.md", "packages/inspector/README.md", "packages/cli/README.md", "packages/controls/README.md", "packages/mcp/README.md"];
 // A percentage next to an improvement word, e.g. "20% faster", "improves comprehension by 10%".
 const CLAIM = /(\d+(?:\.\d+)?\s?%[^.\n]{0,40}\b(faster|better|improv\w*|increase\w*|gain\w*|boost\w*|less (?:eye )?strain|more comprehension)\b)|\b(faster|improv\w*|boost\w*|gain\w*)\b[^.\n]{0,30}\bby\s+\d+(?:\.\d+)?\s?%/i;
 
 function walk(dir: string, out: string[] = []): string[] {
   let entries: string[] = [];
   try {
+    if (!statSync(dir).isDirectory()) return [...out, dir]; // a single file was listed
     entries = readdirSync(dir);
   } catch {
     return out;

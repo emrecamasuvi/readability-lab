@@ -240,7 +240,7 @@ test("reader view: modal focus stays inside, Escape closes after traversal, no n
   await page.close();
 });
 
-test("'Never adjust this site' blocks presets, reader view and shortcuts from styling the page", async () => {
+test("'Never adjust this site' blocks presets from styling the page", async () => {
   const page = await ctx.newPage();
   await page.goto(`${BASE}article-balanced.html`);
   const popup = await openPopup(page);

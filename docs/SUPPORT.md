@@ -1,6 +1,6 @@
 # Support matrix and verification results
 
-Verified on 2026-11-12, macOS (arm64), Node 24.13.1, pnpm 10.29.3, Playwright 1.65.0.
+Verified on 2026-11-30 (0.1.1), macOS (arm64), Node 24.13.1, pnpm 10.29.3, Playwright 1.65.0.
 
 `pnpm verify` runs these steps:
 
@@ -8,9 +8,9 @@ Verified on 2026-11-12, macOS (arm64), Node 24.13.1, pnpm 10.29.3, Playwright 1.
 |---|---|
 | Build: core, inspector, CLI, controls, MCP, workbench, extension (Chromium and Firefox) | ✅ |
 | Typecheck: all packages | ✅ |
-| Unit tests (vitest) | ✅ 25 passed |
+| Unit tests (vitest) | ✅ 34 passed |
 | Evidence integrity (`scripts/check-evidence.mjs`) | ✅ 40 sources, 69 claims, all tool claim IDs resolve |
-| Browser tests (Playwright, Chromium 158) | ✅ 45 passed |
+| Browser tests (Playwright, Chromium 158) | ✅ 68 passed |
 | `web-ext lint`, Firefox build | ✅ 0 errors. 5 warnings: `innerHTML` with DOMPurify-sanitized content, inside DOMPurify, the reader view and the inert template used to filter media |
 
 ## Browsers

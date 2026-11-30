@@ -1,6 +1,41 @@
 # Changelog
 
-## 0.1.0 — unreleased (first public release candidate)
+## 0.1.1 — 2026-11-30
+
+Fixes from an independent review of 0.1.0. No format changes; reports, recipes and profiles from 0.1.0 still load.
+
+**Security**
+- MCP server: tool calls can read and write only inside the folder the server was started in (`--root` adds folders). Pages being inspected cannot reach private-network or link-local addresses, and a public page cannot reach services on your machine, including through redirects (`--allow-private-network` lifts this). `rl_inspect`, `rl_check` and `rl_compare` no longer claim to be read-only.
+- CLI and MCP: a page can no longer supply its own fake inspector and so dictate its results.
+- Reader view: legacy `background`, `poster`, `dynsrc` and `lowsrc` attributes are removed, so the view makes no requests through them.
+- Reports: a page title can no longer add lines to `report.md`; Markdown inside code spans stays literal in `report.html`.
+
+**Measurement**
+- Contrast is measured inside open shadow roots, for `display: contents` text and for text below the fold of a scroll container. Before, these were reported as unknown.
+- Text of a custom element that is not slotted, and so never rendered, is no longer sampled.
+- Reflow at 320 CSS px: overflow on right-to-left pages is attributed to its element and fails as on left-to-right pages. Vertical pages are reported as not assessed.
+- Line counting: a footnote marker no longer splits its line in three. An invalid `lang` attribute (`en_US`) no longer stops measurement.
+- Clipping inside `transform: scale()` reports the same hidden text as the unscaled box.
+- Text spacing: a paragraph that holds its text in inline children is checked for paragraph spacing.
+
+**Policy and reports**
+- `contrastTarget` in a policy is now applied (it was ignored). A renewed exception is no longer shadowed by the expired one it replaces. Reports with different colour schemes are not comparable.
+- Page-level horizontal scrolling with no identified cause is reported as needs-review, never silently dropped.
+- A pixel measure may exceed 400. A recipe with no measure limit exports a valid token.
+
+**CLI**
+- Bad arguments (`--viewport 0x0`, `--wait-ms Infinity`, unknown `--kind` or option) exit 2 with one line. `compare --out` creates missing folders. A screenshot that could not be written is not listed. When the page cannot be opened, the remaining scenarios are skipped.
+- New library option `requestGuard` for `inspectUrl` (Chromium).
+
+**Controls, workbench, extension**
+- Controls: importable without a DOM; "Use my reading settings" is remembered; sliders return to their default on reset; the focus ring meets 3:1 on dark pages; new `./iife` export.
+- Workbench: leaving the region empty for a local HTML file now detects it, where it always picked `<body>`.
+- Extension: "Wipe all data" also returns granted site access; two Firefox fixes for automatic mode and sharing with page controls (not yet exercised in Firefox).
+
+**Packages**
+- Every package ships `LICENSE`. `cli` and `controls` declare the packages their type definitions import. `engines.node` is `>=20`. Package READMEs use the published names.
+
+## 0.1.0 — 2026-11-13 (first public release)
 
 - Evidence registry 2026.11.0: 40 sources and 69 claims, with verification records and 11 documented gaps. See `evidence/CHANGELOG.md`.
 - `@camasuvi/readability-lab-core`:

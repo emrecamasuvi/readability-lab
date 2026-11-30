@@ -14,7 +14,7 @@ The portable instructions live in [`../readability-lab/SKILL.md`](../readability
 ```md
 ## Reading presentation changes
 When asked to improve readability/typography of a page, follow skills/readability-lab/SKILL.md
-(from https://github.com/<org>/readability-lab). Measure before and after with
+(from https://github.com/emrecamasuvi/readability-lab). Measure before and after with
 `rlab inspect <url> --selector "<prose selector>" --scenarios all --out reports/<name>`
 and `rlab compare`, keep accessibility failures separate from heuristic adjustments, and cite claim IDs.
 ```

@@ -1,6 +1,6 @@
 {
   "name": "@camasuvi/readability-lab-cli",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Inspect, compare and verify reading presentation on real pages (rlab CLI + Playwright library).",
   "license": "Apache-2.0",
   "type": "module",
@@ -28,6 +28,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@camasuvi/readability-lab-core": "workspace:*",
     "playwright": "1.65.0",
     "zod": "^4.6.7"
   },
@@ -35,7 +36,6 @@
     "axe-core": "^4.14.0"
   },
   "devDependencies": {
-    "@camasuvi/readability-lab-core": "workspace:*",
     "@camasuvi/readability-lab-inspector": "workspace:*"
   },
   "repository": {
@@ -45,5 +45,8 @@
   },
   "homepage": "https://github.com/emrecamasuvi/readability-lab#readme",
   "bugs": "https://github.com/emrecamasuvi/readability-lab/issues",
-  "author": "Readability Lab contributors"
+  "author": "Readability Lab contributors",
+  "engines": {
+    "node": ">=20"
+  }
 }

@@ -33,10 +33,10 @@ for (const s of reg.sources) {
 const used = new Set([...core.RULES.flatMap((r) => r.claimIds), ...core.PRESETS.flatMap((p) => p.claimIds), ...core.QUESTIONS.flatMap((q) => q.claimIds)]);
 for (const id of used) if (!claimIds.has(id)) errors.push(`Tool references missing claim ${id}`);
 // Claim IDs mentioned in UI and skill text must exist too.
-const texts = ["apps/extension/static/popup.html", "packages/controls/src/element.ts", "apps/workbench/src/exports.ts", "skills/readability-lab/SKILL.md", "examples/agent-run/REPORT.md"];
+const texts = ["apps/extension/static/popup.html", "packages/controls/src/element.ts", "apps/workbench/src/exports.ts", "skills/readability-lab/SKILL.md", "examples/agent-run/REPORT.md", "examples/real-page/recipe.json", "apps/site/index.html", "README.md", "docs/measurement-method.md", "docs/ARCHITECTURE.md"];
 for (const f of texts) {
   const t = readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
-  for (const m of t.matchAll(/C-[A-Z]+-\d{3}/g)) if (!claimIds.has(m[0])) errors.push(`${f}: unknown claim ${m[0]}`);
+  for (const m of t.matchAll(/C-[A-Z0-9]+-\d{3}/g)) if (!claimIds.has(m[0])) errors.push(`${f}: unknown claim ${m[0]}`);
 }
 const verified = reg.sources.filter((s) => s.review.status !== "unverified-secondary").length;
 console.log(`Registry ${reg.registryVersion}: ${reg.sources.length} sources (${verified} verified against originals), ${reg.claims.length} claims, ${reg.gaps.length} gaps; ${used.size} claim ids used by tools.`);

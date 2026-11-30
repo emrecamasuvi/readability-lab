@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Readability Lab",
   "short_name": "Readability Lab",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Adjust how web articles read — size, line length, spacing, font, colors — and inspect the result. Local only.",
   "permissions": ["storage", "activeTab", "scripting"],
   "optional_host_permissions": ["http://*/*", "https://*/*"],

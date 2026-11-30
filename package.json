@@ -1,7 +1,7 @@
 {
   "name": "readability-lab",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Make reading on the web adjustable, inspectable, and reproducible.",
   "type": "module",
   "license": "Apache-2.0",
@@ -17,7 +17,8 @@
     "typecheck": "pnpm -r run typecheck",
     "schemas": "node scripts/export-schemas.mjs",
     "evidence:check": "node scripts/check-evidence.mjs",
-    "verify": "pnpm build && pnpm typecheck && pnpm test && pnpm evidence:check && pnpm test:e2e"
+    "verify": "pnpm build && pnpm typecheck && pnpm test && pnpm evidence:check && pnpm packages:check && pnpm test:e2e",
+    "packages:check": "node scripts/check-packages.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.65.0",

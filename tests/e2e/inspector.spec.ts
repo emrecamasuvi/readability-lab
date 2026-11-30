@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
 // Built bundle (run `pnpm build` first); it inlines core + inspector.
-import { inspectPage, inspectUrl } from "../../packages/cli/dist/index.js";
+import { inspectorSource, inspectPage, inspectUrl } from "../../packages/cli/dist/index.js";
 
 const fx = (name: string) => resolve(__dirname, "../../fixtures", name);
 const url = (name: string) => pathToFileURL(fx(name)).href;
@@ -14,7 +14,7 @@ type Fnd = { kind: string; ruleId: string; scenarioId: string; element: { select
 test.describe("rendered line measurement (ground truth)", () => {
   test("counts characters per line exactly for forced lines", async ({ page }) => {
     await page.goto(url("ground-truth/lines-known.html"));
-    await inspectPage(page, { selector: "#gt" });
+    await page.addScriptTag({ content: inspectorSource() }); // inspectPage itself installs no page-visible global
     const perBlock = await page.evaluate(() => {
       const api = (globalThis as unknown as { ReadabilityLabInspector: { measureLines: (el: Element) => { lines: { block: number; chars: number; final: boolean }[]; blocks: Element[] } } }).ReadabilityLabInspector;
       const m = api.measureLines(document.querySelector("#gt")!);

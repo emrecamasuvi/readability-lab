@@ -1,6 +1,6 @@
 // Ships licence material with a build output. Run from a workspace package:
 //   node ../../scripts/licenses.mjs <outDir> [bundled-dependency ...]
-// Copies NOTICE and LICENSE-CONTENT.md, and writes THIRD-PARTY-LICENSES.txt with the full
+// Copies LICENSE, NOTICE and LICENSE-CONTENT.md, and writes THIRD-PARTY-LICENSES.txt with the full
 // licence text of each dependency that is bundled into that output.
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync, copyFileSync, realpathSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -26,7 +26,9 @@ function locate(dep, from) {
 export function writeLicenses(outDir, deps = [], from = process.cwd()) {
   const out = resolve(from, outDir);
   mkdirSync(out, { recursive: true });
-  for (const f of ["NOTICE", "LICENSE-CONTENT.md"]) copyFileSync(join(root, f), join(out, f));
+  for (const f of ["LICENSE", "NOTICE", "LICENSE-CONTENT.md"]) copyFileSync(join(root, f), join(out, f));
+  // npm always packs a LICENSE that sits next to package.json; the copy is git-ignored.
+  if (existsSync(join(from, "package.json")) && resolve(from) !== resolve(root)) copyFileSync(join(root, "LICENSE"), join(from, "LICENSE"));
   if (!deps.length) return;
   const parts = deps.sort().map((dep) => {
     const dir = locate(dep, from);

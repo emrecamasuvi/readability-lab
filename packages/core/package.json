@@ -1,6 +1,6 @@
 {
   "name": "@camasuvi/readability-lab-core",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Shared, DOM-free models for Readability Lab: evidence registry, observations, recipes, profiles, rules and reports.",
   "license": "Apache-2.0",
   "type": "module",
@@ -22,8 +22,7 @@
     "access": "public"
   },
   "files": [
-    "dist",
-    "src"
+    "dist"
   ],
   "scripts": {
     "build": "node ../../scripts/build-lib.mjs src/index.ts src/registry/index.ts:registry && node ../../scripts/emit-types.mjs && node ../../scripts/licenses.mjs dist",
@@ -40,5 +39,8 @@
   },
   "homepage": "https://github.com/emrecamasuvi/readability-lab#readme",
   "bugs": "https://github.com/emrecamasuvi/readability-lab/issues",
-  "author": "Readability Lab contributors"
+  "author": "Readability Lab contributors",
+  "engines": {
+    "node": ">=20"
+  }
 }

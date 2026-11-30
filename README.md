@@ -15,7 +15,7 @@ Choose real content → inspect its presentation → compare alternatives → sa
 
 > No universal optimal typography configuration has been established. Readability Lab does not compute a readability score and does not promise speed, comprehension or comfort gains. It measures what renders, separates accessibility failures from heuristics and preferences, and links every recommendation to a versioned evidence registry.
 
-## What's in the box (v0.1.0)
+## What's in the box (v0.1.1)
 
 | Part | What it does | Where |
 |---|---|---|
@@ -32,7 +32,29 @@ Choose real content → inspect its presentation → compare alternatives → sa
 
 See [`docs/SUPPORT.md`](docs/SUPPORT.md) for the support matrix and what was verified, and how.
 
-## Quickstart
+## Install from npm
+
+Check a page from any project, without cloning this repository:
+
+```sh
+npm install --save-dev @camasuvi/readability-lab-cli
+```
+```sh
+npx playwright install chromium
+```
+```sh
+npx rlab check https://example.com/article --selector article --out reports/article
+```
+
+| Package | What it is |
+|---|---|
+| [`@camasuvi/readability-lab-cli`](https://www.npmjs.com/package/@camasuvi/readability-lab-cli) | `rlab` command and Playwright library |
+| [`@camasuvi/readability-lab-mcp`](https://www.npmjs.com/package/@camasuvi/readability-lab-mcp) | MCP server for agents: `npx -y @camasuvi/readability-lab-mcp` |
+| [`@camasuvi/readability-lab-controls`](https://www.npmjs.com/package/@camasuvi/readability-lab-controls) | `<rl-reading-controls>` element for your site |
+| [`@camasuvi/readability-lab-inspector`](https://www.npmjs.com/package/@camasuvi/readability-lab-inspector) | In-page measurement library |
+| [`@camasuvi/readability-lab-core`](https://www.npmjs.com/package/@camasuvi/readability-lab-core) | Formats, rules, reports and the evidence registry |
+
+## Quickstart (from source)
 
 Requirements: Node 20+ (tested on 24), pnpm 10.
 
@@ -117,7 +139,7 @@ Reader access needs are never overridden by presets or by publisher recipes.
 ## Verification
 
 ```sh
-pnpm verify    # build, typecheck, unit tests, evidence integrity, browser tests
+pnpm verify    # build, typecheck, unit tests, evidence integrity, package checks, browser tests
 ```
 
 The test suites map to the acceptance scenarios in [`docs/PLAN.md`](docs/PLAN.md#acceptance-matrix-verification-paths). Results for this release are recorded in [`docs/SUPPORT.md`](docs/SUPPORT.md).

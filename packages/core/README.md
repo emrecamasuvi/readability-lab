@@ -1,8 +1,12 @@
 # @camasuvi/readability-lab-core
 
-DOM-free foundation shared by every Readability Lab interface.
+DOM-free foundation shared by every [Readability Lab](https://github.com/emrecamasuvi/readability-lab) interface: formats, presentation logic, WCAG contrast maths, rules, reports and the evidence registry.
 
-- **Formats** (Zod; JSON Schemas in `/schemas`): `Profile`, `Recipe`, `Report`, `Policy`, `Observation`, `Finding`, `Claim`, `Source`, `EvidenceRegistry`, `PreferenceSession`, `PerformanceExperiment`.
+```sh
+npm install @camasuvi/readability-lab-core
+```
+
+- **Formats** (Zod; [JSON Schemas](https://github.com/emrecamasuvi/readability-lab/tree/main/schemas)): `Profile`, `Recipe`, `Report`, `Policy`, `Observation`, `Finding`, `Claim`, `Source`, `EvidenceRegistry`, `PreferenceSession`, `PerformanceExperiment`.
 - **Presentation:**
   - `PRESETS`, `THEMES`, `FONT_STACKS`;
   - `resolvePresentation` (publisher recipe < reader profile < per-site; protects needs and site-off);
@@ -10,7 +14,7 @@ DOM-free foundation shared by every Readability Lab interface.
   - `toCss`, `recipeToCss`, `recipeToTokens` (DTCG), `designSpec`.
 - **Contrast:** `parseColor`, `contrastRatio`, `isLargeText`, `contrastThresholds` (WCAG 2.x, unrounded).
 - **Rules and reports:** `RULES`, `evaluate`, `gate`, `buildReport`, `compareReports`, `reportToMarkdown`, `comparisonToMarkdown`.
-- **Evidence:** `getRegistry`, `getClaim`, `searchClaims`, `dependentsOfClaim`, `staleClaimReferences`, `QUESTIONS`.
+- **Evidence:** `getRegistry`, `getClaim`, `searchClaims`, `dependentsOfClaim`, `staleClaimReferences`, `QUESTIONS`. Also at `@camasuvi/readability-lab-core/evidence`.
 - **Experiments:** `planExploration`, `planConfirmation`, `analyzePerformance` (defaults to "inconclusive"), `preferencePairs`, `summarizePreferences`.
 
 ```ts
@@ -19,3 +23,5 @@ const profile = createProfile({ settings: { fontSizePx: 20 }, needs: ["fontSizeP
 const { settings } = resolvePresentation({ recipe, profile, viewportWidth: 390 });
 const css = toCss(settings, { scope: "article", charsPerCh: recipe.calibration?.charsPerCh ?? null });
 ```
+
+Node 20 or later. Apache-2.0; evidence text CC BY 4.0 (see `LICENSE-CONTENT.md`).

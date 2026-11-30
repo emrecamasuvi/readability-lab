@@ -17,3 +17,5 @@ apps/extension/web-ext-artifacts/
 examples/real-page/frames/
 dist-deploy/
 .wrangler/
+/packages/*/LICENSE
+/apps/*/LICENSE
