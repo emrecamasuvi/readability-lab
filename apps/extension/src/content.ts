@@ -4,6 +4,10 @@ import { openReader, closeReader, isReaderOpen } from "./reader.js";
 import { startPicker, stopPicker } from "./picker.js";
 import { ext, getAutoHosts, hostOf, loadOptions, loadProfile, PROFILE_EVENT_NAME, saveProfile, type InspectSummary, type Msg, type PageStatus } from "./shared.js";
 
+declare const cloneInto: (<T>(value: T, target: object) => T) | undefined;
+/** Firefox: an object made in the content script is opaque to page scripts unless cloned into the page. */
+const forPage = <T,>(value: T): T => (typeof cloneInto === "function" ? cloneInto(value, window) : value);
+
 declare global {
   interface Window {
     __readabilityLabContent?: boolean;
@@ -155,7 +159,7 @@ function handle(msg: Msg): unknown {
       else openReader(msg.settings);
       return status();
     case "share-profile":
-      window.dispatchEvent(new CustomEvent(PROFILE_EVENT_NAME, { detail: pageSafeProfile(msg.profile) }));
+      window.dispatchEvent(new CustomEvent(PROFILE_EVENT_NAME, { detail: forPage(pageSafeProfile(msg.profile)) }));
       return { ok: true };
   }
 }
@@ -183,6 +187,6 @@ if (!window.__readabilityLabContent) {
     if (mode === "reader") openReader(settings);
     else apply(settings, selector);
     const opts = await loadOptions();
-    if (opts.shareWithPageControls) window.dispatchEvent(new CustomEvent(PROFILE_EVENT_NAME, { detail: pageSafeProfile(profile) }));
+    if (opts.shareWithPageControls) window.dispatchEvent(new CustomEvent(PROFILE_EVENT_NAME, { detail: forPage(pageSafeProfile(profile)) }));
   })();
 }

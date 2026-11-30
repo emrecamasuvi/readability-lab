@@ -80,10 +80,18 @@ export function createReadingPreferences(opts: PreferencesOptions): ReadingPrefe
   const target = (): Element | null => (typeof opts.target === "string" ? document.querySelector(opts.target) : opts.target);
 
   let profile: Profile = load() ?? createProfile({ name: "Reading preferences" });
-  let enabled = true;
+  const offKey = `${key}:off`;
+  let enabled = !flag(offKey);
   let fit: FitResult | null = null;
   let resolution = resolve();
 
+  function flag(k: string): boolean {
+    try {
+      return storage?.getItem(k) === "1";
+    } catch {
+      return false;
+    }
+  }
   function load(): Profile | null {
     if (!storage) return null;
     try {
@@ -109,7 +117,7 @@ export function createReadingPreferences(opts: PreferencesOptions): ReadingPrefe
     const el = target();
     if (!el) return;
     if (!enabled || !Object.keys(resolution.settings).length) {
-      clearSettings(el.ownerDocument, styleKey);
+      clearSettings(el.ownerDocument, styleKey, el.getRootNode() as Document | ShadowRoot);
       fit = null;
     } else {
       fit = applySettings(el, resolution.settings, { important: true, key: styleKey });
@@ -169,6 +177,13 @@ export function createReadingPreferences(opts: PreferencesOptions): ReadingPrefe
     },
     setEnabled(v) {
       enabled = v;
+      // Remember the choice: a reader who turned the settings off should not get them back on reload.
+      try {
+        if (v) storage?.removeItem(offKey);
+        else storage?.setItem(offKey, "1");
+      } catch {
+        /* storage blocked: the choice still holds for this page view */
+      }
       render();
       emit();
     },
@@ -199,7 +214,7 @@ export function createReadingPreferences(opts: PreferencesOptions): ReadingPrefe
         window.removeEventListener("resize", onResize);
       }
       const el = target();
-      if (el) clearSettings(el.ownerDocument, styleKey);
+      if (el) clearSettings(el.ownerDocument, styleKey, el.getRootNode() as Document | ShadowRoot);
     },
   };
   render();

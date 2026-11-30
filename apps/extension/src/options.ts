@@ -57,6 +57,9 @@ $("share").addEventListener("change", async (e) => saveOptions({ ...(await loadO
 $("privacy").addEventListener("change", async (e) => saveOptions({ ...(await loadOptions()), privacy: (e.target as HTMLInputElement).checked }));
 $("wipe").addEventListener("click", async () => {
   if (!confirm("Delete your reading profile, site list and options from this browser?")) return;
+  // Also give back the site access granted for automatic mode; clearing storage alone would keep it.
+  const origins = (await getAutoHosts()).flatMap((h: string) => [`https://${h}/*`, `http://${h}/*`]);
+  if (origins.length) await ext.permissions.remove({ origins }).catch(() => undefined);
   await ext.storage.local.clear();
   $("status").textContent = "All Readability Lab data deleted.";
   void render();

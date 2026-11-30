@@ -84,5 +84,7 @@ export function sampleFromMarkdown(md: string, title = "Pasted text"): Sample {
 export async function sampleFromHtmlFile(name: string, text: string, region: string | null): Promise<Sample> {
   const DOMPurify = await loadDOMPurify();
   const clean = DOMPurify.sanitize(text, { WHOLE_DOCUMENT: true, ADD_TAGS: ["style"], FORBID_TAGS: [...FORBIDDEN, "link", "meta", "base"], FORBID_ATTR: REMOVE_ATTRS });
-  return { id: "local", title: name, kind: "Local file (stays in this browser)", html: `<!doctype html>${clean}`, region: region || "main, article, [role=main], body", license: "Your content — not uploaded" };
+  return { id: "local", title: name, kind: "Local file (stays in this browser)", html: `<!doctype html>${clean}`, // Empty means "detect it": a selector list such as "main, body" would always match <body> first.
+    region: region || "",
+    license: "Your content — not uploaded" };
 }

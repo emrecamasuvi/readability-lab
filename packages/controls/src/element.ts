@@ -25,6 +25,8 @@ output { min-width: 5.5em; font-variant-numeric: tabular-nums; }
 button, select, input[type=text] { font: inherit; }
 button { padding: 0.35em 0.8em; border-radius: 6px; border: 1px solid currentColor; background: transparent; color: inherit; cursor: pointer; }
 :focus-visible { outline: 3px solid var(--rl-accent); outline-offset: 2px; }
+/* The blue is under 3:1 on a dark canvas; follow the page's colour scheme where the browser can. */
+@supports (color: light-dark(#000, #fff)) { :host { --rl-accent: light-dark(#014abb, #8ab4f8); } }
 .note { font-size: 0.9em; opacity: 0.85; margin: 0.25em 0; }
 details { margin: 0.5em 0; }
 summary { cursor: pointer; font-weight: 600; }
@@ -39,7 +41,11 @@ let uid = 0;
  * <rl-reading-controls target="article" recipe-src="/recipe.json" storage-key="...">
  * Keyboard operable with native controls; layout wraps at any text size.
  */
-export class ReadingControlsElement extends HTMLElement {
+// Without a DOM (server rendering, Node) the module must still import, so the headless API
+// can be used there; the element itself only works in a browser.
+const BaseElement: typeof HTMLElement = typeof HTMLElement === "undefined" ? (class {} as unknown as typeof HTMLElement) : HTMLElement;
+
+export class ReadingControlsElement extends BaseElement {
   private prefs: ReadingPreferences | null = null;
   private root: ShadowRoot;
   private ids = `rl${++uid}`;
@@ -73,6 +79,8 @@ export class ReadingControlsElement extends HTMLElement {
         console.warn("rl-reading-controls: could not load recipe", e);
       }
     }
+    // Removed from the page while the recipe was loading: do not start (listeners would never be released).
+    if (!this.isConnected) return;
     this.init();
   }
 
@@ -255,6 +263,8 @@ export class ReadingControlsElement extends HTMLElement {
       const out = this.$(`${f}-out`);
       if (!el || !out) return;
       if (v === undefined) {
+        // Put the thumb back as well, so the slider does not keep showing the value just reset.
+        el.value = el.defaultValue;
         out.textContent = "page default";
         return;
       }

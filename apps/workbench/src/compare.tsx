@@ -188,7 +188,8 @@ export function Compare() {
       name: which === "A" ? "Workbench recipe A" : "Workbench recipe B",
       settings: which === "A" ? aSettings ?? {} : bSettings,
       presetId: which === "A" ? a.presetId : b.presetId,
-      region: sample.region,
+      // For an auto-detected region, export the selector that was actually measured.
+      region: sample.region || (which === "A" ? ma : mb)?.regionSelector || "main, article, [data-reading-region]",
       measurement: which === "A" ? ma : mb,
       sampleId: sample.id,
       viewport: device,

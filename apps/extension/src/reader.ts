@@ -12,7 +12,7 @@ dialog.wrap { position: fixed; inset: 0; width: 100vw; height: 100vh; max-width:
 .bar { position: sticky; top: 0; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; padding: 8px 16px; background: inherit; border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent); font: 14px/1.4 system-ui, sans-serif; z-index: 1; }
 .bar button { font: inherit; padding: 4px 10px; border-radius: 6px; border: 1px solid currentColor; background: transparent; color: inherit; cursor: pointer; }
 .bar a { color: inherit; }
-:focus-visible { outline: 3px solid #014abb; outline-offset: 2px; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; } /* text colour: at least 7:1 on every theme */
 .page { padding: 24px 16px 64px; }
 header.meta { font: 14px/1.4 system-ui, sans-serif; margin: 0 auto 16px; max-width: 40em; }
 header.meta h1 { font: 700 1.9em/1.2 Georgia, serif; margin: 0.2em 0; }
@@ -58,7 +58,8 @@ export interface ExtractionResult {
  * lazy images, video, audio, remote backgrounds) becomes a plain link the reader can follow.
  */
 const REMOVE_ELEMENTS = ["style", "form", "input", "button", "iframe", "object", "embed", "link", "meta", "base"];
-const REMOVE_ATTRS = ["srcset", "ping", "action", "formaction"];
+// Attributes that make the browser fetch something as soon as the node is in the page.
+const REMOVE_ATTRS = ["srcset", "ping", "action", "formaction", "background", "poster", "dynsrc", "lowsrc"];
 
 /**
  * Sanitize into an inert document: native Document.parseHTML() (Sanitizer API) when available,
@@ -127,6 +128,8 @@ function withoutNewRequests(root: HTMLElement): number {
   for (const el of Array.from(tpl.content.querySelectorAll("video, audio, source, track"))) toLink(el, abs(el.getAttribute("src")), el.tagName === "AUDIO" ? "Audio" : "Video");
   for (const el of Array.from(tpl.content.querySelectorAll("[style]"))) if (/url\(/i.test(el.getAttribute("style") ?? "")) el.removeAttribute("style");
   for (const el of Array.from(tpl.content.querySelectorAll("image, use, feImage"))) el.remove(); // SVG external references
+  // Belt and braces: legacy attributes that load an image or video frame by themselves.
+  for (const attr of ["background", "poster", "dynsrc", "lowsrc"]) for (const el of Array.from(tpl.content.querySelectorAll(`[${attr}]`))) el.removeAttribute(attr);
   return removed;
 }
 

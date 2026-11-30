@@ -287,9 +287,10 @@ async function init() {
   autoBox.addEventListener("change", async () => {
     if (!host) return;
     const origins = [`https://${host}/*`, `http://${host}/*`];
+    // Firefox only allows permissions.request() directly in the input handler: nothing may be awaited before it.
+    const granted = autoBox.checked ? await ext.permissions.request({ origins }) : true;
     let list: string[] = await getAutoHosts();
     if (autoBox.checked) {
-      const granted = await ext.permissions.request({ origins });
       if (!granted) {
         autoBox.checked = false;
         say("Access to this site was not granted, so settings will apply only when you open this panel.");
