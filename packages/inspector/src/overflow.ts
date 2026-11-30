@@ -66,7 +66,11 @@ function paddingBox(el: Element): DOMRect {
   const bl = parseFloat(cs.borderLeftWidth) || 0;
   const bt = parseFloat(cs.borderTopWidth) || 0;
   const h = el as HTMLElement;
-  return new DOMRect(r.left + bl, r.top + bt, h.clientWidth, h.clientHeight);
+  // getBoundingClientRect is in transformed (visual) pixels; client and border sizes are not.
+  // Scale them so a box inside transform: scale() is compared with its text in the same space.
+  const kx = h.offsetWidth > 0 ? r.width / h.offsetWidth : 1;
+  const ky = h.offsetHeight > 0 ? r.height / h.offsetHeight : 1;
+  return new DOMRect(r.left + bl * kx, r.top + bt * ky, h.clientWidth * kx, h.clientHeight * ky);
 }
 
 /** Text hidden by its own box (overflow hidden/clip, ellipsis, line clamp) or spilling out of it. */
@@ -122,16 +126,21 @@ export interface HorizontalOverflow {
   unattributed: boolean;
 }
 
-/** Right edge of the element's own (direct) text, so text clipped inside descendants is ignored. */
-function textRight(el: Element): number {
+/** Horizontal extent of the element's own (direct) text, so text clipped inside descendants is ignored. */
+function textExtent(el: Element): { left: number; right: number } {
+  let left = Infinity;
   let right = -Infinity;
   const r = document.createRange();
   for (const n of Array.from(el.childNodes)) {
     if (n.nodeType !== 3 || !(n.textContent ?? "").trim()) continue;
     r.selectNodeContents(n);
-    for (const rect of Array.from(r.getClientRects())) if (rect.width > 0) right = Math.max(right, rect.right + scrollX);
+    for (const rect of Array.from(r.getClientRects())) {
+      if (rect.width <= 0) continue;
+      left = Math.min(left, rect.left + scrollX);
+      right = Math.max(right, rect.right + scrollX);
+    }
   }
-  return right;
+  return { left, right };
 }
 
 /** Elements (boxes or their text) that make the page scroll horizontally. */
@@ -140,6 +149,8 @@ export function findHorizontalOverflow(doc: Document): HorizontalOverflow {
   const sw = doc.documentElement.scrollWidth;
   const out: HorizontalOverflow["elements"] = [];
   const scrollingProse: HorizontalOverflow["scrollingProse"] = [];
+  // A right-to-left page scrolls towards the left: content overflows past x = 0, not past the right edge.
+  const rtl = getComputedStyle(doc.body).direction === "rtl" || getComputedStyle(doc.documentElement).direction === "rtl";
   const all = Array.from(doc.body.querySelectorAll("*"));
   for (const el of all) {
     if (!isRendered(el)) continue;
@@ -152,12 +163,14 @@ export function findHorizontalOverflow(doc: Document): HorizontalOverflow {
     if (sw <= vw + 1) continue;
     const r = el.getBoundingClientRect();
     if (r.width === 0) continue;
-    const boxRight = r.right + scrollX;
     const hasOwnText = Array.from(el.childNodes).some((n) => n.nodeType === 3 && (n.textContent ?? "").trim());
     // Text clipped or scrolled by the element itself does not widen the page.
-    const tRight = hasOwnText && cs.overflowX === "visible" ? textRight(el) : -Infinity;
-    const right = Math.max(boxRight, tRight);
-    if (right <= vw + 1) continue;
+    const text = hasOwnText && cs.overflowX === "visible" ? textExtent(el) : { left: Infinity, right: -Infinity };
+    // How far the box and its own text reach past the scrollable edge, in px.
+    const boxOver = rtl ? -(r.left + scrollX) : r.right + scrollX - vw;
+    const textOver = rtl ? -text.left : text.right - vw;
+    const over = Math.max(boxOver, textOver);
+    if (over <= 1) continue;
     let contained = false;
     for (let p = el.parentElement; p && p !== doc.body; p = p.parentElement) {
       if (getComputedStyle(p).overflowX !== "visible") {
@@ -166,8 +179,8 @@ export function findHorizontalOverflow(doc: Document): HorizontalOverflow {
       }
     }
     if (contained) continue;
-    if (cs.position === "fixed" && r.left >= vw) continue;
-    out.push({ element: el, overflowPx: Math.round(right - vw), possibleException: !!el.closest(TWO_D) || el.matches(TWO_D), cause: tRight > boxRight ? "text" : "box" });
+    if (cs.position === "fixed" && (rtl ? r.right <= 0 : r.left >= vw)) continue;
+    out.push({ element: el, overflowPx: Math.round(over), possibleException: !!el.closest(TWO_D) || el.matches(TWO_D), cause: textOver > boxOver ? "text" : "box" });
   }
   const outer = out.filter((a) => !out.some((b) => b !== a && b.element.contains(a.element)));
   const pageOverflow = sw > vw + 1;
@@ -216,7 +229,19 @@ export function verifyTextSpacing(root: Element): SpacingVerification & { unveri
     if (!near(lh, fs * 1.5)) notApplied.push({ element: el, property: "line-height", expected: `${(fs * 1.5).toFixed(1)}px`, actual: cs.lineHeight });
     else if (!near(ls, fs * 0.12)) notApplied.push({ element: el, property: "letter-spacing", expected: `${(fs * 0.12).toFixed(2)}px`, actual: cs.letterSpacing });
     else if (!near(ws, fs * 0.16)) notApplied.push({ element: el, property: "word-spacing", expected: `${(fs * 0.16).toFixed(2)}px`, actual: cs.wordSpacing });
-    else if (el.tagName === "P" && parseFloat(cs.marginBottom) + 0.6 < fs * 2) notApplied.push({ element: el, property: "margin-bottom", expected: `${(fs * 2).toFixed(1)}px`, actual: cs.marginBottom });
+  }
+  // Paragraph spacing belongs to the <p>, which may hold its text only through inline children.
+  const paragraphs = new Set<Element>();
+  for (const el of holders) {
+    const p = el.closest("p");
+    if (p) paragraphs.add(p);
+  }
+  const reported = new Set(notApplied.map((n) => n.element));
+  for (const p of paragraphs) {
+    if (reported.has(p)) continue;
+    const cs = getComputedStyle(p);
+    const fs = parseFloat(cs.fontSize);
+    if (parseFloat(cs.marginBottom) + 0.6 < fs * 2) notApplied.push({ element: p, property: "margin-bottom", expected: `${(fs * 2).toFixed(1)}px`, actual: cs.marginBottom });
   }
   return { checked: holders.size, notApplied, shadowRootsPatched: 0, unverifiable };
 }

@@ -98,7 +98,19 @@ export function* textNodes(root: Node, opts: WalkOptions = {}): Generator<Text> 
       if (!opts.includeControls && CONTROL_TAGS.has(el.tagName)) continue;
       if (opts.skipSelector && el !== root && el.matches(opts.skipSelector)) continue;
       if (selfHidden(el, !!opts.includeVisuallyHidden)) continue;
-      if ((el as HTMLElement).shadowRoot) stack.push(...Array.from((el as HTMLElement).shadowRoot!.childNodes).reverse());
+      // Walk the rendered (flattened) tree: a shadow host renders its shadow tree, and its
+      // light-DOM children only where a <slot> places them. Unslotted children are not rendered.
+      if ((el as HTMLElement).shadowRoot) {
+        stack.push(...Array.from((el as HTMLElement).shadowRoot!.childNodes).reverse());
+        continue;
+      }
+      if (el.tagName === "SLOT") {
+        const assigned = (el as HTMLSlotElement).assignedNodes({ flatten: true });
+        if (assigned.length) {
+          stack.push(...assigned.reverse());
+          continue;
+        }
+      }
     }
     if (node.childNodes.length) stack.push(...Array.from(node.childNodes).reverse());
   }
@@ -115,6 +127,17 @@ export function* deepElements(root: Element | ShadowRoot): Generator<Element> {
     if (sr) stack.push(sr);
     for (let i = kids.length - 1; i >= 0; i--) stack.push(kids[i]!);
   }
+}
+
+/** Parent in the composed tree: the parent element, or the host when the node is a shadow root's child. */
+export function composedParent(el: Element): Element | null {
+  return el.parentElement ?? (((el.getRootNode() as ShadowRoot).host as Element | undefined) ?? null);
+}
+
+/** `a.contains(b)` across shadow boundaries. */
+export function composedContains(a: Element, b: Element): boolean {
+  for (let cur: Element | null = b; cur; cur = composedParent(cur)) if (cur === a) return true;
+  return false;
 }
 
 /** Is the element hidden from sighted readers by itself or any ancestor? */

@@ -61,10 +61,27 @@ function countGraphemes(s: string): number {
   return Array.from(s).length;
 }
 
+const wordSegmenters = new Map<string, Intl.Segmenter>();
+/** Word segmenter for a page's `lang`. Pages often carry invalid tags ("en_US"): fall back, never throw. */
+function wordSegmenter(lang: string | undefined): Intl.Segmenter {
+  const key = lang ?? "";
+  let seg = wordSegmenters.get(key);
+  if (seg) return seg;
+  for (const locale of [lang?.replace(/_/g, "-"), undefined]) {
+    try {
+      seg = new Intl.Segmenter(locale || undefined, { granularity: "word" });
+      break;
+    } catch {
+      /* invalid language tag: try the default locale */
+    }
+  }
+  wordSegmenters.set(key, seg!);
+  return seg!;
+}
+
 function* segments(text: string, lang: string | undefined): Generator<{ segment: string; index: number }> {
   if (typeof Intl !== "undefined" && "Segmenter" in Intl) {
-    const seg = new Intl.Segmenter(lang || undefined, { granularity: "word" });
-    for (const s of seg.segment(text)) yield { segment: s.segment, index: s.index };
+    for (const s of wordSegmenter(lang).segment(text)) yield { segment: s.segment, index: s.index };
     return;
   }
   const re = /\s+|[^\s]+/g;
@@ -190,6 +207,9 @@ export function measureLines(region: Element, opts: { maxChars?: number } = {}):
     const blockLines: { pieces: Piece[] }[] = [];
     let cur: { pieces: Piece[] } | null = null;
     let prev: DOMRect | null = null;
+    // Vertical extent of the non-space glyph boxes on the current line.
+    let lineTop = 0;
+    let lineBottom = 0;
     for (const p of pieces) {
       let newLine = !cur;
       if (cur && prev && !p.isSpace) {
@@ -200,15 +220,25 @@ export function measureLines(region: Element, opts: { maxChars?: number } = {}):
         // Vertical overlap of the two glyph boxes relative to the smaller one. Glyphs on the
         // same line overlap heavily (superscripts, large inline glyphs); consecutive lines
         // overlap little even with tight leading; a new column does not overlap at all.
-        const overlap = Math.max(0, Math.min(prev.bottom, p.rect.bottom) - Math.max(prev.top, p.rect.top)) / Math.max(1, Math.min(prev.height, p.rect.height));
-        newLine = (below && reset) || overlap < 0.5;
+        // Measured against the whole line so far, not only the previous glyph: after a small
+        // raised glyph (a footnote marker) the next word still belongs to the same line.
+        const overlap = Math.max(0, Math.min(lineBottom, p.rect.bottom) - Math.max(lineTop, p.rect.top)) / Math.max(1, Math.min(lineBottom - lineTop, p.rect.height));
+        // A raised or lowered glyph (sup, sub) overlaps its line only partly, but it continues
+        // right where the previous glyph ended. A new line or column never does both.
+        const gap = rtl ? prev.left - p.rect.right : p.rect.left - prev.right;
+        const continues = gap > -2 && gap < 0.5 * Math.max(prev.height, p.rect.height) && overlap >= 0.2;
+        newLine = (below && reset) || (overlap < 0.5 && !continues);
       }
       if (newLine) {
         cur = { pieces: [] };
         blockLines.push(cur);
       }
       cur!.pieces.push(p);
-      if (!p.isSpace) prev = p.rect;
+      if (!p.isSpace) {
+        lineTop = newLine || !prev ? p.rect.top : Math.min(lineTop, p.rect.top);
+        lineBottom = newLine || !prev ? p.rect.bottom : Math.max(lineBottom, p.rect.bottom);
+        prev = p.rect;
+      }
     }
     const own: Line[] = [];
     for (const l of blockLines) {

@@ -1,5 +1,5 @@
 import { composite, contrastRatio, isLargeText, toHex, type Rgba } from "@camasuvi/readability-lab-core";
-import { isHiddenInTree, isRendered, isVisuallyHidden, textNodes } from "./dom.js";
+import { composedContains, composedParent, isHiddenInTree, isRendered, isVisuallyHidden, textNodes } from "./dom.js";
 
 export const CONTRAST_METHOD = "computed-colors-ancestor-composite@1";
 
@@ -94,27 +94,33 @@ function layerProblem(el: Element, lineRects: DOMRect[]): string | null {
     pts.push([left + (right - left) * fx, y]);
   }
   if (!pts.length) return "text could not be brought into the viewport to check painted layers";
+  // Hit-test from the text's own tree: document.elementsFromPoint stops at shadow hosts.
+  const scope = el.getRootNode() as Document | ShadowRoot;
+  const root: DocumentOrShadowRoot = typeof (scope as ShadowRoot).elementsFromPoint === "function" ? (scope as ShadowRoot) : document;
+  // A display:contents element has no box of its own; its text is hit on the nearest boxed ancestor.
+  let own: Element = el;
+  for (let p: Element | null = el; p && getComputedStyle(p).display === "contents"; p = composedParent(p)) own = composedParent(p) ?? p;
   let hits = 0;
   for (const [x, y] of pts) {
-    const stack = document.elementsFromPoint(x, y);
-    const idx = stack.findIndex((s) => s === el || el.contains(s));
+    const stack = root.elementsFromPoint(x, y);
+    const idx = stack.findIndex((s) => s === own || composedContains(own, s));
     if (idx < 0) {
       const top = stack[0];
-      if (top && !top.contains(el) && paints(top)) return `${top.tagName.toLowerCase()} is painted over the text`;
+      if (top && !composedContains(top, own) && paints(top)) return `${top.tagName.toLowerCase()} is painted over the text`;
       continue; // point fell between glyph boxes; try the next one
     }
     hits++;
     // If the text's own element paints an opaque background, nothing behind it can show through.
-    const ownCs = getComputedStyle(el);
+    const ownCs = getComputedStyle(own);
     const ownBg = normalizeColor(ownCs.backgroundColor);
     const ownOpaque = !!ownBg && ownBg.a >= 0.999 && ownCs.backgroundImage === "none";
     for (const s of stack.slice(0, idx)) {
-      if (el.contains(s) || s.contains(el)) continue;
+      if (composedContains(own, s) || composedContains(s, own)) continue;
       if (paints(s)) return `${s.tagName.toLowerCase()} is painted over the text`;
     }
     if (ownOpaque) continue;
     for (const s of stack.slice(idx + 1)) {
-      if (s.contains(el)) {
+      if (composedContains(s, own)) {
         // Anything painted below an opaque ancestor is hidden by it.
         const cs = getComputedStyle(s);
         const bg = normalizeColor(cs.backgroundColor);
@@ -125,6 +131,28 @@ function layerProblem(el: Element, lineRects: DOMRect[]): string | null {
     }
   }
   return hits ? null : "text is not hit-testable at its own position";
+}
+
+/** Scroll auto/scroll ancestors so the start of the text lies inside each one's visible box. */
+function revealInScrollContainers(el: Element, range: Range, saved: Map<Element, [number, number]>): void {
+  for (let box = composedParent(el); box && box !== document.documentElement && box !== document.body; box = composedParent(box)) {
+    const cs = getComputedStyle(box);
+    const y = /^(auto|scroll)$/.test(cs.overflowY) && box.scrollHeight > box.clientHeight + 1;
+    const x = /^(auto|scroll)$/.test(cs.overflowX) && box.scrollWidth > box.clientWidth + 1;
+    if (!x && !y) continue;
+    const r = Array.from(range.getClientRects()).find((q) => q.width > 2 && q.height > 2);
+    if (!r) return;
+    const b = box.getBoundingClientRect();
+    const outY = y && (r.top < b.top || r.bottom > b.top + box.clientHeight);
+    const outX = x && (r.left < b.left || r.right > b.left + box.clientWidth);
+    if (!outX && !outY) continue;
+    if (!saved.has(box)) saved.set(box, [box.scrollLeft, box.scrollTop]);
+    box.scrollTo({
+      left: outX ? box.scrollLeft + r.left - b.left - 8 : box.scrollLeft,
+      top: outY ? box.scrollTop + r.top - b.top - box.clientHeight / 2 + r.height / 2 : box.scrollTop,
+      behavior: "instant" as ScrollBehavior,
+    });
+  }
 }
 
 export interface ContrastSample {
@@ -156,6 +184,8 @@ export function sampleContrast(region: Element, opts: { maxElements?: number; ma
   let hiddenSkipped = 0;
   const sx = scrollX;
   const sy = scrollY;
+  // Scroll positions of inner scroll containers changed while sampling; restored afterwards.
+  const scrolled = new Map<Element, [number, number]>();
   // Make every element hit-testable so overlays with pointer-events: none are seen, and render deferred content.
   const hit = document.createElement("style");
   hit.setAttribute("data-readability-lab", "hit-test");
@@ -190,6 +220,9 @@ export function sampleContrast(region: Element, opts: { maxElements?: number; ma
       const range = document.createRange();
       range.selectNodeContents(t);
       const lines = () => Array.from(range.getClientRects()).filter((r) => r.width > 2 && r.height > 2);
+      // Text below the fold of an inner scroll container is not at its own position until that
+      // container is scrolled; do that first, then position the window.
+      if (status !== "unknown") revealInScrollContainers(el, range, scrolled);
       let rects = lines();
       const f = rects[0];
       // Test layers with the text in the middle band of the viewport, away from sticky or
@@ -229,6 +262,7 @@ export function sampleContrast(region: Element, opts: { maxElements?: number; ma
     }
   } finally {
     hit.remove();
+    for (const [box, [left, top]] of scrolled) box.scrollTo({ left, top, behavior: "instant" as ScrollBehavior });
     scrollTo(sx, sy);
   }
   return { samples: [...singles, ...groups.values()], hiddenSkipped };

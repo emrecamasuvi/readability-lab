@@ -249,7 +249,12 @@ function inspectRendered(opts: InspectOptions): InspectResult {
   for (const sp of spilling) add({ metric: METRICS.overflowingBox, value: sp.spilledChars, unit: "characters", status: "measured", method: OVERFLOW_METHOD, element: ref(sp.element), details: { spillPx: sp.spillPx } });
 
   // ---- Page horizontal overflow ----
-  if (opts.pageOverflow !== false) {
+  const verticalPage = !getComputedStyle(document.body).writingMode.startsWith("horizontal");
+  if (opts.pageOverflow !== false && verticalPage) {
+    // In vertical writing the page scrolls horizontally by design; WCAG 1.4.10 then limits
+    // the other axis (256 CSS px high), which this tool does not test.
+    add({ metric: METRICS.pageHorizontalOverflow, value: null, status: "unknown", method: OVERFLOW_METHOD, unknownReason: "Vertical writing mode: horizontal scrolling is the reading direction. Reflow at 256 CSS px height is not tested." });
+  } else if (opts.pageOverflow !== false) {
     const ho = findHorizontalOverflow(document);
     add({ metric: METRICS.pageHorizontalOverflow, value: ho.pageOverflow, status: "measured", method: OVERFLOW_METHOD, details: { scrollWidth: ho.scrollWidth, viewportWidth: ho.viewportWidth } });
     for (const e of ho.elements) add({ metric: METRICS.horizontalOverflowElement, value: e.overflowPx, unit: "px", status: "measured", method: OVERFLOW_METHOD, element: ref(e.element), details: { overflowPx: e.overflowPx, possibleException: e.possibleException, cause: e.cause } });

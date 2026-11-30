@@ -10,6 +10,12 @@ Content in `content-visibility: auto` sections is not rendered until it nears th
 
 The CLI and MCP server open pages with Playwright's `bypassCSP`, so the inspector and its measurement-only styles can run on pages that forbid inline scripts and styles or enforce Trusted Types. CSP does not change layout, so measurements are unaffected. The extension runs as a content script and is subject to browser rules for extensions; where a page's policy blocks its styles, the text-spacing scenario reports overrides that did not apply as incomplete rather than passing.
 
+## Hostile pages
+
+The CLI and MCP server install the inspector under a random name that the page cannot read or replace, and never use a `ReadabilityLabInspector` global the page defines itself. A page that rewrites browser built-ins (for example `getComputedStyle`) can still distort measurements; results for a page that actively works against inspection are not reliable.
+
+The MCP server also limits what an inspected page may request: see `packages/mcp/README.md`.
+
 ## Reading region
 
 - `--selector` / `selector` is the recommended way to choose the region, and it wins. If it matches nothing, the run is an error: exit code 3, a `measurement.error` observation, and nothing else measured or styled.
@@ -25,7 +31,7 @@ The CLI and MCP server open pages with Playwright's `bypassCSP`, so the inspecto
 **How lines are found**
 1. Text is split into word segments (`Intl.Segmenter`). Each segment's `getClientRects()` places it.
 2. A segment that spans more than one rect (hyphenation, CJK, `overflow-wrap`) is split into grapheme clusters.
-3. A new line starts when a glyph box overlaps the previous glyph box vertically by less than half the smaller height. This covers explicit breaks, short lines and new columns.
+3. A new line starts when a glyph box overlaps the line so far vertically by less than half the smaller height. This covers explicit breaks, short lines and new columns. A small raised or lowered glyph that continues right where the previous one ended (a footnote marker, a subscript) stays on its line.
 4. A new line also starts when a glyph is clearly below the previous one *and* has moved back toward the line start, depending on writing direction.
 
 **How characters are counted**
@@ -60,7 +66,9 @@ The CLI and MCP server open pages with Playwright's `bypassCSP`, so the inspecto
   - The result is **unknown** when a background image or gradient sits above that layer, or when an ancestor has opacity < 1, a filter, a backdrop-filter or a blend mode.
   - With no opaque layer, the default canvas is assumed. The result is `estimated` and routed to needs-review.
 - **Painted layers** are hit-tested at points inside the text's line boxes, with every element temporarily made hit-testable.
-  - Off-screen text is scrolled into view; only this window scrolls, never the parent frames.
+  - Off-screen text is scrolled into view; only this window scrolls, never the parent frames. Text below the fold of an inner scroll container (`overflow: auto` or `scroll`) is brought into view inside it first, and the container's position is restored.
+  - Text in an open shadow root is hit-tested from that shadow root. Text of a `display: contents` element is matched on its nearest boxed ancestor.
+  - Light-DOM children of a shadow host that no slot places are not rendered and are not sampled.
   - Any non-ancestor painting behind the text, or any non-descendant painting over it, makes the result **unknown**.
 - Ratios use the WCAG 2.x formula and are compared **unrounded**: 4.499:1 fails.
 - Large text means ≥ 24px, or ≥ 18.66px at weight ≥ 700.
@@ -71,6 +79,7 @@ The CLI and MCP server open pages with Playwright's `bypassCSP`, so the inspecto
 
 - **Clipping:** text hidden by an element's own box (`overflow: hidden/clip`, ellipsis, line clamp) is counted as characters whose rects fall mostly outside the padding box.
   - Overflowing images are not text loss.
+  - Inside `transform: scale()` the clipping box is scaled like its text. Rotated or skewed boxes are not supported.
   - Screen-reader-only text is skipped.
   - Open shadow roots are traversed.
 - **Text spacing (WCAG 1.4.12, real browser):**
@@ -78,7 +87,8 @@ The CLI and MCP server open pages with Playwright's `bypassCSP`, so the inspecto
   - The tool then verifies, *per text-holding element*, that each override took effect. Elements where an override did not apply (for example inline `!important`) make the result incomplete, never a pass. Frames and closed shadow roots are counted as unverifiable.
   - An element whose hidden characters increase compared with baseline counts as content loss and is an accessibility failure. Text spilling out of fixed-size boxes needs review.
 - **Reflow (WCAG 1.4.10, real browser, 320×256 CSS px):**
-  - Culprits are elements whose box *or own text* extends past the viewport and that are not inside their own scroll container.
+  - Culprits are elements whose box *or own text* extends past the viewport and that are not inside their own scroll container. On right-to-left pages the scrollable edge is the left one.
+  - Pages in a vertical writing mode scroll horizontally by design; for them WCAG 1.4.10 limits the height (256 CSS px), which is not tested. The check is reported as unsupported.
   - Tables, code, images and similar content are flagged as possible two-dimensional exceptions and need review.
   - Prose that scrolls inside its own container needs review.
   - Unattributed page overflow needs review.
