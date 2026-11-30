@@ -16,3 +16,4 @@ apps/extension/web-ext-artifacts/
 *.tgz
 examples/real-page/frames/
 dist-deploy/
+.wrangler/

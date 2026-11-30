@@ -1,13 +1,20 @@
 // Cloudflare Workers static assets: serves the site at https://camasuvi.net/readability/.
 // `pnpm -C apps/site build` writes dist-deploy/readability/ so asset paths match the route.
-// Headers, including the CSP, come from dist/_headers.
+// Headers, including the CSP, come from dist-deploy/_headers.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "readability-lab-site",
+  // Not a secret. Pins the account so a wrangler login with access to several accounts cannot pick another.
+  "account_id": "68f9cc7f648ffac1fe31c778912e20b9",
   "compatibility_date": "2026-11-13",
   "assets": { "directory": "./dist-deploy" },
-  // zone_id (not zone_name) so the deploy token needs no permission to list zones.
-  "routes": [{ "pattern": "camasuvi.net/readability*", "zone_id": "c39ab22ed061f53a67cd4fbde88c7718" }],
+  // Two exact patterns, not "readability*", which would also capture /readability-anything.
+  // CI does not manage routes (its token cannot): after changing these, an account admin runs
+  // `pnpm -C apps/site exec wrangler triggers deploy` once.
+  "routes": [
+    { "pattern": "camasuvi.net/readability", "zone_id": "c39ab22ed061f53a67cd4fbde88c7718" },
+    { "pattern": "camasuvi.net/readability/*", "zone_id": "c39ab22ed061f53a67cd4fbde88c7718" }
+  ],
   "workers_dev": false,
   "preview_urls": false
 }

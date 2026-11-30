@@ -1,10 +1,12 @@
 name: Deploy website
 # Publishes apps/site to https://camasuvi.net/readability/ (Cloudflare Workers static assets).
+# Runs only after CI has passed for a push to main, so an untested commit is never published.
 # The Cloudflare token lives in the `production` environment, which only `main` may use.
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
-    paths: ["apps/site/**", "package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", ".github/workflows/deploy-site.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -13,23 +15,44 @@ concurrency:
   cancel-in-progress: false
 jobs:
   deploy:
-    if: github.ref == 'refs/heads/main'
+    # workflow_run also fires for CI runs of pull requests, including from forks whose branch is
+    # called main: accept only CI runs of a push to this repository's own main branch.
+    if: >-
+      github.ref == 'refs/heads/main' && (
+        github.event_name == 'workflow_dispatch' || (
+          github.event.workflow_run.conclusion == 'success' &&
+          github.event.workflow_run.event == 'push' &&
+          github.event.workflow_run.head_branch == 'main' &&
+          github.event.workflow_run.head_repository.full_name == github.repository
+        )
+      )
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
       name: production
       url: https://camasuvi.net/readability/
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with: { persist-credentials: false }
-      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with: { node-version: 24, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: pnpm -C apps/site build
-      - run: pnpm -C apps/site exec wrangler deploy
+      # Upload a new version, then send all traffic to it. Unlike `wrangler deploy`, these two
+      # commands never touch routes, so the token needs no permission on the zone.
+      - name: Upload and deploy
+        working-directory: apps/site
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-      - name: Check the live page
-        run: curl --fail --silent --show-error --retry 5 --retry-delay 5 --output /dev/null https://camasuvi.net/readability/
+        run: |
+          pnpm exec wrangler versions upload --message "${GITHUB_SHA::12}" | tee upload.log
+          version=$(sed -n 's/^Worker Version ID: *//p' upload.log)
+          test -n "$version"
+          pnpm exec wrangler versions deploy "$version@100%" --yes --message "${GITHUB_SHA::12}"
+      - name: Check the live page and an asset
+        run: |
+          curl --fail --silent --show-error --max-time 15 --retry 5 --retry-delay 5 https://camasuvi.net/readability/ | grep -q "<title>Readability Lab"
+          curl --fail --silent --show-error --max-time 15 --retry 5 --retry-delay 5 --output /dev/null https://camasuvi.net/readability/assets/tip-after-640.webp

@@ -1,6 +1,6 @@
 # Project website
 
-Live at **https://camasuvi.net/readability/**. Pushes to `main` that touch `apps/site/` deploy it through `.github/workflows/deploy-site.yml` (Cloudflare Workers static assets, configured in `wrangler.jsonc`). `pnpm -C apps/site deploy` does the same from a machine logged in to wrangler.
+Live at **https://camasuvi.net/readability/**. It is deployed from `main` after CI passes (Cloudflare Workers static assets, configured in `wrangler.jsonc`); see "Deploy pipeline" below. `pnpm -C apps/site deploy` does a full deploy, including routes, from a machine whose wrangler login can administer the account.
 
 `index.html` is a single self-contained page: inline CSS and JS, system fonts, no external requests. `pnpm build` (or `pnpm -C apps/site build`) writes a minified `dist/` with the responsive WebP/JPEG screenshots and a `_headers` file for long-lived asset caching and a strict CSP. `pnpm start` at the repo root serves it at http://localhost:4330 next to the workbench and demos (caching off, so a rebuild shows on reload). To preview with gzip and production cache headers:
 
@@ -33,14 +33,24 @@ Accessibility notes:
 - Respects reduced motion.
 - Below-the-fold sections use `content-visibility: auto` with remembered sizes.
 
+## Deploy pipeline
+
+A push to `main` runs CI. When CI passes, `.github/workflows/deploy-site.yml` builds the site, uploads it as a new Worker version and sends all traffic to it, then checks the live page and one asset. A commit that fails CI is never published.
+
+Routes are not part of that pipeline. The two routes in `wrangler.jsonc` (`camasuvi.net/readability` and `camasuvi.net/readability/*`) were applied once by an account admin. After changing them, an admin logged in to wrangler runs:
+
+```sh
+pnpm -C apps/site exec wrangler triggers deploy
+```
+
 ## Deploy credential
 
-The deploy uses one Cloudflare **account-owned** API token, `github-production-deploy`. It can edit only the `readability-lab-site` Worker and Workers routes on `camasuvi.net`. It is stored as the `CLOUDFLARE_API_TOKEN` secret of the GitHub `production` environment, which only the `main` branch may use.
+The deploy uses one Cloudflare **account-owned** API token, `github-production-deploy`. Its only permission is Editor on the single Worker `readability-lab-site`. It has no permission on the `camasuvi.net` zone, so it cannot add or change routes. It is stored as the `CLOUDFLARE_API_TOKEN` secret of the GitHub `production` environment, which only the `main` branch may use.
 
-`.github/workflows/check-cloudflare-token.yml` runs daily. It fails and opens an issue titled "Rotate Cloudflare deployment token" when the token is invalid or expires within 30 days. GitHub pauses scheduled workflows after 60 days without repository activity, so keep a calendar reminder as well.
+`.github/workflows/check-cloudflare-token.yml` runs every Monday. It opens one issue titled "Rotate Cloudflare deployment token" when the token is invalid or expires within 30 days. If Cloudflare cannot be reached, the run fails without opening an issue. GitHub pauses scheduled workflows after 60 days without repository activity, so keep a calendar reminder as well.
 
 To rotate:
-1. Cloudflare dashboard → Manage account → Account API tokens → Create Token, with the same two permissions (Individual Workers: Editor on `readability-lab-site`; Workers Routes: Write on `camasuvi.net`) and a 180-day expiry.
+1. Cloudflare dashboard → Manage account → Account API tokens → Create Token. Scope: Specified Workers → `readability-lab-site` → Individual Workers: Editor. Nothing else. Expiry: 180 days.
 2. GitHub → Settings → Environments → production → update `CLOUDFLARE_API_TOKEN`.
 3. Run the "Check Cloudflare token" and "Deploy website" workflows on `main`; both must pass.
 4. Delete the old token in Cloudflare.

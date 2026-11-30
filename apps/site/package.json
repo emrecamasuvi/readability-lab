@@ -18,6 +18,7 @@
   "homepage": "https://camasuvi.net/readability/",
   "bugs": "https://github.com/emrecamasuvi/readability-lab/issues",
   "devDependencies": {
+    "esbuild": "^0.28.2",
     "wrangler": "4.161.0"
   }
 }

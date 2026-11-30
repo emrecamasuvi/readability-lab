@@ -1,11 +1,14 @@
 name: Check Cloudflare token
-# Fails, and opens an issue, when the deploy token is invalid or expires within 30 days,
-# so an expired token is noticed before a deploy breaks.
+# Opens an issue when the deploy token is invalid or expires within 30 days, so an expired token
+# is noticed before a deploy breaks. A failure to reach Cloudflare fails the run without an issue.
 on:
   schedule:
-    - cron: "23 7 * * *"
+    - cron: "23 7 * * 1"
   workflow_dispatch:
 permissions: {}
+concurrency:
+  group: check-cloudflare-token
+  cancel-in-progress: false
 jobs:
   verify:
     if: github.ref == 'refs/heads/main'
@@ -20,32 +23,43 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          body=$(curl --silent --show-error --max-time 30 \
+          # The response body goes to a file and the HTTP status to a variable. A transport failure
+          # or a 5xx is "could not check" (ERROR), not "token is bad" (FAIL).
+          status=$(curl --silent --show-error --max-time 30 --retry 3 --retry-delay 5 --retry-all-errors \
+            --output body.json --write-out "%{http_code}" \
             -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/tokens/verify") || body='{}'
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/tokens/verify") || status=000
           # Only status and expiry leave this step; never the token.
-          summary=$(printf '%s' "$body" | python3 -c '
-          import json, sys, datetime
+          summary=$(HTTP_STATUS="$status" python3 - <<"PY"
+          import datetime, json, os
+          http = os.environ["HTTP_STATUS"]
           try:
-              d = json.load(sys.stdin)
+              d = json.load(open("body.json"))
           except Exception:
-              d = {}
-          r = d.get("result") or {}
-          status, exp = r.get("status"), r.get("expires_on")
-          if not d.get("success") or status != "active":
-              print(f"FAIL: token is not active (status: {status})"); sys.exit()
-          if not exp:
-              print("FAIL: token has no expiry date; policy is a finite expiry"); sys.exit()
-          days = (datetime.datetime.fromisoformat(exp.replace("Z", "+00:00")) - datetime.datetime.now(datetime.timezone.utc)).days
-          label = "FAIL" if days < 30 else "OK"
-          print(f"{label}: token is active and expires on {exp[:10]} ({days} days left)")
-          ')
+              d = None
+          if http == "000" or http.startswith("5") or d is None:
+              print(f"ERROR: could not check the token (HTTP {http})")
+          else:
+              r = d.get("result") or {}
+              status, exp = r.get("status"), r.get("expires_on")
+              if not d.get("success") or status != "active":
+                  print(f"FAIL: token is not active (HTTP {http}, status: {status})")
+              elif not exp:
+                  print("FAIL: token has no expiry date; policy is a finite expiry")
+              else:
+                  days = (datetime.datetime.fromisoformat(exp.replace("Z", "+00:00")) - datetime.datetime.now(datetime.timezone.utc)).days
+                  label = "FAIL" if days < 30 else "OK"
+                  print(f"{label}: token is active and expires on {exp[:10]} ({days} days left)")
+          PY
+          )
+          rm -f body.json
           echo "summary=$summary" >> "$GITHUB_OUTPUT"
           echo "$summary"
           case "$summary" in OK*) ;; *) exit 1 ;; esac
   notify:
     needs: verify
-    if: failure() && github.ref == 'refs/heads/main'
+    # Only a verdict about the token opens an issue; an unreachable API just fails the run.
+    if: failure() && github.ref == 'refs/heads/main' && startsWith(needs.verify.outputs.summary, 'FAIL')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -58,10 +72,10 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           title="Rotate Cloudflare deployment token"
-          text="${SUMMARY:-FAIL: the token check did not complete}
+          # One open issue is enough: match only issues this workflow opened, and do not comment again.
+          existing=$(gh issue list --repo "$REPO" --state open --author "app/github-actions" --search "in:title \"$title\"" --json number --jq '.[0].number')
+          if [ -n "$existing" ]; then echo "Issue #$existing is already open."; exit 0; fi
+          gh issue create --repo "$REPO" --title "$title" --assignee "${REPO%%/*}" --body "$SUMMARY
 
           Run: $RUN_URL
           How to rotate: see apps/site/README.md."
-          number=$(gh issue list --repo "$REPO" --state open --search "in:title \"$title\"" --json number --jq '.[0].number')
-          if [ -n "$number" ]; then gh issue comment "$number" --repo "$REPO" --body "$text"
-          else gh issue create --repo "$REPO" --title "$title" --body "$text" --assignee "${REPO%%/*}"; fi
