@@ -2,11 +2,13 @@
 
 ## 2026.12.1 — 2026-12-14
 
-43 sources, 72 claims and nine open gaps. An overlap audit, checked by two independent reviewers, revises 28 claims. No new sources or claims. This does not confer independent review on the empirical claims.
+43 sources, 73 claims and nine open gaps. An overlap audit, checked by two independent reviewers, revises 29 claims and adds C-SPACE-004. This does not confer independent review on the empirical claims.
 
 - Apply one conflict policy (see VERIFICATION.md). The line-length studies now record every disagreement: C-CPL-001 with C-CPL-004 on speed, and C-CPL-002 with C-CPL-003 on comprehension, beside the existing C-CPL-001 and C-CPL-002 conflict. C-CPL-006 and C-BASE-004 weigh all four.
 - The polarity conflicts between C-THEME-005 and C-THEME-001 or C-THEME-002 are now related: low-vision readers who read faster in negative polarity are a different population, not a contradiction.
-- Correct extractions: the C-CPL-003 design (six then three line lengths, crossed with paging and scrolling); the C-SPACE-001 first-session spacing match; the C-SPACE-002 dyslexia-only speeds, null accuracy result, smaller spacing dose and letterform interaction; the C-THEME-001 mode figures, which are phone settings, not stated preferences. C-SPACE-003 records that its word-spacing condition is unconfirmed.
+- Correct extractions: the C-CPL-003 design (six then three line lengths, crossed with paging and scrolling); the C-SPACE-001 first-session spacing match; the C-SPACE-002 dyslexia-only speeds, null accuracy result, smaller spacing dose and letterform interaction; the C-THEME-001 mode figures, which are phone settings, not stated preferences.
+- Łuniewska et al. 2022 (C-SPACE-003) widened word spacing along with letter spacing, as Zorzi et al. 2012 (C-SPACE-001) did: the authors' OSF stimuli and the first author's thesis show it, and one reviewer also read it in the published article. Same change, population and outcomes with a different result, so the two now conflict. New hypothesis C-SPACE-004 weighs them, and the site FAQ on spacing and dyslexia no longer calls C-SPACE-003 a letter-spacing-only result.
+- Narrow GAP-004 to the Krenca figures. Haverkamp's sample and scores, Vatány's display settings, the Dyson & Kipping sample sizes, the Minakata & Beier manipulation check and Spear's preregistration were each confirmed in the original by at least two of three independent reviewers. Only one reviewer could reach the Krenca full text.
 - Correct user-facing text: participant ages in the Rello 2016 claims, the C-NAV-003 summary, and the WCAG 2.1.1 and 2.2.2 wording in C-WCAG-005 and C-WCAG-008.
 - Correct topic tags: C-NAV-006 kept line spacing at 1.5, C-FONT-005 varied weight and width within one family, C-CPL-009 varied print size, and C-CPL-003 and C-NAV-002 compared scrolling with paging. Retitle C-NAV-007 after its study.
 - Link related studies: line length (C-CPL-009, C-DYS-002), typeface speed (C-FONT-002, C-DYS-001), and C-BASE-001 with C-CONTRAST-003.

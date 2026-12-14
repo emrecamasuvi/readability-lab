@@ -135,10 +135,14 @@ test("research questions lead to related studies without JavaScript", async ({ b
     await page.goto(SITE);
     const question = page.locator(".questions details").filter({ hasText: "Does wider spacing help with dyslexia?" });
     await question.locator("summary").press("Enter");
-    await expect(question.getByRole("link")).toHaveCount(3);
+    await expect(question.getByRole("link")).toHaveCount(4);
+    await expect(question.locator('a[href="evidence/#C-SPACE-004"]')).toBeVisible();
     await question.locator('a[href="evidence/#C-SPACE-001"]').press("Enter");
     const related = page.locator('#C-SPACE-001 .crosslinks a[href="#C-SPACE-003"]');
     await expect(related).toContainText("no detected reading benefit");
+    // The conflict names the claim that weighs it.
+    const conflict = page.locator("#C-SPACE-001 .crosslinks li").filter({ has: page.locator('a[href="#C-SPACE-003"]') });
+    await expect(conflict.locator('.dim a[href="#C-SPACE-004"]')).toBeVisible();
     await related.press("Enter");
     await expect(page.locator("#C-SPACE-003")).toBeInViewport();
     await page.locator('#C-SPACE-003 .record-nav a[href="#topic-LH"]').press("Enter");

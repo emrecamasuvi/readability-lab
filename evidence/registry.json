@@ -319,13 +319,13 @@
       "venue": "Visible Language 32(2)",
       "doi": null,
       "url": "https://journals.uc.edu/index.php/vl/article/view/5671",
-      "access": "unknown",
+      "access": "full-text",
       "review": {
-        "status": "verified-abstract",
-        "checkedOn": "2026-11-12",
+        "status": "verified-full-text",
+        "checkedOn": "2026-12-14",
         "checkedBy": "registry-bootstrap-agent",
-        "locator": "Journal landing page and abstract",
-        "notes": "Fetched 2026-11-12. This is the page the synthesis linked for Dyson & Haselgrove (2001); it is in fact Dyson & Kipping (1998). Abstract confirms: 25, 55 and 100 CPL; long lines (100) read faster than very short lines (25); comprehension similar; readers rated 55 CPL easiest and 100 CPL hardest; scrolling patterns affected reading rate. Sample sizes (48 and 24 per the synthesis) are not stated on the landing page and were not checked. No DOI shown."
+        "locator": "Experiment 1, Procedure; Experiment 2, Method",
+        "notes": "Fetched 2026-11-12. This is the page the synthesis linked for Dyson & Haselgrove (2001); it is in fact Dyson & Kipping (1998). Abstract confirms: 25, 55 and 100 CPL; long lines (100) read faster than very short lines (25); comprehension similar; readers rated 55 CPL easiest and 100 CPL hardest; scrolling patterns affected reading rate. Full text confirms 48 participants in Experiment 1 (two parts of 24) and 24 in Experiment 2. No DOI shown."
       },
       "rights": {
         "redistribution": "link-only",
@@ -600,13 +600,13 @@
       "venue": "Applied Ergonomics 97:103523",
       "doi": "10.1016/j.apergo.2021.103523",
       "url": "https://doi.org/10.1016/j.apergo.2021.103523",
-      "access": "unknown",
+      "access": "full-text",
       "review": {
-        "status": "verified-abstract",
-        "checkedOn": "2026-11-12",
+        "status": "verified-full-text",
+        "checkedOn": "2026-12-14",
         "checkedBy": "registry-bootstrap-agent",
-        "locator": "Abstract",
-        "notes": "Not linked in the synthesis; identified via Crossref; abstract read via Europe PMC (PMID 34225106). Confirmed: n=25; four Univers widths; Ultra Condensed changed eye movements (fewer fixations and saccades, longer fixations) but no reading-speed differences. NOT CONFIRMED: the synthesis statement that comprehension did not differ (not in abstract). Crossref lists a CC BY-NC-ND licence among its licence URLs, but open access was not confirmed on the article itself, so it is kept as link-only."
+        "locator": "Abstract; sections 2.5, 3.1 and 4.3",
+        "notes": "Not linked in the synthesis; identified via Crossref; abstract read via Europe PMC (PMID 34225106). Confirmed: n=25; four Univers widths; Ultra Condensed changed eye movements (fewer fixations and saccades, longer fixations) but no reading-speed differences. Full text: two yes/no questions per paragraph showed no width effect, F(3, 72) = 2.74, p > .05; the authors used them only as a manipulation check. Crossref lists a CC BY-NC-ND licence among its licence URLs, but open access was not confirmed on the article itself, so it is kept as link-only."
       },
       "rights": {
         "redistribution": "link-only",
@@ -941,11 +941,11 @@
       "url": "https://doi.org/10.1007/s11145-022-10328-9",
       "access": "full-text",
       "review": {
-        "status": "verified-abstract",
-        "checkedOn": "2026-11-12",
+        "status": "verified-full-text",
+        "checkedOn": "2026-12-14",
         "checkedBy": "registry-bootstrap-agent",
-        "locator": "Abstract",
-        "notes": "Abstract and licence obtained from Crossref (publisher-deposited). Confirmed: Norwegian university students; smartphone vs tablet x scrolling vs paging; paging tended to give better integrated understanding and more strategic backtracking; tablet scrolling gave a more positive reading experience. NOT CONFIRMED: n=145 and the scores 9.06 vs 7.86 (p=.066) — from the synthesis only. Online 27 Aug 2022, issue Sept 2023."
+        "locator": "Method (Participants); Results",
+        "notes": "Abstract and licence obtained from Crossref (publisher-deposited). Confirmed: Norwegian university students; smartphone vs tablet x scrolling vs paging; paging tended to give better integrated understanding and more strategic backtracking; tablet scrolling gave a more positive reading experience. Full text confirms n=145 and integrated understanding 7.86 (scrolling) vs 9.06 (paging), F(1, 139) = 3.43, p = .066. Online 27 Aug 2022, issue Sept 2023."
       },
       "rights": {
         "redistribution": "open-license",
@@ -969,10 +969,10 @@
       "access": "full-text",
       "review": {
         "status": "verified-abstract",
-        "checkedOn": "2026-11-12",
+        "checkedOn": "2026-12-14",
         "checkedBy": "registry-bootstrap-agent",
         "locator": "Abstract",
-        "notes": "Abstract and licence obtained from Crossref. Confirmed: 75 English-speaking children in Grades 3-5 (mean 9.9 years), online, within-participants; Gates-MacGinitie passages; comprehension higher with no digital features (clicking) than with hover-definition hyperlinks; clicking and scrolling similar. NOT CONFIRMED: 74% vs 67%, p=.007, d=.30 — from the synthesis only."
+        "notes": "Abstract and licence obtained from Crossref. Confirmed: 75 English-speaking children in Grades 3-5 (mean 9.9 years), online, within-participants; Gates-MacGinitie passages; comprehension higher with no digital features (clicking) than with hover-definition hyperlinks; clicking and scrolling similar. Confirmed by one reviewer only: 74% vs 67%, p=.007, d=.30. Read in the full text on 2026-12-14 (Table 2; Results, Levels of Reading Comprehension); a second reader could not reach it, so the figures stay under GAP-004."
       },
       "rights": {
         "redistribution": "open-license",
@@ -994,13 +994,13 @@
       "venue": "Visible Language 60(1):58-83",
       "doi": "10.34314/8j37se94",
       "url": "https://doi.org/10.34314/8j37se94",
-      "access": "unknown",
+      "access": "full-text",
       "review": {
-        "status": "verified-abstract",
-        "checkedOn": "2026-11-12",
+        "status": "verified-full-text",
+        "checkedOn": "2026-12-14",
         "checkedBy": "registry-bootstrap-agent",
-        "locator": "Journal landing page and abstract",
-        "notes": "Fetched https://www.journals.uc.edu/index.php/vl/article/view/8818 on 2026-11-12 (DOI shown there and confirmed via Crossref). Confirmed: 80 participants; hover-based line, sentence and paragraph highlighting vs static text; no significant reading-speed or comprehension differences; perceived attention higher for sentence- and paragraph-level highlighting than static. NOT CONFIRMED: laptop, 16px, 1.5 line height and 70-80 CPL (from the synthesis only)."
+        "locator": "Section 3.2, Materials and Tools",
+        "notes": "Fetched https://www.journals.uc.edu/index.php/vl/article/view/8818 on 2026-11-12 (DOI shown there and confirmed via Crossref). Confirmed: 80 participants; hover-based line, sentence and paragraph highlighting vs static text; no significant reading-speed or comprehension differences; perceived attention higher for sentence- and paragraph-level highlighting than static. Full text confirms 13- or 14-inch MacBook Pro laptops, 16 px, 1.5 line height and a 750 px block of about 70–80 characters per line."
       },
       "rights": {
         "redistribution": "link-only",
@@ -1052,10 +1052,10 @@
       "access": "abstract-only",
       "review": {
         "status": "verified-abstract",
-        "checkedOn": "2026-11-12",
+        "checkedOn": "2026-12-14",
         "checkedBy": "registry-bootstrap-agent",
-        "locator": "Abstract",
-        "notes": "Abstract read via Europe PMC (PMID 40240742). Confirmed: tested Bionic Reading-style bolding of the first half of words against bolding the middle or last half and against unbolded text; first-half bolding did not help and produced costs relative to unbolded reading; no subgroup benefit found. NOT CONFIRMED: that the study was preregistered (not stated in the abstract)."
+        "locator": "PubMed record: abstract; open practices statement",
+        "notes": "Abstract read via Europe PMC (PMID 40240742). Confirmed: tested Bionic Reading-style bolding of the first half of words against bolding the middle or last half and against unbolded text; first-half bolding did not help and produced costs relative to unbolded reading; no subgroup benefit found. The open practices statement in the PubMed record states the study was preregistered (https://osf.io/fnc98/; registration https://osf.io/ctb97/, 2023-02-21)."
       },
       "rights": {
         "redistribution": "link-only",
@@ -1105,17 +1105,17 @@
       "venue": "Learning and Instruction",
       "doi": "10.1016/j.learninstruc.2021.101576",
       "url": "https://doi.org/10.1016/j.learninstruc.2021.101576",
-      "access": "abstract-only",
+      "access": "full-text",
       "review": {
         "status": "verified-abstract",
-        "checkedOn": "2026-12-13",
+        "checkedOn": "2026-12-14",
         "checkedBy": null,
-        "locator": "Abstract",
-        "notes": "Adds a null result for reading performance alongside fixation changes."
+        "locator": "Abstract; OSF project sygm5 (stimuli); first author's 2020 doctoral thesis, chapter 9",
+        "notes": "Abstract: no spacing effect on reading speed, accuracy or comprehension; shorter fixations with wider spacing in dyslexia. OSF stimuli (https://osf.io/sygm5): Polish sentences; the spaced condition widens word gaps along with letter gaps. Thesis chapter 9 (https://nencki.edu.pl/wp-content/uploads/2020/11/metenkowska.pdf): +2.5 pt letter spacing with three spaces between words, as in Zorzi et al. 2012; Times New Roman 16 pt; Tobii TX300 with 23-inch screen; silent then oral reading, with speed and accuracy measured aloud. One reviewer also read the published full text (coauthor upload); its Table 3 values await a second reader. Publisher site refuses automated access; licence CC BY 4.0."
       },
       "rights": {
-        "redistribution": "link-only",
-        "license": null
+        "redistribution": "open-license",
+        "license": "CC BY 4.0"
       }
     },
     {
@@ -1901,7 +1901,7 @@
       "evidenceStrength": "low"
     },
     {
-      "revision": 2,
+      "revision": 3,
       "outcomes": [
         "reading-speed",
         "comprehension",
@@ -1922,7 +1922,7 @@
       },
       "study": {
         "population": null,
-        "sampleSize": "48 and 24 in two experiments (per synthesis; not stated on the landing page checked)",
+        "sampleSize": "48 in Experiment 1 (24 scrolling, 24 paging) and 24 in Experiment 2 (within participants)",
         "language": null,
         "script": "Latin",
         "task": "Reading from screen with different methods of movement (e.g. scrolling), comprehension and ease ratings",
@@ -1942,7 +1942,7 @@
             "ci95": null,
             "p": null,
             "effectSize": null,
-            "missingReason": "Abstract gives direction only; full text not checked"
+            "missingReason": "Direction verified; statistics not extracted"
           },
           {
             "measure": "Comprehension difference across line lengths",
@@ -1951,19 +1951,17 @@
             "ci95": null,
             "p": null,
             "effectSize": null,
-            "missingReason": "Abstract says comprehension was similar; no statistic available"
+            "missingReason": "Comprehension reported as similar; statistics not extracted"
           }
         ],
         "missing": [
-          "Population and language not checked",
-          "Sample sizes not confirmed"
+          "Population and language not checked"
         ]
       },
       "wcag": null,
       "noReliableQuantitativeImprovement": false,
       "limitations": [
-        "1998 displays and short tasks.",
-        "Experiment design from an independent full-text review; the registry source record remains at abstract level."
+        "1998 displays and short tasks."
       ],
       "conflictsWith": [
         "C-CPL-002"
@@ -1988,6 +1986,13 @@
           "change": "Correct the design, record the conflict with C-CPL-002, link C-CPL-004 and tag pagination.",
           "reason": "An independent full-text review found six line lengths in Experiment 1 and three in Experiment 2, both crossed with paging versus scrolling. Conflict policy: different results (an effect in one, none or the opposite in the other) for a comparable manipulation, outcome and population.",
           "by": null
+        },
+        {
+          "revision": 3,
+          "date": "2026-12-14",
+          "change": "Confirm the sample sizes in the full text.",
+          "reason": "Experiment 1 had two parts of 24 participants; Experiment 2 had 24 participants in both movement conditions. Verified by at least two of three independent reviewers in the primary source.",
+          "by": null
         }
       ],
       "id": "C-CPL-003",
@@ -2003,7 +2008,7 @@
       "sources": [
         {
           "sourceId": "S-dyson-kipping-1998",
-          "locator": "Abstract"
+          "locator": "Experiment 1, Procedure; Experiment 2, Method"
         },
         {
           "sourceId": "S-synthesis-2026",
@@ -3743,7 +3748,7 @@
       "evidenceStrength": "not-established"
     },
     {
-      "revision": 2,
+      "revision": 3,
       "outcomes": [
         "recognition-accuracy",
         "eye-movements",
@@ -3795,13 +3800,13 @@
             "missingReason": "Abstract reports no significant difference; statistic not extracted"
           },
           {
-            "measure": "Comprehension across Univers widths",
+            "measure": "Correct answers to manipulation-check questions across Univers widths",
             "value": null,
             "unit": null,
             "ci95": null,
-            "p": null,
-            "effectSize": null,
-            "missingReason": "Stated in the synthesis; not in the abstract checked"
+            "p": ">.05",
+            "effectSize": "F(3, 72) = 2.74",
+            "missingReason": "Omnibus test across four widths; no single difference estimate"
           }
         ],
         "missing": []
@@ -3811,7 +3816,7 @@
       "limitations": [
         "Small samples.",
         "Recognition of isolated letters is legibility, not passage readability.",
-        "Minakata & Beier was verified at abstract level only."
+        "In the width study, two yes/no questions per paragraph served only as a manipulation check, not a comprehension measure."
       ],
       "conflictsWith": [],
       "relatedClaims": [
@@ -3834,6 +3839,13 @@
           "change": "Remove the typeface topic.",
           "reason": "Both experiments varied weight or width within one family, not typeface choice.",
           "by": null
+        },
+        {
+          "revision": 3,
+          "date": "2026-12-14",
+          "change": "Record the manipulation-check result from the full text.",
+          "reason": "Section 3.1: correct answers did not differ across widths, F(3, 72) = 2.74, p > .05; the authors used the questions only as a manipulation check. Verified by at least two of three independent reviewers in the primary source.",
+          "by": null
         }
       ],
       "id": "C-FONT-005",
@@ -3853,7 +3865,7 @@
         },
         {
           "sourceId": "S-minakata-beier-2021",
-          "locator": "Abstract"
+          "locator": "Abstract; sections 2.5, 3.1 and 4.3"
         },
         {
           "sourceId": "S-synthesis-2026",
@@ -3926,7 +3938,7 @@
       "evidenceStrength": "moderate"
     },
     {
-      "revision": 3,
+      "revision": 4,
       "outcomes": [
         "reading-speed",
         "recognition-accuracy"
@@ -4043,12 +4055,14 @@
         "Effect for readers without dyslexia not established here.",
         "Line spacing was matched only in the first session of the follow-up."
       ],
-      "conflictsWith": [],
+      "conflictsWith": [
+        "C-SPACE-003"
+      ],
       "relatedClaims": [
         "C-DYS-001",
         "C-DYS-002",
         "C-SPACE-002",
-        "C-SPACE-003"
+        "C-SPACE-004"
       ],
       "status": "extracted",
       "history": [
@@ -4071,6 +4085,13 @@
           "date": "2026-12-14",
           "change": "State that line spacing was matched in the first session only.",
           "reason": "Zorzi et al. matched line spacing in Experiment 2's first session; their Figure 3 separates the second session.",
+          "by": null
+        },
+        {
+          "revision": 4,
+          "date": "2026-12-14",
+          "change": "Record the conflict with C-SPACE-003 and link C-SPACE-004.",
+          "reason": "Łuniewska et al. 2022 applied the same spacing change to children with dyslexia and found no oral reading speed or accuracy gain. Verified by at least two of three independent reviewers in primary materials.",
           "by": null
         }
       ],
@@ -4097,7 +4118,7 @@
       "evidenceStrength": "low"
     },
     {
-      "revision": 3,
+      "revision": 4,
       "outcomes": [
         "reading-speed",
         "recognition-accuracy"
@@ -4198,7 +4219,8 @@
       "relatedClaims": [
         "C-DYS-001",
         "C-SPACE-001",
-        "C-SPACE-003"
+        "C-SPACE-003",
+        "C-SPACE-004"
       ],
       "status": "extracted",
       "history": [
@@ -4221,6 +4243,13 @@
           "date": "2026-12-14",
           "change": "Add the dyslexia-only and accuracy results, the spacing dose and the letterform interaction.",
           "reason": "Full text (PMC7188700): the combined condition gave no advantage overall or for readers with dyslexia, accuracy did not change, spacing increases were about 2.5 times smaller than Zorzi's, and letterform interacted with word spacing in the dyslexia group. Linked to C-SPACE-001 as related because the doses differ.",
+          "by": null
+        },
+        {
+          "revision": 4,
+          "date": "2026-12-14",
+          "change": "Link C-SPACE-004.",
+          "reason": "C-SPACE-004 weighs the spacing studies this claim sits beside.",
           "by": null
         }
       ],
@@ -4348,7 +4377,7 @@
       "evidenceStrength": "moderate"
     },
     {
-      "revision": 3,
+      "revision": 4,
       "outcomes": [
         "eye-movements",
         "reading-speed",
@@ -4428,7 +4457,8 @@
         "C-CPL-002",
         "C-CPL-003",
         "C-CPL-004",
-        "C-SPACE-002"
+        "C-SPACE-002",
+        "C-SPACE-004"
       ],
       "status": "extracted",
       "history": [
@@ -4451,6 +4481,13 @@
           "date": "2026-12-14",
           "change": "Link the line-length studies and C-SPACE-002.",
           "reason": "Its short-line and letter-spacing results sit beside those studies' results.",
+          "by": null
+        },
+        {
+          "revision": 4,
+          "date": "2026-12-14",
+          "change": "Link C-SPACE-004.",
+          "reason": "C-SPACE-004 weighs the spacing studies this claim sits beside.",
           "by": null
         }
       ],
@@ -6298,7 +6335,7 @@
       "evidenceStrength": "not-applicable"
     },
     {
-      "revision": 1,
+      "revision": 2,
       "outcomes": [
         "comprehension",
         "preference",
@@ -6319,7 +6356,7 @@
       },
       "study": {
         "population": "Norwegian university students",
-        "sampleSize": "145 (per synthesis; not confirmed in the abstract)",
+        "sampleSize": "145",
         "language": "Norwegian",
         "script": "Latin",
         "task": "Reading an informational text; integrated-understanding test; backtracking; intrinsic motivation",
@@ -6333,20 +6370,20 @@
         "comparator": "Scrolling vs paging (crossed with device)",
         "estimates": [
           {
-            "measure": "Integrated-understanding score, paging (from synthesis; not confirmed)",
+            "measure": "Integrated-understanding score, paging",
             "value": 9.06,
             "unit": "score",
             "ci95": null,
-            "p": null,
-            "effectSize": null,
+            "p": ".066",
+            "effectSize": "F(1, 139) = 3.43",
             "missingReason": null
           },
           {
-            "measure": "Integrated-understanding score, scrolling (from synthesis; not confirmed)",
+            "measure": "Integrated-understanding score, scrolling",
             "value": 7.86,
             "unit": "score",
             "ci95": null,
-            "p": ".066",
+            "p": null,
             "effectSize": null,
             "missingReason": null
           }
@@ -6358,8 +6395,7 @@
       "wcag": null,
       "noReliableQuantitativeImprovement": false,
       "limitations": [
-        "Single informational text; marginal comprehension effect.",
-        "Scores and sample size from the synthesis; only the abstract was verified."
+        "Single informational text; marginal comprehension effect."
       ],
       "conflictsWith": [],
       "relatedClaims": [
@@ -6373,12 +6409,19 @@
           "change": "Initial extraction from secondary synthesis; design and direction of effects verified against the published abstract on 2026-11-12",
           "reason": "Registry bootstrap",
           "by": null
+        },
+        {
+          "revision": 2,
+          "date": "2026-12-14",
+          "change": "Confirm the sample and scores in the full text.",
+          "reason": "Method (Participants) and Results report 145 students and integrated understanding 7.86 scrolling vs 9.06 paging, F(1, 139) = 3.43, p = .066. Verified by at least two of three independent reviewers in the primary source.",
+          "by": null
         }
       ],
       "id": "C-NAV-001",
       "kind": "empirical",
       "title": "Haverkamp et al.: paging vs scrolling on phones and tablets — no clear winner",
-      "statement": "Norwegian university students read an informational text on a phone or tablet by scrolling or paging. Paging tended toward better integrated understanding (9.06 vs 7.86 per the synthesis, p=.066) and produced more strategic backtracking, while scrolling on a tablet was rated the most enjoyable. No navigation method emerged as a universal winner.",
+      "statement": "Norwegian university students read an informational text on a phone or tablet by scrolling or paging. Paging tended toward better integrated understanding (9.06 vs 7.86, p=.066) and produced more strategic backtracking, while scrolling on a tablet was rated the most enjoyable. No navigation method emerged as a universal winner.",
       "plain": "Turning pages and scrolling each had small pros and cons; neither was clearly better.",
       "topics": [
         "navigation",
@@ -6388,7 +6431,7 @@
       "sources": [
         {
           "sourceId": "S-haverkamp-2022",
-          "locator": "Abstract"
+          "locator": "Method (Participants); Results"
         },
         {
           "sourceId": "S-synthesis-2026",
@@ -6501,7 +6544,7 @@
       "evidenceStrength": "low"
     },
     {
-      "revision": 2,
+      "revision": 3,
       "outcomes": [
         "reading-speed",
         "comprehension",
@@ -6512,7 +6555,7 @@
           "Latin"
         ],
         "contexts": [
-          "laptop (per synthesis)"
+          "laptop"
         ],
         "notApplicableTo": [
           "CJK",
@@ -6525,8 +6568,8 @@
         "language": null,
         "script": "Latin",
         "task": "Interlude reading with comprehension questions and perceived-attention ratings",
-        "device": "Laptops (per synthesis; not confirmed)",
-        "typography": "16px, line height 1.5, 70-80 CPL (per synthesis; not confirmed)",
+        "device": "13- or 14-inch MacBook Pro",
+        "typography": "16px, line height 1.5, 70-80 CPL",
         "outcomes": [
           "reading-speed",
           "comprehension",
@@ -6558,7 +6601,7 @@
       "wcag": null,
       "noReliableQuantitativeImprovement": false,
       "limitations": [
-        "Short sessions; only the abstract was verified."
+        "Short sessions."
       ],
       "conflictsWith": [],
       "relatedClaims": [
@@ -6580,6 +6623,13 @@
           "change": "Correct the plain-language summary.",
           "reason": "Perceived attention rose with sentence and paragraph highlighting; opinions on line highlighting were split, with slightly more finding it distracting.",
           "by": null
+        },
+        {
+          "revision": 3,
+          "date": "2026-12-14",
+          "change": "Confirm the display and typography in the full text.",
+          "reason": "Section 3.2 reports 13- or 14-inch MacBook Pro laptops, 16 px text, 1.5 line height and a 750 px block of about 70–80 characters per line. Verified by at least two of three independent reviewers in the primary source.",
+          "by": null
         }
       ],
       "id": "C-NAV-003",
@@ -6594,7 +6644,7 @@
       "sources": [
         {
           "sourceId": "S-vatany-2026",
-          "locator": "Abstract"
+          "locator": "Section 3.2, Materials and Tools"
         },
         {
           "sourceId": "S-synthesis-2026",
@@ -6937,7 +6987,7 @@
       "evidenceStrength": "very-low"
     },
     {
-      "revision": 3,
+      "revision": 4,
       "outcomes": [
         "reading-speed",
         "eye-movements"
@@ -6977,8 +7027,7 @@
           }
         ],
         "missing": [
-          "Sample size not in the abstract",
-          "Preregistration stated in the synthesis but not confirmed"
+          "Sample size not in the abstract"
         ]
       },
       "wcag": null,
@@ -7012,6 +7061,13 @@
           "date": "2026-12-14",
           "change": "Name the study in the title.",
           "reason": "A second bolding claim (C-NAV-008) now exists, so a generic title overlapped the atlas question. The two stay related: populations differ and the abstracts do not report the same measures in opposite directions.",
+          "by": null
+        },
+        {
+          "revision": 4,
+          "date": "2026-12-14",
+          "change": "Confirm the preregistration.",
+          "reason": "The publisher's open practices statement, shown in the PubMed record, links the OSF preregistration (https://osf.io/fnc98/, registered 2023-02-21). Verified by at least two of three independent reviewers in the primary source.",
           "by": null
         }
       ],
@@ -7269,12 +7325,13 @@
     },
     {
       "id": "C-SPACE-003",
-      "title": "Łuniewska et al. 2022: no detected reading benefit from wider letter spacing",
-      "statement": "In 70 children, the study found no significant difference in reading speed, accuracy or comprehension across three letter spacings in either group. Wider spacing shortened fixations in children with dyslexia.",
-      "plain": "Some children paused for less time on words, but the study found no clear improvement in reading speed, accuracy or understanding.",
+      "title": "Łuniewska et al. 2022: no detected reading benefit from wider letter and word spacing",
+      "statement": "In 70 Polish children aged 10–14 (38 with dyslexia, 32 typical readers) reading single sentences on screen, half silently and half aloud, letter spacing widened by 2.5 pt with three spaces between words made no significant difference to oral reading speed, oral accuracy or picture-choice comprehension, compared with regular or condensed (−1.5 pt) spacing. Wider spacing shortened fixations in children with dyslexia; condensed spacing lengthened fixations in both groups.",
+      "plain": "Wider gaps between letters and words made children with dyslexia pause for less time on words, but the study found no clear improvement in reading speed, accuracy or understanding.",
       "topics": [
         "letter-spacing",
-        "dyslexia"
+        "dyslexia",
+        "word-spacing"
       ],
       "outcomes": [
         "reading-speed",
@@ -7283,15 +7340,16 @@
         "eye-movements"
       ],
       "limitations": [
-        "Short sentence reading by children. A null result cannot establish equivalence.",
-        "Whether word spacing was also widened, as in Zorzi et al. 2012, is not confirmed here. If it was, this is the closest replication of C-SPACE-001 and the two should be recorded as conflicting."
+        "The spaced condition widened letter and word spacing together, as in Zorzi et al. 2012.",
+        "Single sentences on screen, not printed passages; speed and accuracy were measured on oral reading only.",
+        "A null result cannot establish equivalence."
       ],
       "relatedClaims": [
-        "C-SPACE-001",
         "C-SPACE-002",
-        "C-DYS-002"
+        "C-DYS-002",
+        "C-SPACE-004"
       ],
-      "revision": 2,
+      "revision": 3,
       "kind": "empirical",
       "scope": {
         "scripts": [
@@ -7305,7 +7363,7 @@
       "sources": [
         {
           "sourceId": "S-luniewska-2022",
-          "locator": "Abstract"
+          "locator": "Abstract; OSF project sygm5 (stimuli); first author's 2020 doctoral thesis, chapter 9, pp. 122–126"
         }
       ],
       "study": {
@@ -7318,26 +7376,26 @@
         ],
         "population": "Children aged 10–14 with and without dyslexia",
         "sampleSize": "38 with dyslexia and 32 typical readers",
-        "language": null,
-        "device": null,
-        "task": "Sentence reading with eye tracking",
-        "typography": "Regular, +2.5 pt and −1.5 pt letter spacing",
+        "language": "Polish",
+        "device": "23-inch screen with Tobii TX300 eye tracker",
+        "task": "Single sentences read silently (first half) then aloud (second half), each followed by a picture-choice comprehension question; speed and accuracy measured on oral reading",
+        "typography": "Times New Roman 16 pt: regular; +2.5 pt letter spacing with three spaces between words; −1.5 pt letter spacing (condensed)",
         "comparator": "Three spacing conditions within each group",
         "estimates": [
           {
             "measure": "Speed, accuracy and comprehension differences",
             "value": null,
-            "missingReason": "The abstract does not give a numerical effect estimate."
+            "missingReason": "Not extracted: the published table was read by only one reviewer."
           }
         ],
-        "missing": [
-          "Language and display were not extracted from the abstract."
-        ]
+        "missing": []
       },
       "wcag": null,
       "evidenceStrength": "low",
       "noReliableQuantitativeImprovement": false,
-      "conflictsWith": [],
+      "conflictsWith": [
+        "C-SPACE-001"
+      ],
       "status": "extracted",
       "history": [
         {
@@ -7352,6 +7410,78 @@
           "date": "2026-12-14",
           "change": "Note that the word-spacing condition is unconfirmed.",
           "reason": "An independent reviewer reports that the spaced condition also widened word spacing as Zorzi did; the registry could not reach the full text to confirm it, so the claim stays related to C-SPACE-001 rather than conflicting.",
+          "by": null
+        },
+        {
+          "revision": 3,
+          "date": "2026-12-14",
+          "change": "Record the combined spacing manipulation, the study design and the conflict with C-SPACE-001.",
+          "reason": "The spaced condition separated words with three spaces as in Zorzi et al. 2012 (authors' OSF stimuli and first author's thesis; one reviewer also read it in the published article). Same manipulation, population and outcomes with a different result, so the claims conflict; C-SPACE-004 weighs them. Verified by at least two of three independent reviewers in primary materials.",
+          "by": null
+        }
+      ]
+    },
+    {
+      "id": "C-SPACE-004",
+      "title": "Extra-wide letter and word spacing has no established reading benefit for children with dyslexia",
+      "statement": "Two studies used the same spacing change (+2.5 pt letter spacing, three spaces between words) with children with dyslexia and disagree. Zorzi et al. 2012 found faster, more accurate oral reading of printed text; Łuniewska et al. 2022 found no difference in oral reading speed, accuracy or comprehension on screen, with shorter fixations. Smaller combined increases also gave no gain (Galliussi et al. 2020). Neither extra-wide study isolates letter from word spacing. Offer wider spacing as a reader choice rather than a default. For a reliable reading benefit from extra-wide spacing: No reliable quantitative improvement established.",
+      "plain": "Wider gaps between letters and words helped children with dyslexia in one study but not in another. Let readers choose wider spacing instead of making it the default.",
+      "topics": [
+        "letter-spacing",
+        "word-spacing",
+        "dyslexia"
+      ],
+      "outcomes": [
+        "reading-speed",
+        "recognition-accuracy",
+        "comprehension"
+      ],
+      "limitations": [
+        "Rests on three studies of children reading Italian, French or Polish; adults and other scripts are untested."
+      ],
+      "relatedClaims": [
+        "C-SPACE-001",
+        "C-SPACE-002",
+        "C-SPACE-003",
+        "C-DYS-002"
+      ],
+      "revision": 1,
+      "kind": "hypothesis",
+      "scope": {
+        "scripts": [
+          "Latin"
+        ],
+        "contexts": [
+          "children with dyslexia"
+        ],
+        "notApplicableTo": []
+      },
+      "sources": [
+        {
+          "sourceId": "S-zorzi-2012",
+          "locator": "Materials and Methods, Experiment 2"
+        },
+        {
+          "sourceId": "S-luniewska-2022",
+          "locator": "Abstract; OSF stimuli; thesis chapter 9"
+        },
+        {
+          "sourceId": "S-galliussi-2020",
+          "locator": "Results"
+        }
+      ],
+      "study": null,
+      "wcag": null,
+      "evidenceStrength": "not-established",
+      "noReliableQuantitativeImprovement": true,
+      "conflictsWith": [],
+      "status": "extracted",
+      "history": [
+        {
+          "revision": 1,
+          "date": "2026-12-14",
+          "change": "Weigh the conflicting spacing studies C-SPACE-001 and C-SPACE-003.",
+          "reason": "Every conflict needs a claim that cites both sides.",
           "by": null
         }
       ]
@@ -7535,14 +7665,9 @@
     },
     {
       "id": "GAP-004",
-      "description": "Numbers taken from the synthesis but not confirmed in the parts of the originals that were accessible: Haverkamp (n=145, 9.06 vs 7.86, p=.066); Krenca (74% vs 67%, p=.007, d=.30); Vatány (laptop, 16px, 1.5, 70-80 CPL); Dyson & Kipping (n=48 and 24); Minakata & Beier (no comprehension difference); Spear 2025 (preregistration).",
+      "description": "Numbers taken from the synthesis but not yet confirmed by two reviewers in the original: Krenca (74% vs 67%, p=.007, d=.30). One reviewer read them in the full text.",
       "affects": [
-        "C-NAV-001",
-        "C-NAV-002",
-        "C-NAV-003",
-        "C-CPL-003",
-        "C-FONT-005",
-        "C-NAV-007"
+        "C-NAV-002"
       ]
     },
     {

@@ -128,7 +128,7 @@ export const QUESTIONS: { id: string; question: string; claimIds: string[]; quer
   { id: "dark-mode", question: "Why might dark-mode preference differ from performance?", claimIds: ["C-THEME-001", "C-THEME-002", "C-THEME-003", "C-THEME-005", "C-THEME-006", "C-OUT-002"] },
   { id: "outcomes", question: "Which findings concern comprehension, speed, recognition, or comfort?", claimIds: [], query: { outcomes: ["comprehension", "reading-speed", "recognition-accuracy", "comfort"] } },
   { id: "kinds", question: "Which recommendations are requirements, heuristics, or experiments?", claimIds: [], query: {} },
-  { id: "spacing", question: "Does wider letter spacing help readers with dyslexia?", claimIds: ["C-SPACE-001", "C-SPACE-002", "C-SPACE-003", "C-DYS-002"] },
+  { id: "spacing", question: "Does wider letter spacing help readers with dyslexia?", claimIds: ["C-SPACE-001", "C-SPACE-003", "C-SPACE-004", "C-SPACE-002", "C-DYS-002"] },
   { id: "bolding", question: "Does bolding parts of words help?", claimIds: ["C-NAV-007", "C-NAV-008"] },
   { id: "fonts", question: "Is there a best font for reading?", claimIds: ["C-FONT-001", "C-FONT-002", "C-FONT-003", "C-FONT-004", "C-DYS-001"] },
   { id: "contrast", question: "Is AA contrast enough, and does more contrast help?", claimIds: ["C-CONTRAST-001", "C-CONTRAST-002", "C-CONTRAST-003", "C-CONTRAST-004", "C-APCA-001"] },
