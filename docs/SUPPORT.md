@@ -1,8 +1,16 @@
 # Support matrix and verification results
 
-Verified on 2026-11-30 (0.1.1), macOS (arm64), Node 24.13.1, pnpm 10.29.3, Playwright 1.65.0.
+## Current checkout · 2026-12-13
 
-`pnpm verify` runs these steps:
+Local verification on macOS arm64 with Node 24.13.1. The source build, typecheck, unit and Chromium suites, evidence checks and package checks passed. Firefox extension lint returned zero errors and four warnings. Firefox runtime, Safari, screen readers and task completion with participants remain unverified here.
+
+The inspector now distinguishes incomplete measurement from a confirmed pass. The [methods](measurement-method.md) describe separate coverage limits and the [CI guide](ci.md) explains how to handle unverified fixes. The source website’s live line counts and column width can change across viewports, triggering manual review.
+
+## Published release
+
+Release snapshot from 2026-11-30 (0.1.1), macOS (arm64), Node 24.13.1, pnpm 10.29.3, Playwright 1.65.0.
+
+The table records the published release. Run `pnpm verify` and `pnpm -C apps/extension lint:firefox` separately for the current checkout.
 
 | Step | Result |
 |---|---|
@@ -47,7 +55,7 @@ Verified on 2026-11-30 (0.1.1), macOS (arm64), Node 24.13.1, pnpm 10.29.3, Playw
 | WCAG 1.4.3 contrast | Computed from rendered styles. Unresolvable layers become needs-review. |
 | WCAG 1.4.12 text spacing | Real browser. Overrides are verified per element; frames and closed shadow roots are counted as unverifiable. |
 | WCAG 1.4.10 reflow (320 CSS px) | Real browser |
-| WCAG 1.4.4 at 200% | **Approximation** (half viewport, double scale); always needs-review |
+| WCAG 1.4.4 at 200% | **Approximation** (half viewport, double scale). A simulated pass still needs real zoom testing. |
 | Font availability | **Estimate** |
 | Keyboard and focus on arbitrary pages, screen readers, text-only zoom, apparent size at viewing distance, luminance and glare, reading performance | **Not performed**; listed in every report |
 
@@ -63,9 +71,9 @@ Verified on 2026-11-30 (0.1.1), macOS (arm64), Node 24.13.1, pnpm 10.29.3, Playw
 ## Known limitations
 
 - Region auto-detection is heuristic. Pass a selector for dependable results; the extension's picker records it per site.
-- The guided reading-performance experiment UI is not built yet; the core model and analysis are tested.
+- The guided reading-performance experiment UI is not built yet; the experimental core analysis has unit tests but lacks validation against reader outcomes.
 - The workbench "apparent size" match equalises the rendered x-height computed by canvas. It is an estimate and does not account for viewing distance.
-- Large pages: line measurement samples up to 40,000 characters, and contrast samples up to 400 elements. When truncation happens, the report records it.
+- Large pages have separate budgets for line geometry, contrast and spacing verification. See [measurement coverage](measurement-method.md). Reported contrast examples can represent grouped elements.
 
 ## Known reader-view limitation
 

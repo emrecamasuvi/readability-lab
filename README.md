@@ -19,7 +19,7 @@ Choose real content → inspect its presentation → compare alternatives → sa
 
 | Part | What it does | Where |
 |---|---|---|
-| **Evidence registry** | 40 sources and 69 claims. Each claim is typed as normative, empirical, heuristic or hypothesis, and records its study details, limitations, conflicts, verification status and revision history. | [`evidence/`](evidence/) |
+| **Evidence registry** | 43 sources and 72 claims. [Verification log](evidence/VERIFICATION.md) and [revision history](evidence/CHANGELOG.md). Each claim is typed as normative, empirical, heuristic or hypothesis, and records its study details, limitations, conflicts, verification status and revision history. | [`evidence/`](evidence/) |
 | **Core** | Open formats for profiles, recipes, reports and policies. Also contrast math, presets, how a publisher recipe and a reader profile combine, the rule engine, report comparison and the experiment model. No DOM, no LLM, no network. | [`packages/core`](packages/core) |
 | **Inspector** | In-page measurement: rendered line lengths, computed typography, x-height, contrast (with unresolved cases reported honestly), clipping, reflow culprits, and unsupported content. | [`packages/inspector`](packages/inspector) |
 | **CLI and Playwright library** | `rlab inspect / check / compare / recipe / claims`. Runs real-browser WCAG 1.4.12 text-spacing and 1.4.10 reflow checks, plus a 200% zoom approximation. Uses CI exit codes, an optional axe-core cross-check, and writes JSON, Markdown and HTML reports with screenshots. | [`packages/cli`](packages/cli) |
@@ -27,10 +27,16 @@ Choose real content → inspect its presentation → compare alternatives → sa
 | **Workbench** | Compare same-text layouts across desktop, tablet, phone and enlarged conditions, with measured line-length distributions. Supports apparent-size matching, blind fonts, exports (recipe, CSS, DTCG tokens, spec), share links, an evidence atlas and preference exploration. | [`apps/workbench`](apps/workbench) |
 | **Browser extension** | MV3 for Chromium and Firefox. Adjusts the page or opens a reader view (Mozilla Readability), with presets, region picker, per-site settings, shortcuts, compare and reset, profile import/export and share codes, and Why?/Inspect views. Local only. | [`apps/extension`](apps/extension) |
 | **MCP server and agent skill** | Tools around the same engine, plus a portable skill for "inspect → propose → change → verify" work. | [`packages/mcp`](packages/mcp), [`skills/`](skills/) |
-| **Website** | Dark, self-contained project page. It proofreads itself: an X-ray mode measures every line and contrast ratio, and a stress test applies WCAG spacing live. It passes its own `rlab check` at three viewports. | [`apps/site`](apps/site) |
+| **Website** | An interactive column, a sample of rendered lines and contrast estimates, a live spacing stress test and a linked evidence index. | [`apps/site`](apps/site) |
 | **Examples** | Realistic fixtures (article, docs, newsletter, mixed code, tables, footnotes, Turkish, Arabic RTL, Japanese) , a recorded agent run with before/after reports, and a live published article re-set with a recipe. | [`fixtures/`](fixtures/), [`examples/`](examples/) |
 
 See [`docs/SUPPORT.md`](docs/SUPPORT.md) for the support matrix and what was verified, and how.
+
+## Interpreting results
+
+A successful policy check can include warnings. Read the scenarios and coverage before accepting a change. The [CI guide](docs/ci.md) explains how to treat incomplete checks. Our [screen-reading review](docs/interaction-design.md) separates reading a passage, finding information and completing an action.
+
+The workbench records preferences. **The performance analysis API is experimental.** A repeat lead can occur by chance. Do not use its verdict to recommend a personal font or size.
 
 ## Install from npm
 
@@ -43,7 +49,7 @@ npm install --save-dev @camasuvi/readability-lab-cli
 npx playwright install chromium
 ```
 ```sh
-npx rlab check https://example.com/article --selector article --out reports/article
+npx rlab check https://example.com --out reports/demo
 ```
 
 | Package | What it is |
@@ -56,7 +62,7 @@ npx rlab check https://example.com/article --selector article --out reports/arti
 
 ## Quickstart (from source)
 
-Requirements: Node 20+ (tested on 24), pnpm 10.
+Use Node 24 and pnpm 10 for a source checkout. The published packages have their own runtime requirements. The locked test runner excludes Node 20.
 
 **One command:**
 
@@ -102,7 +108,7 @@ node packages/cli/bin/rlab.mjs claims "line length" ; node packages/cli/bin/rlab
 
 Exit codes: `0` ok, `1` policy failure (`check`), `2` usage error, `3` page could not be inspected as requested.
 
-**Workbench:** `pnpm -C apps/workbench dev`, then open the URL Vite prints (`#/compare`, `#/atlas`, `#/explore`).
+**Workbench:** `pnpm -C apps/workbench dev`, then open the URL Vite prints (`#/compare`, `#/atlas`, `#/explore`). Choose **Show at 100%** to judge size. Fit mode scales the preview while preserving the simulated viewport. Private drafts survive visits to the atlas in the same tab and disappear on reload.
 
 **Extension:** `pnpm -C apps/extension build`, then load the unpacked extension:
 - Chromium: open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and select `apps/extension/dist/chromium`.

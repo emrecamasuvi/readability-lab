@@ -20,7 +20,8 @@ Use the issue forms. Maintainers turn accepted submissions into registry changes
 4. Classify claims as `normative` (WCAG), `empirical` (a measured study result), `heuristic` or `hypothesis`. Evidence strength is not recommendation priority.
 5. Where an effect is not established, use the exact sentence: "No reliable quantitative improvement established."
 6. Community submissions start as `extracted`. A maintainer marks a source as verified only after checking the original, and records `checkedOn`, the locator and access level (full text or abstract).
-7. Every change to a claim bumps its `revision` and adds a `history` entry. `rlab claim <ID> --dependents` lists the affected rules, presets and recipes. `rlab recipe validate` flags recipes that recorded an older revision.
+7. Use `basis: "project-judgment"` for a choice supported only by the initial summary. A verified source and a reviewed claim are separate decisions. Reserve normative status for adopted standards. See the [selection and verification log](evidence/VERIFICATION.md).
+8. Every change to a claim bumps its `revision` and adds a `history` entry. `rlab claim <ID> --dependents` lists the affected rules and presets. Supply `--recipe file.json` for each recipe to check. `rlab recipe validate` flags recipes that recorded an older revision.
 
 Run `pnpm build && pnpm evidence:check` before opening a pull request that edits `evidence/registry.json`.
 

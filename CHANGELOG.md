@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Check contrast across scenarios and active controls. Report incomplete coverage, possible text loss and fixes that could not be confirmed.
+- Respect site-only presets. Keep comparison drafts during navigation and record preview scale with preferences.
+- Update the evidence registry to 2026.12.0 and generate a linked evidence index for the website.
+
 ## 0.1.1 — 2026-11-30
 
 Fixes from an independent review of 0.1.0. No format changes; reports, recipes and profiles from 0.1.0 still load.

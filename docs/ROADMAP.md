@@ -5,9 +5,9 @@ The core release covers the full loop: inspect → compare → recipe → apply/
 ## Next (0.2)
 - **Firefox runtime verification:** an automated `web-ext run` smoke test, plus a manual test record. Today Firefox builds and passes `web-ext lint` only.
 - **Safari:** package with `xcrun safari-web-extension-converter`, then test the reader view and the permissions model.
-- **Guided reading-performance experiments** on the existing core model: licensed passage sets with comprehension questions, Latin-square schedules, held-out confirmation sessions, an "inconclusive" outcome by default, and local-only storage.
+- **Validate the experimental analysis before a guided reading study.** Check calibration against no-effect simulations and known effects, reject reused passages or missing comprehension data, and require repeated observations. The study also needs licensed passage sets with comprehension questions, Latin-square schedules, held-out confirmation sessions, an "inconclusive" outcome by default, and local-only storage.
 - **Figma plugin** that imports a recipe's DTCG tokens as variables and shows the browser-measured CPL calibration. Today the handoff is the tokens and spec export.
-- **Publish packages to npm**, and the extension to Chrome Web Store and AMO. Each needs separate authorization.
+- **Distribute the extension** through the Chrome Web Store and AMO. The [npm packages](../README.md#install-from-npm) are available separately.
 
 ## Later
 - Framework adapters: React/Vue wrappers for the controls; a Tailwind/Style Dictionary token mapping in recipe exports.
