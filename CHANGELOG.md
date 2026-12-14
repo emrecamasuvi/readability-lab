@@ -1,5 +1,21 @@
 # Changelog
 
+## cli 0.5.1 · mcp 0.5.1 · controls 0.4.2 — 2026-12-14
+
+**Evidence registry 2026.12.1** (bundled in `cli` and `mcp`; details in `evidence/CHANGELOG.md`)
+- One written conflict policy. Conflicts are recorded only for different results under a comparable manipulation, outcome and population; differences explained by population, dose, task or outcome are related instead. Line length now records three conflicts, spacing one (Zorzi et al. 2012 and Łuniewska et al. 2022); the polarity pairs become related.
+- Every conflict is weighed by a claim that cites both sides, and every place that shows a conflict names it: `rlab claim` prints "Conflicts with: X (weighed in Y)", MCP `rl_claim` returns a `conflicts` field with `resolvedBy`, and the workbench atlas and evidence site link the resolver. New hypothesis C-SPACE-004 weighs the spacing conflict.
+- Corrected extractions and wording across 29 claims, including study designs, sample sizes, participant ages and the WCAG 2.1.1 and 2.2.2 summaries. GAP-004 narrows to the Krenca figures.
+- Rules and presets: `cpl-range` cites C-CPL-003; presets cite the paragraph and alignment claims behind the values they set. `controls` carries the updated preset citations.
+
+**Library**
+- New exports: `conflictResolvers` and `conflictsOf`.
+
+**Checks**
+- `pnpm evidence:check` fails when a conflict has no resolving claim, when a rule, preset or atlas question cites one side without a resolver, when a conflict joins non-empirical claims or claims with no common outcome, or when links or titles are ambiguous.
+
+**Verified:** build, typecheck, 99 unit tests, 113 Chromium tests, evidence and package checks, Firefox extension lint, on macOS arm64 with Node 24.13.1. The evidence changes were checked by two independent reviewers (GPT Astra, Gemini Neon); facts were recorded only when at least two of three reviewers read them in primary materials. **Untested:** Firefox and WebKit rendering, screen readers.
+
 ## cli 0.5.0 · mcp 0.5.0 — 2026-12-14
 
 **Report page** (`report.html`)
