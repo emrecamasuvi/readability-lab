@@ -10,6 +10,8 @@ const reg = JSON.parse(readFileSync("../../evidence/registry.json", "utf8"));
 const values = {
   registry: reg.registryVersion, claims: reg.claims.length, sources: reg.sources.length,
   gaps: reg.gaps.length,
+  // Quick-start install commands name the browser build the published CLI drives.
+  playwright: JSON.parse(readFileSync("../../packages/cli/package.json", "utf8")).dependencies.playwright,
 };
 const html = readFileSync("index.html", "utf8").replace(/{{(\w+)}}/g, (_, key) => {
   if (!/^[0-9.]+$/.test(String(values[key]))) throw Error(`Invalid site value: ${key}`);

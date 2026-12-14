@@ -12,7 +12,7 @@ Someone arriving with a question should be able to find a study, understand its 
 | Page checks | Light split, proof mark | Inspect the page and distinguish a measured failure from a review request, guidance or a pass. |
 | Layout comparison | Light panel, neutral media stage, highlight | Move the divider across two captures. Compare effects on phone line length and desktop article height, then open the method. |
 | Toolkit | Light split, citation | See a close-up of the real workbench and expand the route for a particular task. |
-| Quick start | Dark chapter, highlight | Copy the installation, browser and inspection commands in order. |
+| Quick start | Dark chapter, highlight | Choose where the CLI runs (in a project, globally or without installing), then copy its commands in order. |
 | FAQ | Light split, proof mark | Check coverage, privacy and the limits of a verdict. |
 
 The evidence index works without JavaScript. Topic links lead to compact lists. Each claim retains its stable URL. The title, scope and limitations come before the disclosure containing study details and citations. Related findings appear by title outside the disclosure. Each record links back to its topic, the index and the home page.

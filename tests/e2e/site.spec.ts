@@ -1,4 +1,5 @@
 // Website (production build): strict hash-based CSP + Trusted Types, copy buttons, X-ray, stress test.
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { inspectPage } from "../../packages/cli/dist/index.js";
 
@@ -28,10 +29,11 @@ test("runs under its strict CSP and Trusted Types without violations", async ({ 
 test("copy buttons copy their command and announce the result", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto(SITE);
-  const button = page.getByRole("button", { name: "Copy command: npx playwright install chromium" });
+  const command = "npx @camasuvi/readability-lab-cli check https://example.com --out reports/demo";
+  const button = page.getByRole("button", { name: `Copy command: ${command}` });
   await button.click();
   await expect(button.locator("xpath=following-sibling::*[@role='status']")).toHaveText(/Copied/);
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("npx playwright install chromium");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(command);
 });
 
 test("single-character keys do not trigger page actions (WCAG 2.1.4)", async ({ page }) => {
@@ -74,11 +76,44 @@ test("before/after wipe follows a mouse drag smoothly without starting a native 
   await expect(page.locator("#wipe-r")).toHaveValue("77");
 });
 
+test("quick start switches between project, global and one-off commands", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(SITE);
+  const tabs = page.getByRole("tablist", { name: "Where to run the CLI" });
+  const pinned = JSON.parse(readFileSync("packages/cli/package.json", "utf8")).dependencies.playwright;
+  await expect(page.locator("#cmd-project-browser")).toHaveText(`npx -y playwright@${pinned} install chromium`);
+  await expect(page.locator("#cmd-global-inspect")).toBeHidden();
+  await tabs.getByRole("tab", { name: "Global" }).click();
+  await expect(tabs.getByRole("tab", { name: "Global" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("#cmd-global-inspect")).toHaveText("rlab check https://example.com --out reports/demo");
+  await expect(page.locator("#cmd-project-inspect")).toBeHidden();
+  // Selection follows focus: arrow keys move to the next tab and show its panel.
+  await page.keyboard.press("ArrowRight");
+  await expect(tabs.getByRole("tab", { name: "No install" })).toBeFocused();
+  await expect(page.locator("#cmd-npx-inspect")).toContainText("npx -y @camasuvi/readability-lab-cli check");
+  await expect(page.locator("#cmd-global-inspect")).toBeHidden();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
+test("quick start lists every route without JavaScript", async ({ browser }) => {
+  const page = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+  try {
+    await page.goto(SITE);
+    await expect(page.getByRole("tablist", { name: "Where to run the CLI" })).toBeHidden();
+    for (const [title, id] of [["In a project", "#cmd-project-inspect"], ["Global", "#cmd-global-inspect"], ["No install", "#cmd-npx-inspect"]]) {
+      await expect(page.locator(".mode-title", { hasText: title })).toBeVisible();
+      await expect(page.locator(id)).toBeVisible();
+    }
+  } finally {
+    await page.close();
+  }
+});
+
 test("the published evidence index links claims, primary sources and scope", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(SITE);
-  await expect(page.locator("#cmd-install")).toContainText("@camasuvi/readability-lab-cli");
-  await expect(page.locator("#cmd-inspect")).toContainText("npx rlab check");
+  await expect(page.locator("#cmd-project-install")).toContainText("@camasuvi/readability-lab-cli");
+  await expect(page.locator("#cmd-project-inspect")).toContainText("npx @camasuvi/readability-lab-cli check");
   await page.getByRole("link", { name: "Check the evidence" }).click();
   await expect(page.locator("#C-LH-003")).toBeInViewport();
   await expect(page.locator("#C-LH-003")).toContainText("Project judgment");

@@ -132,7 +132,7 @@ figcaption { gap: 9px; justify-content: center; margin-top: 6px }
 figcaption output { font: 500 15px/1.4 var(--sign); text-align: center; min-width: min(17em, 65%); font-variant-numeric: tabular-nums }
 figcaption small { font: 13px var(--mono); color: var(--body); margin-right: 10px }
 .changed .glyph:not([hidden]) { animation: ink .36s var(--ease) }
-[hidden] { display: none !important }
+[hidden]:not([hidden="until-found" i]) { display: none !important }
 @keyframes ink { from { opacity: .35; transform: translateY(3px) } }
 .questions { align-self: center }
 .questions:has(details[open]) { align-self: start }
@@ -201,6 +201,14 @@ details { padding-inline: 1px }
 details[open] { padding-bottom: 20px }
 details[open] p { animation: ink .26s var(--ease) }
 .galley { align-self: center }
+.modes { display: flex; gap: 12px; margin-inline: -6px; overflow-x: auto; scrollbar-width: none; background: linear-gradient(var(--line), var(--line)) 50% 100% / calc(100% - 12px) 1px no-repeat }
+.modes [role=tab] { position: relative; flex: none; padding: 10px 6px 12px; font: 500 15px/1.5 var(--sign); color: var(--body) }
+.modes [role=tab]:hover, .modes [aria-selected=true] { color: var(--ink) }
+.modes [aria-selected=true]::after { content: ""; position: absolute; inset: auto 6px 0; border-bottom: 3px solid var(--highlight) }
+.modes [role=tab]:focus-visible { outline-offset: -3px }
+.mode-title { margin: 30px 0 0; font: 500 15px/1.5 var(--sign); color: var(--ink) }
+.mode-title + .mode-note { margin-top: 4px }
+.mode-note { margin: 18px 0 0; color: var(--body); max-width: 50ch }
 .slug { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; padding: 18px 0 }
 .slug + .slug { border-top: 1px solid var(--line) }
 .step { grid-column: 1 / -1; font: 500 15px var(--sign); color: var(--body) }
@@ -557,13 +565,36 @@ details[open] p { animation: ink .26s var(--ease) }
     <div class="section-copy">
       <div class="index"><span>Quick start</span></div>
       <h2 id="start-title">Check a page.<br> <span>Keep the report.</span></h2>
-      <p>Install the <a href="https://www.npmjs.com/package/@camasuvi/readability-lab-cli">published CLI</a> with Node 24. Replace the example URL with your own, then open <code>reports/demo/report.md</code>.</p>
+      <p>Run the <a href="https://www.npmjs.com/package/@camasuvi/readability-lab-cli">published CLI</a> with Node 24, from a project, from anywhere, or without installing it. Replace the example URL with your own, then open <code>reports/demo/report.md</code>.</p>
       <p>For the latest changes, use the <a href="https://github.com/emrecamasuvi/readability-lab#quickstart-from-source">source build</a> with pnpm 10.</p>
     </div>
-      <div class="galley">
-        <div class="slug"><span class="step">Step 1 · install</span><code id="cmd-install">npm install --save-dev @camasuvi/readability-lab-cli</code><span class="copy"><button type="button" class="copy-button" command="--copy" commandfor="cmd-install">Copy<span class="sr"> command: npm install --save-dev @camasuvi/readability-lab-cli</span></button><span class="tip" role="status"></span></span></div>
-        <div class="slug"><span class="step">Step 2 · browser</span><code id="cmd-browser">npx playwright install chromium</code><span class="copy"><button type="button" class="copy-button" command="--copy" commandfor="cmd-browser">Copy<span class="sr"> command: npx playwright install chromium</span></button><span class="tip" role="status"></span></span></div>
-        <div class="slug"><span class="step">Step 3 · inspect</span><code id="cmd-inspect">npx rlab check https://example.com --out reports/demo</code><span class="copy"><button type="button" class="copy-button" command="--copy" commandfor="cmd-inspect">Copy<span class="sr"> command: npx rlab check https://example.com --out reports/demo</span></button><span class="tip" role="status"></span></span></div>
+      <div class="galley" id="start-modes">
+        <noscript><style>#start-modes .modes { display: none } #start-modes [role=tabpanel] { display: block !important; content-visibility: visible !important } #start-modes .mode-title { display: block !important }</style></noscript>
+        <div class="modes" role="tablist" focusgroup="tablist nomemory" aria-label="Where to run the CLI">
+          <button type="button" role="tab" id="mode-project" aria-selected="true" focusgroupstart>In a project</button>
+          <button type="button" role="tab" id="mode-global" aria-selected="false">Global</button>
+          <button type="button" role="tab" id="mode-npx" aria-selected="false">No install</button>
+        </div>
+        <div role="tabpanel" id="panel-project" aria-labelledby="mode-project">
+          <h3 class="mode-title" hidden>In a project</h3>
+          <p class="mode-note">A dev dependency pins the version, so CI runs the same checks.</p>
+          <div class="slug"><span class="step">Step 1 · install</span><code id="cmd-project-install">npm install --save-dev @camasuvi/readability-lab-cli</code><span class="copy"><button type="button" class="copy-button" command="--copy" commandfor="cmd-project-install">Copy<span class="sr"> command: npm install --save-dev @camasuvi/readability-lab-cli</span></button><span class="tip" role="status"></span></span></div>
+          <div class="slug"><span class="step">Step 2 · browser</span><code id="cmd-project-browser">npx -y playwright@{{playwright}} install chromium</code><span class="copy"><button type="button" class="copy-button" command="--copy" commandfor="cmd-project-browser">Copy<span class="sr"> command: npx -y playwright@{{playwright}} install chromium</span></button><span class="tip" role="status"></span></span></div>
+          <div class="slug"><span class="step">Step 3 · inspect</span><code id="cmd-project-inspect">npx @camasuvi/readability-lab-cli check https://example.com --out reports/demo</code><span class="copy"><button type="button" class="copy-button" command="--copy" commandfor="cmd-project-inspect">Copy<span class="sr"> command: npx @camasuvi/readability-lab-cli check https://example.com --out reports/demo</span></button><span class="tip" role="status"></span></span></div>
+        </div>
+        <div role="tabpanel" id="panel-global" aria-labelledby="mode-global" hidden="until-found">
+          <h3 class="mode-title" hidden>Global</h3>
+          <p class="mode-note">Puts <code>rlab</code> on your path for every folder.</p>
+          <div class="slug"><span class="step">Step 1 · install</span><code id="cmd-global-install">npm install -g @camasuvi/readability-lab-cli</code><span class="copy"><button type="button" class="copy-button" command="--copy" commandfor="cmd-global-install">Copy<span class="sr"> command: npm install -g @camasuvi/readability-lab-cli</span></button><span class="tip" role="status"></span></span></div>
+          <div class="slug"><span class="step">Step 2 · browser</span><code id="cmd-global-browser">npx -y playwright@{{playwright}} install chromium</code><span class="copy"><button type="button" class="copy-button" command="--copy" commandfor="cmd-global-browser">Copy<span class="sr"> command: npx -y playwright@{{playwright}} install chromium</span></button><span class="tip" role="status"></span></span></div>
+          <div class="slug"><span class="step">Step 3 · inspect</span><code id="cmd-global-inspect">rlab check https://example.com --out reports/demo</code><span class="copy"><button type="button" class="copy-button" command="--copy" commandfor="cmd-global-inspect">Copy<span class="sr"> command: rlab check https://example.com --out reports/demo</span></button><span class="tip" role="status"></span></span></div>
+        </div>
+        <div role="tabpanel" id="panel-npx" aria-labelledby="mode-npx" hidden="until-found">
+          <h3 class="mode-title" hidden>No install</h3>
+          <p class="mode-note">Nothing to install. npm fetches the CLI on first use and caches it.</p>
+          <div class="slug"><span class="step">Step 1 · browser</span><code id="cmd-npx-browser">npx -y playwright@{{playwright}} install chromium</code><span class="copy"><button type="button" class="copy-button" command="--copy" commandfor="cmd-npx-browser">Copy<span class="sr"> command: npx -y playwright@{{playwright}} install chromium</span></button><span class="tip" role="status"></span></span></div>
+          <div class="slug"><span class="step">Step 2 · inspect</span><code id="cmd-npx-inspect">npx -y @camasuvi/readability-lab-cli check https://example.com --out reports/demo</code><span class="copy"><button type="button" class="copy-button" command="--copy" commandfor="cmd-npx-inspect">Copy<span class="sr"> command: npx -y @camasuvi/readability-lab-cli check https://example.com --out reports/demo</span></button><span class="tip" role="status"></span></span></div>
+        </div>
       </div>
 
   </section>
@@ -905,6 +936,36 @@ details[open] p { animation: ink .26s var(--ease) }
       setCut(Math.max(0, Math.min(100, ((wipeX - r.left) / r.width) * 100)));
       wipeX = null;
     });
+  }
+
+  /* ---------- quick-start tabs (focusgroup, with a roving tabindex where it is missing) ---------- */
+  const modes = document.getElementById("start-modes");
+  const modeTabs = [...modes.querySelectorAll('[role="tab"]')];
+  const nativeGroup = Object.hasOwn(HTMLElement.prototype, "focusGroup");
+  const panelFor = (tab) => document.getElementById(tab.id.replace("mode-", "panel-"));
+  function selectMode(tab) {
+    for (const t of modeTabs) {
+      const on = t === tab;
+      t.setAttribute("aria-selected", String(on));
+      t.toggleAttribute("focusgroupstart", on);
+      if (!nativeGroup) t.tabIndex = on ? 0 : -1;
+      // until-found keeps the other commands reachable by find in page; beforematch then selects their tab.
+      const panel = panelFor(t);
+      if (on) panel.removeAttribute("hidden"); else panel.hidden = "until-found";
+    }
+  }
+  modes.addEventListener("focusin", (e) => { if (modeTabs.includes(e.target)) selectMode(e.target); });
+  modes.addEventListener("click", (e) => { const tab = e.target.closest?.('[role="tab"]'); if (tab) selectMode(tab); });
+  modes.addEventListener("beforematch", (e) => { const tab = modeTabs.find((t) => panelFor(t) === e.target); if (tab) selectMode(tab); });
+  if (!nativeGroup) {
+    modes.querySelector('[role="tablist"]').addEventListener("keydown", (e) => {
+      const i = modeTabs.indexOf(document.activeElement);
+      const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: modeTabs.length - 1 }[e.key];
+      if (i < 0 || next === undefined) return;
+      e.preventDefault();
+      modeTabs[(next + modeTabs.length) % modeTabs.length].focus();
+    });
+    selectMode(modeTabs.find((t) => t.getAttribute("aria-selected") === "true"));
   }
 
   /* ---------- copy buttons (Invoker Commands with a click fallback) ---------- */
