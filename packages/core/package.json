@@ -1,6 +1,6 @@
 {
   "name": "@camasuvi/readability-lab-core",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Shared, DOM-free models for Readability Lab: evidence registry, observations, recipes, profiles, rules and reports.",
   "license": "Apache-2.0",
   "type": "module",

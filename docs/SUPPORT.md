@@ -8,7 +8,7 @@ The inspector now distinguishes incomplete measurement from a confirmed pass. Th
 
 ## Published release
 
-Release snapshot from 2026-12-14 (0.2.0), macOS (arm64), Node 24.13.1, pnpm 10.29.3, Playwright 1.65.0.
+Release snapshot from 2026-12-14 (0.3.0), macOS (arm64), Node 24.13.1, pnpm 10.29.3, Playwright 1.65.0.
 
 The table records the published release. Run `pnpm verify` and `pnpm -C apps/extension lint:firefox` separately for the current checkout.
 
@@ -16,9 +16,9 @@ The table records the published release. Run `pnpm verify` and `pnpm -C apps/ext
 |---|---|
 | Build: core, inspector, CLI, controls, MCP, workbench, extension (Chromium and Firefox) | ✅ |
 | Typecheck: all packages | ✅ |
-| Unit tests (vitest) | ✅ 66 passed |
+| Unit tests (vitest) | ✅ 72 passed |
 | Evidence integrity (`scripts/check-evidence.mjs`, `scripts/evidence-integrity.mjs`) | ✅ 43 sources, 72 claims, 9 gaps; all tool claim IDs resolve; revision history checked against 0.1.1 |
-| Browser tests (Playwright, Chromium 158) | ✅ 104 passed |
+| Browser tests (Playwright, Chromium 158) | ✅ 108 passed |
 | `web-ext lint`, Firefox build | ✅ 0 errors. 4 warnings: `innerHTML` with sanitized content, inside DOMPurify, the reader view and the inert template used to filter media |
 
 ## Browsers

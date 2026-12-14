@@ -1,21 +1,23 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 — 2026-12-14
 
 **CLI**
 - Fix `--json` stdout truncation when output exceeds the pipe buffer (64 KB) by setting `process.exitCode` instead of calling `process.exit()`.
-- Automatically download the matching Playwright browser (`--only-shell chromium` for Chromium, ~110 MB) on first CLI run when missing, streaming progress to `stderr`. Opt out with `RLAB_SKIP_BROWSER_DOWNLOAD=1`; library and MCP callers never auto-download.
+- Automatically download the matching Playwright browser (`--only-shell chromium` for Chromium, ~110 MB) on first CLI run when missing, streaming progress to `stderr`. Opt out with `RLAB_SKIP_BROWSER_DOWNLOAD=1` or `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1`; library and MCP callers never auto-download.
 - Add `rlab install-browser [--browser chromium|firefox|webkit] [--with-deps]` for CI and offline setup.
 - Stop running follow-up scenarios when the baseline region selector fails; record skipped scenarios as `needs-review` ("Not run: the baseline inspection failed") and report `ERROR` with an `Inspection incomplete` section instead of `WARN`.
 - Support `--help` / `-h` on every subcommand, document `--color-scheme`, and expose `colorScheme` in the MCP server.
 
 **Reports and inspection**
-- Reorder `report.md` / `report.html` to lead with Verdict, Summary, and actionable findings before baseline measurements.
-- Include element `textSample` excerpts in Markdown findings and contrast tables (omitted in `--privacy` mode), preserving spaces across `<br>` and block boundaries.
+- Reorder `report.md` / `report.html` to lead with Verdict, Summary, actionable findings, advisory/AAA targets, and passed checks before baseline measurements.
+- Include element `textSample` excerpts in Markdown findings and contrast tables (omitted on region-level findings and in `--privacy` mode), preserving spaces across `<br>`, inline elements, and block boundaries while excluding hidden subtrees.
 - Group advisory AAA `contrast-target` findings into one compact Markdown table with element counts while keeping granular `report.json` findings intact.
-- Relabel `heuristic-deviation` as advisory (not an A/AA failure), collapse boilerplate experiment ideas in `check` output, and deduplicate uncertainty counts across scenarios.
-- Detect gradient- and image-filled text (`background-clip: text`) accurately as gradient-filled text requiring manual review.
-- Detect mixed multi-column layouts on auto-detected regions (`cpl-range`) instead of advising wider columns on card layouts.
+- Relabel `heuristic-deviation` as advisory (not an A/AA failure), collapse boilerplate experiment ideas on `rlab check` (unless included in policy `failOn`/`warnOn`), deduplicate uncertainty counts across scenarios, and move `controls.readingSettings` to Coverage → Not performed.
+- Detect gradient- and image-filled text (`background-clip: text`) and transparent text fills conservatively without false AA passes on layered `background-clip` lists.
+- Detect mixed multi-column layouts on auto-detected regions (`cpl-range`) instead of advising wider columns on card layouts, and keep transitions to `needs-review` as unverified in `compareReports`.
+
+**Verified:** build, typecheck, 72 unit tests, 108 Chromium tests, evidence and package checks, Firefox extension lint (0 errors, 4 warnings), all on macOS arm64 with Node 24.13.1. **Approximate:** 200% zoom, font availability. **Untested:** Firefox and WebKit runtime, Safari, screen readers, reading performance with participants.
 
 ## 0.2.0 — 2026-12-14
 
