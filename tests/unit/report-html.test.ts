@@ -163,6 +163,7 @@ describe("reportToHtml", () => {
       expect(badge(b)).toBe("PASS");
       expect(headline(b)).toBe("No open findings; 1 finding covered by accepted exceptions");
       expect(b).toContain("<dt>Accepted exception</dt>");
+      expect(reportToMarkdown(excepted, { gate: gate(excepted.findings, undefined, today) })).toContain("  - Accepted exception: Brand colour, approved");
 
       // A heuristic the policy fails on is listed to act on, not as optional.
       const heur = sample({ findings: [{ id: "h", ruleId: "cpl-range", kind: "heuristic-deviation", title: "Long lines", reason: "r", verification: "computed-from-rendered-styles", priority: "recommended" }] });
@@ -198,6 +199,10 @@ describe("reportToHtml", () => {
       expect(html).toContain("<dt>Expired exception (no longer applied)</dt>");
       expect(html).not.toContain("<dt>Accepted exception</dt>");
       expect(reportToHtml(r)).toContain("<dt>Exception</dt>");
+      const md = reportToMarkdown(r, { gate: gate(r.findings, undefined, today) });
+      expect(md).toContain("  - Expired exception (no longer applied): Old approval (review by 2026-12-13)");
+      expect(md).not.toContain("Accepted exception");
+      expect(reportToMarkdown(r)).toContain("  - Exception: Old approval");
     });
 
     it("names how key measurements were aggregated and keeps estimates marked", () => {

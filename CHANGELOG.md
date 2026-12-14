@@ -3,11 +3,11 @@
 ## cli 0.5.0 · mcp 0.5.0 — 2026-12-14
 
 **Report page** (`report.html`)
-- `report.html` is rendered straight from the report data instead of being converted from `report.md`. `report.md` and `report.json` are unchanged.
+- `report.html` is rendered straight from the report data instead of being converted from `report.md`. `report.json` is unchanged; `report.md` changes only in the exception wording below.
 - The page opens with the inspected page's title and URL and a verdict card: badge, one-line outcome, counts and the policy gate, with a link to the findings. Run details sit below it.
 - The outcome line follows the policy gate, so it never contradicts the badge: a custom `failOn` or an accepted exception changes the wording, and findings the policy fails or warns on are listed to act on whatever their kind. A report in which no scenario completed reads INCONCLUSIVE instead of PASS.
 - Checks that could not be run (`unsupported-check`) have their own "Not tested" section, described as coverage gaps rather than optional improvements.
-- Exceptions read "Accepted exception" only while the gate still applies them; expired ones say so.
+- Exceptions read "Accepted exception" only while the gate still applies them; expired ones read "Expired exception (no longer applied)", and without a gate just "Exception". This applies to `report.md` too.
 - A contents bar links to every section; each section links back.
 - Each finding has a severity label (for example "AA failure", "Manual AA check", "Advisory"), the text sample as a quote, the suggested action in its own box, and evidence IDs that jump to the evidence list.
 - Colour pairs show swatches and a preview drawn in the pair's own colours.

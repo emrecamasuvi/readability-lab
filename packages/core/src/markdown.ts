@@ -80,7 +80,7 @@ function titleEyebrow(heading: string): string | null {
 
 const META_ITEM_RE = /^\*\*([^:*]+):\*\*\s*(.*)$/;
 const VERDICT_BADGE_RE = /^\*\*(PASS|FAIL|WARN|ERROR)\*\*\s*(.*)$/;
-const DETAIL_PREFIX_RE = /^(Text|Region|Why|Suggested action|Evidence|Accepted exception):\s+(.*)$/;
+const DETAIL_PREFIX_RE = /^(Text|Region|Why|Suggested action|Evidence|Accepted exception|Expired exception \(no longer applied\)|Exception):\s+(.*)$/;
 
 interface ListItem {
   text: string;

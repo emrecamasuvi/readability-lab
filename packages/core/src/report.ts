@@ -426,7 +426,7 @@ export const oneLine = (s: string) => s.replace(/[\u0000-\u001f\u007f\u0085\u202
 /** Page-controlled text sample safe inside a Markdown code span (backticks cannot close it). */
 const mdSample = (s: string) => oneLine(s).slice(0, 80).replace(/`/g, "'");
 
-function renderFindingBullets(L: string[], fs: Finding[], regionSelector: string | null): void {
+function renderFindingBullets(L: string[], fs: Finding[], regionSelector: string | null, g?: GateResult): void {
   for (const f of fs) {
     L.push(`- **${f.title}** — rule \`${f.ruleId}\`${f.wcag ? `, WCAG ${f.wcag.criterion} (${f.wcag.level})` : ""}, scenario \`${f.scenarioId}\`, verification: ${f.verification}`);
     if (f.element?.textSample && f.element.selector !== regionSelector) L.push(`  - Text: \`${mdSample(f.element.textSample)}\``);
@@ -434,7 +434,11 @@ function renderFindingBullets(L: string[], fs: Finding[], regionSelector: string
     L.push(`  - Why: ${f.reason}`);
     if (f.suggestion) L.push(`  - Suggested action: ${f.suggestion}`);
     if (f.claimIds.length) L.push(`  - Evidence: ${f.claimIds.map((id) => `\`${id}\``).join(", ")}`);
-    if (f.exception) L.push(`  - Accepted exception: ${f.exception.reason} (review by ${f.exception.reviewBy})`);
+    if (f.exception) {
+      // Only the evaluated gate knows whether the exception still applies.
+      const label = !g ? "Exception" : g.excepted.includes(f) ? "Accepted exception" : "Expired exception (no longer applied)";
+      L.push(`  - ${label}: ${f.exception.reason} (review by ${f.exception.reviewBy})`);
+    }
   }
 }
 
@@ -517,7 +521,7 @@ export function reportToMarkdown(r: Report, opts: { gate?: GateResult; collapseE
       const fs = r.findings.filter((f) => f.kind === kind);
       if (!fs.length) continue;
       L.push(`### ${KIND_LABELS[kind]} (${fs.length})`, "");
-      renderFindingBullets(L, fs, r.target.regionSelector);
+      renderFindingBullets(L, fs, r.target.regionSelector, opts.gate);
       L.push("");
     }
   }
@@ -544,14 +548,14 @@ export function reportToMarkdown(r: Report, opts: { gate?: GateResult; collapseE
     }
     if (otherHeur.length) {
       L.push(`### ${KIND_LABELS["heuristic-deviation"]} (${otherHeur.length})`, "");
-      renderFindingBullets(L, otherHeur, r.target.regionSelector);
+      renderFindingBullets(L, otherHeur, r.target.regionSelector, opts.gate);
       L.push("");
     }
     for (const kind of ["unsupported-check", "preference"] as FindingKind[]) {
       const fs = r.findings.filter((f) => f.kind === kind);
       if (!fs.length) continue;
       L.push(`### ${KIND_LABELS[kind]} (${fs.length})`, "");
-      renderFindingBullets(L, fs, r.target.regionSelector);
+      renderFindingBullets(L, fs, r.target.regionSelector, opts.gate);
       L.push("");
     }
     const exp = r.findings.filter((f) => f.kind === "experiment-idea");
@@ -561,7 +565,7 @@ export function reportToMarkdown(r: Report, opts: { gate?: GateResult; collapseE
         L.push(`### ${KIND_LABELS["experiment-idea"]} (${exp.length})`, "", exp.length === 1 ? "An optional idea to test with readers; it does not affect the verdict." : "Optional ideas to test with readers; they do not affect the verdict.", "", ...exp.map((f) => `- ${f.title}`), "");
       } else {
         L.push(`### ${KIND_LABELS["experiment-idea"]} (${exp.length})`, "");
-        renderFindingBullets(L, exp, r.target.regionSelector);
+        renderFindingBullets(L, exp, r.target.regionSelector, opts.gate);
         L.push("");
       }
     }
