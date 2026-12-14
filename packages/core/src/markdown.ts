@@ -45,7 +45,7 @@ function bodyCell(cell: string): string {
   return colorPairCell(cell) ?? `<td${isNumericCell(cell) ? ' class="num"' : ""}>${inline(cell)}</td>`;
 }
 
-type SectionMeta = { tone: "tone-measure" | "tone-review" | "tone-cite"; label: string | null };
+type SectionMeta = { tone: "tone-measure" | "tone-review" | "tone-cite" | "tone-plain"; label: string | null };
 
 function classifySection(heading: string): SectionMeta {
   const h = heading.trim();
@@ -56,9 +56,9 @@ function classifySection(heading: string): SectionMeta {
   if (/^gone but not confirmed\b/i.test(h)) return { tone: "tone-review", label: "Unverified" };
   if (/^coverage\b/i.test(h)) return { tone: "tone-review", label: "Scope" };
   if (/^uncertainty\b/i.test(h)) return { tone: "tone-review", label: "Limits" };
-  if (/^advisory\b/i.test(h)) return { tone: "tone-cite", label: "Guidance" };
+  if (/^advisory\b/i.test(h)) return { tone: "tone-plain", label: "Optional" };
   if (/^evidence consulted\b/i.test(h)) return { tone: "tone-cite", label: "Citations" };
-  if (/^artifacts\b/i.test(h)) return { tone: "tone-cite", label: "Outputs" };
+  if (/^artifacts\b/i.test(h)) return { tone: "tone-plain", label: "Outputs" };
   if (/^summary\b/i.test(h)) return { tone: "tone-measure", label: "Overview" };
   if (/^passed checks\b/i.test(h)) return { tone: "tone-measure", label: "Verified" };
   if (/^findings resolved\b/i.test(h)) return { tone: "tone-measure", label: "Resolved" };
@@ -272,8 +272,8 @@ main.report>section.panel{counter-increment:folio}
 .report-head .index::before{content:"§";font:500 14px/1 var(--sign);color:var(--mark);flex:none}
 section.panel .index::before{content:"§\u2009" counter(folio,decimal-leading-zero);font:500 14px/1 var(--sign);color:var(--mark);font-variant-numeric:lining-nums tabular-nums;flex:none}
 .index span{padding:1px 5px;margin-inline:-5px;border-radius:2px;background:var(--highlight);color:#17150f}
-section.panel.tone-cite .index::before{content:"[" counter(folio) "]";color:var(--cite)}
 section.panel.tone-cite .index span{background:none;color:var(--ink);padding:0;margin:0;text-decoration:underline 1.5px var(--cite);text-underline-offset:.28em}
+section.panel.tone-plain .index span{background:none;color:var(--ink);padding:0;margin:0}
 section.panel.tone-review .index span{background:none;color:var(--ink);padding:0;margin:0;text-decoration:underline wavy 1.5px var(--pencil);text-underline-offset:.3em;text-decoration-skip-ink:none}
 h1,h2{font-family:var(--book);font-weight:400;letter-spacing:-.018em;margin:0;color:var(--ink)}
 h1{font-size:clamp(2.05rem,4.5vw,3.35rem);line-height:1.05;text-wrap:balance}
@@ -302,7 +302,7 @@ code.id{white-space:nowrap}
 .badge{display:inline-block;font:600 .9375rem/1.25 var(--sign);letter-spacing:.05em;padding:5px 12px 6px;border-radius:6px;color:var(--ink);background:var(--panel);border:1px solid var(--line)}
 .badge.pass{background:var(--highlight);color:#17150f;border-color:transparent;padding-block:5px}
 .badge.fail,.badge.error{text-decoration:underline wavy 2px var(--pencil);text-underline-offset:.2em;text-decoration-skip-ink:none}
-.badge.warn{text-decoration:underline 2px var(--cite);text-underline-offset:.2em}
+.badge.warn{text-decoration:underline dotted 2px var(--pencil);text-underline-offset:.2em;text-decoration-skip-ink:none}
 .verdict-item code{background:var(--panel)}
 blockquote{margin:16px 0 0;padding:8px 0 8px 16px;border-inline-start:3px solid var(--line);color:var(--body);max-width:52ch}
 ul{margin:12px 0 0;padding-left:1.35em;color:var(--body)}

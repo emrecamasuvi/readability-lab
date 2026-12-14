@@ -32,7 +32,7 @@ const SCENARIO_CHECKS: Record<Scenario["kind"], string> = {
   baseline: "Rendered line lengths, computed typography, contrast of sampled text, clipping at baseline",
   "text-spacing": "WCAG 1.4.12 text-spacing overrides in a real browser",
   "reflow-320": "WCAG 1.4.10 reflow at 320×256 CSS px in a real browser",
-  "zoom-200": "200% page zoom (approximation)",
+  "zoom-200": "200% page zoom",
   recipe: "Recipe applied and re-measured",
   profile: "Reader profile applied and re-measured",
   custom: "Custom scenario",
@@ -92,7 +92,8 @@ export function buildReport(input: BuildReportInput): Report {
     const across = estimated.length > distinct || scCount > 1 ? ` (${plural(estimated.length, "observation")} across ${plural(scCount, "scenario")})` : "";
     uncertainty.push(`${plural(distinct, "measurement")} ${distinct === 1 ? "is an estimate" : "are estimates"} (e.g. font availability)${across}.`);
   }
-  uncertainty.push("Nominal font size is reported; apparent size depends on the font's x-height and viewing distance, which are not measured.");
+  const xh = input.observations.find((o) => o.metric === METRICS.xHeightPx && o.scenarioId === "baseline" && o.status === "measured");
+  uncertainty.push(xh ? "Font size and x-height are measured; apparent size also depends on viewing distance, which cannot be known from the page." : "Nominal font size is reported; apparent size depends on the font's x-height and viewing distance, which are not measured.");
   return Report.parse({
     format: "readability-lab/report",
     formatVersion: 1,
@@ -520,7 +521,7 @@ export function reportToMarkdown(r: Report, opts: { gate?: GateResult; collapseE
     if (exp.length) {
       const expInPolicy = !!r.policy?.failOn.includes("experiment-idea") || !!r.policy?.warnOn.includes("experiment-idea");
       if (opts.collapseExperiments && !expInPolicy) {
-        L.push(`- ${plural(exp.length, "experiment idea")} omitted; run \`rlab inspect\` to list them.`, "");
+        L.push(`### ${KIND_LABELS["experiment-idea"]} (${exp.length})`, "", exp.length === 1 ? "An optional idea to test with readers; it does not affect the verdict." : "Optional ideas to test with readers; they do not affect the verdict.", "", ...exp.map((f) => `- ${f.title}`), "");
       } else {
         L.push(`### ${KIND_LABELS["experiment-idea"]} (${exp.length})`, "");
         renderFindingBullets(L, exp, r.target.regionSelector);
@@ -539,7 +540,7 @@ export function reportToMarkdown(r: Report, opts: { gate?: GateResult; collapseE
   }
 
   L.push("## Measurements (baseline)", "", "| Metric | Value | Status | Method |", "|---|---|---|---|");
-  for (const m of [METRICS.cpl, METRICS.lineCount, METRICS.columnWidthPx, METRICS.contentHeightPx, METRICS.fontSizePx, METRICS.lineHeightRatio, METRICS.paragraphGapEm, METRICS.fontWeight, METRICS.textAlign, METRICS.fontDeclared, METRICS.fontRendered]) {
+  for (const m of [METRICS.cpl, METRICS.lineCount, METRICS.columnWidthPx, METRICS.contentHeightPx, METRICS.fontSizePx, METRICS.xHeightPx, METRICS.lineHeightRatio, METRICS.paragraphGapEm, METRICS.fontWeight, METRICS.textAlign, METRICS.fontDeclared, METRICS.fontRendered]) {
     const o = obs(m);
     if (!o) continue;
     const dist = o.distribution ? ` (p10 ${o.distribution.p10}, p90 ${o.distribution.p90}, n=${o.distribution.count})` : "";
@@ -547,11 +548,21 @@ export function reportToMarkdown(r: Report, opts: { gate?: GateResult; collapseE
   }
   const contrast = r.observations.filter((o) => o.metric === METRICS.contrastSample && o.scenarioId === "baseline");
   if (contrast.length) {
-    L.push("", "### Baseline contrast samples", "", "| Text | Element | Colors | Ratio | Large text | Status |", "|---|---|---|---|---|---|");
+    L.push("", "### Baseline contrast samples", "", "| Text | Element | Colors | Ratio | Large text | Result |", "|---|---|---|---|---|---|");
     for (const o of contrast) {
-      const d = o.details as { fg?: string; bg?: string; large?: boolean };
+      const d = o.details as { fg?: string; bg?: string; large?: boolean; textFill?: string; layersVerified?: boolean };
       const txt = o.element?.textSample ? `\`${esc(mdSample(o.element.textSample))}\`` : "—";
-      L.push(`| ${txt} | \`${esc(oneLine(o.element?.selector ?? "").replace(/`/g, "'"))}\` | ${d.fg ?? "?"} on ${d.bg ?? "?"} | ${typeof o.value === "number" ? `${o.value.toFixed(2)}:1` : "unknown"} | ${d.large ? "yes" : "no"} | ${o.status}${o.unknownReason ? `: ${esc(o.unknownReason)}` : ""} |`);
+      const fill = d.textFill === "background-clip-text" ? "gradient fill" : d.textFill === "transparent" ? "transparent fill" : (d.fg ?? "?");
+      const aa = contrastThresholds(!!d.large).AA;
+      const size = d.large ? " (large text)" : "";
+      // Same rule as the contrast check: without verified painted layers a ratio is a lead, not a result.
+      const result =
+        o.status === "measured" && typeof o.value === "number"
+          ? d.layersVerified === false
+            ? `${o.value >= aa ? "check manually" : `below ${aa}:1, check manually`}${size}: painted layers not verified`
+            : `${o.value >= aa ? "AA pass" : `below ${aa}:1 AA`}${size}`
+          : `${o.status === "estimated" ? "estimated" : "check manually"}${o.unknownReason ? `: ${esc(o.unknownReason)}` : ""}`;
+      L.push(`| ${txt} | \`${esc(oneLine(o.element?.selector ?? "").replace(/`/g, "'"))}\` | ${esc(fill)} on ${esc(d.bg ?? "?")} | ${typeof o.value === "number" ? `${o.value.toFixed(2)}:1` : "unknown"} | ${d.large ? "yes" : "no"} | ${result} |`);
     }
   }
 

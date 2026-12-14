@@ -409,6 +409,55 @@ describe("0.3.0 rules, report rendering and browser helpers", () => {
   const env = { tool: "readability-lab-cli", toolVersion: "0.2.0", browser: "chromium", browserVersion: "158", viewport: { width: 1280, height: 800, deviceScaleFactor: 1 }, colorScheme: "dark" as const, fontsStatus: "loaded", loadState: "networkidle" };
   const target = { url: "https://example.test", title: "Example", regionSelector: "#main", regionMethod: "auto-detected" as const };
 
+  it("report copy states what was measured, the AA target for manual checks and each sample's result", async () => {
+    const { buildReport, reportToMarkdown } = await import("../../packages/core/src/index.js");
+    const contrast = (value: number | null, details: Record<string, unknown>, selector: string, extra: Partial<Observation> = {}) =>
+      obs({ metric: "contrast.sample", value, details: { layersVerified: true, elementCount: 1, ...details }, element: el(selector), ...extra });
+    const r = buildReport({
+      target,
+      environment: env,
+      scenarios: [scen("baseline", "baseline"), { ...scen("zoom-200", "zoom-200"), fidelity: "approximation" }],
+      observations: [
+        obs({ metric: "text.fontSizePx", value: 16 }),
+        obs({ metric: "font.xHeightPx", value: 8.13, unit: "px" }),
+        obs({ metric: "scenario.completed", value: true }),
+        obs({ metric: "scenario.completed", value: true, scenarioId: "zoom-200" }),
+        contrast(16, { fg: "#111111", bg: "#ffffff", elementCount: 3 }, "#a"),
+        contrast(16, { fg: "#111111", bg: "#ffffff", large: true, elementCount: 2 }, "#b"),
+        contrast(3.71, { fg: "#7e7e7d", bg: "#f4f4f1", large: true, elementCount: 1 }, "#c"),
+        contrast(null, { fg: "rgba(0, 0, 0, 0)", bg: null, large: true, textFill: "background-clip-text" }, "#grad", { status: "unknown", unknownReason: "gradient" }),
+      ],
+    });
+    const md = reportToMarkdown(r);
+    // Counts elements and distinct colour pairs, not sample groups.
+    expect(md).toContain("6 text elements in 2 colour pairs meet 1.4.3 AA");
+    // The manual gradient check names the threshold that applies to large text.
+    expect(md).toContain("it needs at least 3:1 (WCAG 1.4.3 AA for large-scale text)");
+    // Contrast table: readable fill, explicit per-sample result.
+    expect(md).toContain("| gradient fill on ? |");
+    expect(md).toContain("| 3.71:1 | yes | AA pass (large text) |");
+    expect(md).not.toContain("rgba(0, 0, 0, 0) on");
+    // Approximation is said once; measured x-height is not called unmeasured.
+    expect(md).toContain("- 200% page zoom — approximation");
+    expect(md).not.toContain("(approximation) — approximation");
+    expect(md).toContain("Font size and x-height are measured");
+    expect(md).toContain("| font.xHeightPx | 8.13 px |");
+
+    // A ratio without verified painted layers is not reported as a pass; one element reads in the singular.
+    const lone = buildReport({
+      target,
+      environment: env,
+      scenarios: [scen("baseline", "baseline")],
+      observations: [
+        contrast(9, { fg: "#222222", bg: "#ffffff" }, "#ok"),
+        contrast(8, { fg: "#333333", bg: "#ffffff", layersVerified: false }, "#deep"),
+      ],
+    });
+    const loneMd = reportToMarkdown(lone);
+    expect(loneMd).toContain("1 text element in 1 colour pair meets 1.4.3 AA");
+    expect(loneMd).toContain("| 8.00:1 | no | check manually: painted layers not verified |");
+  });
+
   it("baseline failure skips spurious contrast/experiment findings and explains skipped scenarios", () => {
     const f = evaluate({
       observations: [obs({ metric: "measurement.error", value: null, status: "unknown", unknownReason: 'Selector "#nope" matched no element.' })],
@@ -497,7 +546,9 @@ describe("0.3.0 rules, report rendering and browser helpers", () => {
     expect(mdCheck).toContain("| `Card one` | #666666 on #ffffff | 5.50:1 | 7:1 | 9 | `#a` |");
     // Text sample shown with backticks sanitized; experiments collapsed only when requested and not in policy.
     expect(mdCheck).toContain("Text: `Hero 'title'`");
-    expect(mdCheck).toContain("experiment ideas omitted; run `rlab inspect`");
+    // Collapsed experiments list their titles instead of asking for a rerun.
+    expect(mdCheck).toContain("they do not affect the verdict");
+    expect(mdCheck).not.toContain("run `rlab inspect`");
     expect(reportToMarkdown(report, { gate: g })).toContain("### Experiment idea");
     const expPolicy = { format: "readability-lab/policy" as const, formatVersion: 1 as const, failOn: ["accessibility-failure" as const, "experiment-idea" as const] };
     const expReport = buildReport({ target, environment: env, scenarios: [scen("baseline", "baseline")], observations: [obs({ metric: "text.fontSizePx", value: 16 }), obs({ metric: "text.lineHeightRatio", value: 1.5 })], policy: expPolicy });

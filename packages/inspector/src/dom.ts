@@ -233,5 +233,10 @@ export function textSample(el: Element, privacy: boolean, max = 80): string | nu
     out += raw;
   }
   const t = out.replace(/\s+/g, " ").trim();
-  return t ? t.slice(0, max) : null;
+  if (!t) return null;
+  if (t.length <= max) return t;
+  // Cut at a word when one is near the end, and say the text continues.
+  const cut = t.slice(0, max - 1);
+  const sp = cut.lastIndexOf(" ");
+  return `${(sp >= max * 0.6 ? cut.slice(0, sp) : cut).replace(/[\s,;:.\-–—]+$/, "")}…`;
 }

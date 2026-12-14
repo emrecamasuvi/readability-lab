@@ -1,4 +1,5 @@
 import { contrastThresholds } from "./color.js";
+import { plural } from "./labels.js";
 import type { RuleException } from "./schemas/presentation.js";
 import type { Finding, FindingInput, FindingKind, Observation, Policy, PolicyInput, Report } from "./schemas/report.js";
 import { Policy as PolicySchema } from "./schemas/report.js";
@@ -164,15 +165,23 @@ function contrastRules(c: Ctx, scenarios: Report["scenarios"]) {
     c.push({ ruleId: "contrast-aa", kind: "needs-review", title: "No text contrast samples measured", reason: "The inspector found no measurable text in the region. Contrast is unknown, not passing.", verification: "not-tested", priority: "essential", suggestion: "Check the region selector." });
   }
   let measuredPass = 0;
+  const passPairs = new Set<string>();
+  let passElements = 0;
+  const countPass = (d: ContrastDetails) => {
+    measuredPass++;
+    passPairs.add(`${d.fg}|${d.bg}`);
+    passElements += d.elementCount ?? 1;
+  };
   for (const s of samples) {
     const d = s.details as ContrastDetails;
     if (s.status === "unknown" || typeof s.value !== "number") {
+      const need = `${contrastThresholds(!!d.large).AA}:1 (WCAG 1.4.3 AA for ${d.large ? "large-scale" : "ordinary"} text)`;
       if (d.textFill === "background-clip-text") {
-        c.push({ ruleId: "contrast-aa", kind: "needs-review", title: "Gradient-filled text: contrast not computed", reason: "Text fill uses a gradient or image (background-clip: text), so colour varies across the glyphs. This is not treated as a pass.", element: s.element, observationIds: [s.id], verification: "manual-review-required", priority: "essential", suggestion: "Check the lowest-contrast portion of the gradient against the rendered background manually." });
+        c.push({ ruleId: "contrast-aa", kind: "needs-review", title: "Gradient-filled text: contrast not computed", reason: "Text fill uses a gradient or image (background-clip: text), so colour varies across the glyphs. This is not treated as a pass.", element: s.element, observationIds: [s.id], verification: "manual-review-required", priority: "essential", suggestion: `Check the lowest-contrast part of the gradient against the rendered background; it needs at least ${need}.` });
       } else if (d.textFill === "transparent") {
-        c.push({ ruleId: "contrast-aa", kind: "needs-review", title: "Transparent text fill: contrast not computed", reason: "Text fill is transparent, so foreground colour could not be determined. This is not treated as a pass.", element: s.element, observationIds: [s.id], verification: "manual-review-required", priority: "essential", suggestion: "Verify how this text is painted and check its contrast manually." });
+        c.push({ ruleId: "contrast-aa", kind: "needs-review", title: "Transparent text fill: contrast not computed", reason: "Text fill is transparent, so foreground colour could not be determined. This is not treated as a pass.", element: s.element, observationIds: [s.id], verification: "manual-review-required", priority: "essential", suggestion: `Verify how this text is painted and check its contrast manually; it needs at least ${need}.` });
       } else {
-        c.push({ ruleId: "contrast-aa", kind: "needs-review", title: "Contrast could not be resolved", reason: `Background could not be determined: ${s.unknownReason ?? "unknown reason"}. This is not treated as a pass.`, element: s.element, observationIds: [s.id], verification: "manual-review-required", priority: "essential", suggestion: "Check this text manually with a colour picker against the actual rendered background." });
+        c.push({ ruleId: "contrast-aa", kind: "needs-review", title: "Contrast could not be resolved", reason: `Background could not be determined: ${s.unknownReason ?? "unknown reason"}. This is not treated as a pass.`, element: s.element, observationIds: [s.id], verification: "manual-review-required", priority: "essential", suggestion: `Check this text manually with a colour picker against the actual rendered background; it needs at least ${need}.` });
       }
       continue;
     }
@@ -198,12 +207,12 @@ function contrastRules(c: Ctx, scenarios: Report["scenarios"]) {
       c.push({ ruleId: "contrast-aa", kind: "accessibility-failure", title: `Contrast ${fmt(s.value, 2)}:1 is below ${th.AA}:1`, reason: `${d.fg} on ${d.bg} measures ${fmt(s.value, 2)}:1 for ${sizeNote}. Affects ${d.elementCount ?? 1} element(s).`, element: s.element, observationIds: [s.id], verification: "computed-from-rendered-styles", priority: "essential", suggestion: `Darken the text or lighten the background to reach at least ${th.AA}:1; the target is ${target}:1.` });
     } else if (aaaFail || s.value < target) {
       c.push({ ruleId: "contrast-target", kind: aaaFail ? "accessibility-failure" : "heuristic-deviation", title: `Contrast ${fmt(s.value, 2)}:1 meets AA but not ${goal}:1`, reason: `${d.fg} on ${d.bg} passes WCAG 1.4.3 AA. It is below ${goalNote}. ${aaaFail ? "Your policy targets AAA." : "This is not an AA failure."} For a universal reading-speed or comprehension gain from more contrast: ${NRQI}`, element: s.element, observationIds: [s.id], verification: "computed-from-rendered-styles", priority: aaaFail ? "essential" : "recommended", suggestion: `Consider ${goal}:1 for extra margin, especially for readers with reduced contrast sensitivity.`, ...(goal === th.AAA ? { wcag: { criterion: "1.4.6", level: "AAA" as const } } : {}) });
-      measuredPass++;
-    } else measuredPass++;
+      countPass(d);
+    } else countPass(d);
   }
   // (Unrounded ratios are compared; rounding happens only for display.)
   if (measuredPass > 0 && !samples.some(failsAA) && !first(c.obs, METRICS.contrastCoverage)?.value) {
-    c.push({ ruleId: "contrast-aa", kind: "pass", title: `${measuredPass} measured text colour pair(s) meet 1.4.3 AA`, reason: "Computed from rendered styles for the sampled text in the region, at baseline. Unresolved samples, incomplete coverage and other scenarios are reported separately.", verification: "computed-from-rendered-styles", priority: "informational" });
+    c.push({ ruleId: "contrast-aa", kind: "pass", title: `${plural(passElements, "text element")} in ${plural(passPairs.size, "colour pair")} ${passElements === 1 ? "meets" : "meet"} 1.4.3 AA`, reason: `Computed from rendered styles for ${plural(measuredPass, "sampled text group")} in the region, at baseline. Unresolved samples, incomplete coverage and other scenarios are reported separately.`, verification: "computed-from-rendered-styles", priority: "informational" });
   }
   contrastCoverageRules(c, "baseline", null);
   const baseline = new Map<string, Observation>();
@@ -307,7 +316,7 @@ function rangeRules(c: Ctx) {
         observationIds: [cpl.id],
         verification: "computed-from-rendered-styles",
         priority: "recommended",
-        suggestion: "Re-run with --selector set to the main prose container.",
+        suggestion: "Re-run with `--selector` set to the element that holds the main text (for example `--selector \"article\"`), so one column is measured.",
       });
     } else if (phone && median < lo) {
       // No validated short-line threshold on phones. Keep the measurement without
@@ -322,7 +331,7 @@ function rangeRules(c: Ctx) {
   const fs = first(c.obs, METRICS.fontSizePx);
   const size = num(fs);
   if (fs && size !== null && size < ranges.fontSizePx[0]) {
-    c.push({ ruleId: "font-size-range", kind: "heuristic-deviation", title: `Body text is ${fmt(size)}px, below ${ranges.fontSizePx[0]}px`, reason: `Nominal size from computed styles. Apparent size also depends on the font's x-height and viewing distance, which this tool does not measure. For a transferable gain from a specific size change: ${NRQI}`, element: fs.element, observationIds: [fs.id], verification: "computed-from-rendered-styles", priority: "recommended", suggestion: "Consider 18px for long-form body text, and make sure enlargement remains available." });
+    c.push({ ruleId: "font-size-range", kind: "heuristic-deviation", title: `Body text is ${fmt(size)}px, below ${ranges.fontSizePx[0]}px`, reason: `Nominal size from computed styles. Apparent size also depends on ${first(c.obs, METRICS.xHeightPx)?.status === "measured" ? "the font's x-height (reported under measurements) and on viewing distance, which this tool cannot know" : "the font's x-height and viewing distance, which are not measured"}. For a transferable gain from a specific size change: ${NRQI}`, element: fs.element, observationIds: [fs.id], verification: "computed-from-rendered-styles", priority: "recommended", suggestion: "Consider 18px for long-form body text, and make sure enlargement remains available." });
   }
 
   const lh = first(c.obs, METRICS.lineHeightRatio);
