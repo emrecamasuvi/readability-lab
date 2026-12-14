@@ -35,6 +35,23 @@ export interface BackgroundResult {
   notes: string[];
 }
 
+function clipValues(cs: CSSStyleDeclaration): string[] {
+  const raw = cs.backgroundClip || "";
+  const wk = cs.getPropertyValue("-webkit-background-clip") || "";
+  const src = /\btext\b/i.test(raw) ? raw : /\btext\b/i.test(wk) ? wk : raw;
+  return src ? src.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean) : [];
+}
+
+/** True only when EVERY background layer on this element clips exclusively to text glyphs. */
+function isPureTextClip(cs: CSSStyleDeclaration): boolean {
+  const vals = clipValues(cs);
+  return vals.length > 0 && vals.every((v) => v === "text");
+}
+
+function hasAnyTextClip(cs: CSSStyleDeclaration): boolean {
+  return clipValues(cs).includes("text");
+}
+
 /**
  * Resolve the effective background behind an element by compositing ancestor background
  * colors (innermost first) until an opaque layer is found. Every ancestor is still checked
@@ -52,8 +69,9 @@ export function resolveBackground(el: Element): BackgroundResult {
     if (cs.filter !== "none" || (cs.backdropFilter && cs.backdropFilter !== "none")) return { color: null, status: "unknown", reason: `CSS filter on ${tag} changes rendered colors`, notes };
     if (cs.mixBlendMode !== "normal") return { color: null, status: "unknown", reason: `mix-blend-mode: ${cs.mixBlendMode} on ${tag}`, notes };
     if (parseFloat(cs.opacity) < 1) return { color: null, status: "unknown", reason: `opacity ${cs.opacity} on ${tag} blends text with content behind it`, notes };
-    if (!opaqueFound) {
+    if (!opaqueFound && !isPureTextClip(cs)) {
       // A background image paints above the same element's background color.
+      // Only skip when EVERY layer clips to text; mixed clipping (e.g. "text, padding-box") paints a backdrop.
       if (cs.backgroundImage && cs.backgroundImage !== "none") return { color: null, status: "unknown", reason: `background image or gradient on ${tag}`, notes };
       const bg = normalizeColor(cs.backgroundColor);
       if (bg && bg.a > 0) layers.push(bg);
@@ -179,6 +197,8 @@ export interface ContrastSample {
   layersVerified: boolean;
   /** Hashes of the selectors of every element in this sample (see selectorHash in core). */
   memberHashes: string[];
+  /** Present when glyph fill is non-solid (e.g. "background-clip-text"). */
+  textFill?: string;
 }
 
 export interface ContrastCoverage {
@@ -253,7 +273,27 @@ export function sampleContrast(region: Element, opts: ContrastOptions = {}): { s
     const size = parseFloat(cs.fontSize);
     const weight = parseInt(cs.fontWeight, 10) || 400;
     const large = isLargeText(size, weight);
-    const fgRaw = normalizeColor(cs.color);
+    const fillCss = cs.getPropertyValue("-webkit-text-fill-color") || cs.color;
+    const fgRaw = normalizeColor(fillCss);
+    if (fgRaw && fgRaw.a < 1) {
+      let clipped = false;
+      for (let cur: Element | null = el; cur; cur = composedParent(cur)) {
+        const ccs = getComputedStyle(cur);
+        if (hasAnyTextClip(ccs)) {
+          const cbg = normalizeColor(ccs.backgroundColor);
+          if ((ccs.backgroundImage && ccs.backgroundImage !== "none") || (cbg && cbg.a > 0)) {
+            clipped = true;
+            break;
+          }
+        }
+      }
+      if (clipped) {
+        return { element: el, ratio: null, fg: fillCss, bg: null, large, fontSizePx: size, fontWeight: weight, status: "unknown", reason: "text filled with a gradient or image (background-clip: text)", notes: [], elementCount: 1, selectors: [el], layersVerified: true, memberHashes: [], textFill: "background-clip-text" };
+      }
+      if (fgRaw.a === 0) {
+        return { element: el, ratio: null, fg: fillCss, bg: null, large, fontSizePx: size, fontWeight: weight, status: "unknown", reason: "transparent text fill", notes: [], elementCount: 1, selectors: [el], layersVerified: true, memberHashes: [], textFill: "transparent" };
+      }
+    }
     const bgRes = resolveBackground(el);
     const notes = [...bgRes.notes];
     if (cs.textShadow && cs.textShadow !== "none") notes.push("text-shadow present; perceived contrast may differ");

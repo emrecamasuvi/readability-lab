@@ -8,8 +8,8 @@ import { inspectorSource, inspectPage, inspectUrl } from "../../packages/cli/dis
 const fx = (name: string) => resolve(__dirname, "../../fixtures", name);
 const url = (name: string) => pathToFileURL(fx(name)).href;
 
-type Obs = { metric: string; value: unknown; status: string; scenarioId: string; element: { selector: string } | null; details: Record<string, unknown> };
-type Fnd = { kind: string; ruleId: string; scenarioId: string; element: { selector: string } | null; claimIds: string[]; wcag: { criterion: string } | null };
+type Obs = { metric: string; value: unknown; status: string; scenarioId: string; element: { selector: string; textSample?: string | null } | null; details: Record<string, unknown> };
+type Fnd = { kind: string; ruleId: string; title: string; scenarioId: string; element: { selector: string; textSample?: string | null } | null; claimIds: string[]; wcag: { criterion: string } | null };
 
 test.describe("rendered line measurement (ground truth)", () => {
   test("counts characters per line exactly for forced lines", async ({ page }) => {
@@ -88,10 +88,33 @@ test.describe("acceptance 4: broken fixtures and honest unknowns", () => {
 
   test("an incomplete scenario is never reported as a pass", async () => {
     const { report } = await inspectUrl({ target: fx("article-balanced.html"), selector: "#does-not-exist", scenarios: ["text-spacing"] });
-    expect(report.observations.some((o: Obs) => o.metric === "measurement.error")).toBe(true);
+    expect(report.observations.filter((o: Obs) => o.metric === "measurement.error")).toHaveLength(1);
     expect(report.findings.some((f: Fnd) => f.kind === "pass")).toBe(false);
+    expect(report.findings.some((f: Fnd) => f.title.includes("No text contrast samples"))).toBe(false);
     expect(report.findings.find((f: Fnd) => f.ruleId === "text-spacing")?.kind).toBe("needs-review");
     expect(report.coverage.performed).toEqual([]);
+  });
+
+  test("gradient-filled text is identified cleanly and textSample preserves breaks", async ({ page }) => {
+    const { report } = await inspectUrl({ target: fx("gradient-text.html"), selector: "main" });
+    const gradObs = report.observations.find((o: Obs) => o.metric === "contrast.sample" && o.element?.selector === "#grad")!;
+    expect(gradObs.status).toBe("unknown");
+    expect((gradObs.details as { textFill?: string }).textFill).toBe("background-clip-text");
+    expect(gradObs.element?.textSample).toBe("Less deciding. More doing.");
+    const gradFinding = report.findings.find((f: Fnd) => f.element?.selector === "#grad")!;
+    expect(gradFinding.kind).toBe("needs-review");
+    expect(gradFinding.title).toMatch(/Gradient-filled/);
+    const plainObs = report.observations.find((o: Obs) => o.metric === "contrast.sample" && o.element?.selector === "#plain")!;
+    expect(plainObs.status).toBe("measured");
+    await page.setContent('<div id=t><p>deciding.</p><p>More</p><span id="inline"><b>with</b> <i>spaces</i></span> <span id="vis"><span style="display:none">Secret</span>Visible</span><br>end</div>');
+    const res = await inspectPage(page, { selector: "#t" });
+    const cpl = (res.observations as Obs[]).find((o) => o.metric === "layout.cpl");
+    expect(cpl?.element?.textSample).toBe("deciding. More with spaces Visible end");
+    // Mixed background-clip layers (text, padding-box) must never produce a false AA pass.
+    await page.setContent(`<!doctype html><body style="background:#fff"><main><p id="layered" style="color:#000;background-image:linear-gradient(#000,#000),linear-gradient(#000,#000);background-clip:text,padding-box;-webkit-background-clip:text,padding-box">Black on black</p></main></body>`);
+    const layered = await inspectPage(page, { selector: "main" });
+    const layeredObs = (layered.observations as Obs[]).find((o) => o.metric === "contrast.sample" && o.element?.selector === "#layered")!;
+    expect(layeredObs.status).toBe("unknown");
   });
 });
 

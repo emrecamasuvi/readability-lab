@@ -255,7 +255,7 @@ function inspectRendered(opts: InspectOptions): InspectResult {
         method: CONTRAST_METHOD,
         element: ref(s.element),
         unknownReason: s.reason,
-        details: { fg: s.fg, bg: s.bg, large: s.large, fontSizePx: s.fontSizePx, fontWeight: s.fontWeight, elementCount: s.elementCount, otherSelectors: s.selectors.slice(1).map((e) => selectorFor(e)), notes: s.notes, layersVerified: s.layersVerified, ...(s.memberHashes.length > 1 ? { memberHashes: s.memberHashes } : {}) },
+        details: { fg: s.fg, bg: s.bg, large: s.large, fontSizePx: s.fontSizePx, fontWeight: s.fontWeight, elementCount: s.elementCount, otherSelectors: s.selectors.slice(1).map((e) => selectorFor(e)), notes: s.notes, layersVerified: s.layersVerified, ...(s.textFill ? { textFill: s.textFill } : {}), ...(s.memberHashes.length > 1 ? { memberHashes: s.memberHashes } : {}) },
       });
     }
     add({ metric: METRICS.contrastCoverage, value: coverage.computedOnly + coverage.notChecked, unit: "elements", status: "measured", method: CONTRAST_METHOD, details: { ...coverage, note: "value = text elements not fully checked (computed colours only, or not checked)." } });

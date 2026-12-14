@@ -47,12 +47,21 @@ export interface BuildReportInput {
   uncertainty?: string[];
 }
 
+export function plural(n: number, one: string, many = `${one}s`): string {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
+export function operationalErrors(r: Pick<Report, "observations">): string[] {
+  return r.observations.filter((o) => o.metric === METRICS.measurementError).map((o) => o.unknownReason ?? "unknown error");
+}
+
 export function buildReport(input: BuildReportInput): Report {
   const findings = evaluate({
     observations: input.observations,
     scenarios: input.scenarios,
     policy: input.policy,
     viewportWidth: input.environment.viewport.width,
+    regionMethod: input.target.regionMethod,
     extraExceptions: [...(input.exceptions ?? []), ...(input.proposed?.recipe?.exceptions ?? [])],
   });
   const claimIds = new Set<string>();
@@ -60,15 +69,28 @@ export function buildReport(input: BuildReportInput): Report {
   const completed = (id: string) => input.observations.some((o) => o.metric === METRICS.scenarioCompleted && o.scenarioId === id && o.value === true);
   const kinds = new Set(input.scenarios.map((s) => s.kind));
   const notPerformed = [...ALWAYS_NOT_PERFORMED];
+  if (!input.observations.some((o) => o.metric === METRICS.readingControls && o.value === true)) {
+    notPerformed.push({ check: "Arbitrary reader-adjustment controls", reason: "Only Readability Lab controls or [data-reading-controls] markers are detected automatically." });
+  }
   if (!kinds.has("text-spacing")) notPerformed.push({ check: "WCAG 1.4.12 text spacing", reason: "Scenario not requested." });
   if (!kinds.has("reflow-320")) notPerformed.push({ check: "WCAG 1.4.10 reflow", reason: "Scenario not requested." });
   if (!kinds.has("zoom-200")) notPerformed.push({ check: "200% zoom approximation", reason: "Scenario not requested." });
   for (const rule of input.policy?.disabledRules ?? []) notPerformed.push({ check: rule, reason: "Rule disabled by policy." });
   const uncertainty = [...(input.uncertainty ?? [])];
-  const unknowns = input.observations.filter((o) => o.status === "unknown");
-  if (unknowns.length) uncertainty.push(`${unknowns.length} observation(s) are unknown and were not treated as passing.`);
+  const unknowns = input.observations.filter((o) => o.status === "unknown" && o.metric !== METRICS.readingControls);
+  if (unknowns.length) {
+    const distinct = new Set(unknowns.map((o) => `${o.metric}|${o.element?.selector ?? ""}`)).size;
+    const scCount = new Set(unknowns.map((o) => o.scenarioId)).size;
+    const across = unknowns.length > distinct || scCount > 1 ? ` (${plural(unknowns.length, "observation")} across ${plural(scCount, "scenario")})` : "";
+    uncertainty.push(`${plural(distinct, "measurement")} could not be determined${across} and ${distinct === 1 ? "was" : "were"} not treated as passing.`);
+  }
   const estimated = input.observations.filter((o) => o.status === "estimated");
-  if (estimated.length) uncertainty.push(`${estimated.length} observation(s) are estimates (e.g. font availability).`);
+  if (estimated.length) {
+    const distinct = new Set(estimated.map((o) => `${o.metric}|${o.element?.selector ?? ""}`)).size;
+    const scCount = new Set(estimated.map((o) => o.scenarioId)).size;
+    const across = estimated.length > distinct || scCount > 1 ? ` (${plural(estimated.length, "observation")} across ${plural(scCount, "scenario")})` : "";
+    uncertainty.push(`${plural(distinct, "measurement")} ${distinct === 1 ? "is an estimate" : "are estimates"} (e.g. font availability)${across}.`);
+  }
   uncertainty.push("Nominal font size is reported; apparent size depends on the font's x-height and viewing distance, which are not measured.");
   return Report.parse({
     format: "readability-lab/report",
@@ -235,6 +257,8 @@ function unconfirmedReason(f: Finding, before: Report, after: Report, policy: No
   const metric = RULE_METRIC[f.ruleId];
   if (metric && after.findings.some((x) => x.ruleId === "script-scope" && x.kind === "unsupported-check") && f.ruleId in RULE_POLICY_FIELDS)
     return "The after report skipped Latin ranges for this script.";
+  if (metric && after.findings.some((x) => x.ruleId === f.ruleId && x.scenarioId === sc && (x.kind === "needs-review" || x.kind === "unsupported-check")))
+    return `Rule ${f.ruleId} could not be evaluated cleanly in the after report (reported as needs-review or unsupported).`;
   if (metric) {
     const o = ofScenario(after, metric, sc)[0];
     return o && o.status !== "unknown" ? null : `The after report has no measured ${metric}.`;
@@ -390,7 +414,7 @@ export function compareReports(before: Report, after: Report): ReportComparison 
 export const KIND_LABELS: Record<FindingKind, string> = {
   "accessibility-failure": "Accessibility failure (check performed)",
   "needs-review": "Needs review",
-  "heuristic-deviation": "Heuristic deviation (not a WCAG failure)",
+  "heuristic-deviation": "Heuristic deviation (advisory; not an A/AA failure)",
   "experiment-idea": "Experiment idea",
   preference: "Preference",
   "unsupported-check": "Unsupported check",
@@ -409,18 +433,171 @@ function fmtValue(v: Observation["value"], unit: string | null): string {
 
 /** Page-controlled text (title, URL) on one line, so it cannot add its own lines to the report. */
 const oneLine = (s: string) => s.replace(/[\u0000-\u001f\u007f\u0085\u2028\u2029]+/g, " ").trim();
+/** Page-controlled text sample safe inside a Markdown code span (backticks cannot close it). */
+const mdSample = (s: string) => oneLine(s).slice(0, 80).replace(/`/g, "'");
 
-export function reportToMarkdown(r: Report, opts: { gate?: GateResult } = {}): string {
+interface AaaRow {
+  textSample: string | null;
+  fg: string;
+  bg: string;
+  ratio: string;
+  target: string;
+  elements: number;
+  selector: string;
+}
+
+function groupAaa(findings: Finding[], observations: Observation[], policy: Report["policy"]): AaaRow[] {
+  const byId = new Map(observations.map((o) => [o.id, o]));
+  const rows = new Map<string, AaaRow>();
+  for (const f of findings) {
+    const obs = f.observationIds.length ? byId.get(f.observationIds[0]!) : undefined;
+    const d = (obs?.details ?? {}) as { fg?: string; bg?: string; large?: boolean; elementCount?: number };
+    const fg = d.fg ?? "?";
+    const bg = d.bg ?? "?";
+    const ratioNum = typeof obs?.value === "number" ? obs.value : null;
+    const ratio = ratioNum !== null ? `${ratioNum.toFixed(2)}:1` : /Contrast ([\d.]+:1)/.exec(f.title)?.[1] ?? "?";
+    let target = "";
+    if (policy && obs) {
+      const th = contrastThresholds(!!d.large);
+      const t = Math.max(th.AA, Math.round(policy.contrastTarget * (d.large ? 4.5 / 7 : 1) * 100) / 100);
+      const goal = policy.conformanceTarget === "AAA" && ratioNum !== null && ratioNum < th.AAA ? th.AAA : t;
+      target = `${goal}:1`;
+    } else {
+      target = /not ([\d.]+:1)/.exec(f.title)?.[1] ?? "";
+    }
+    const count = Number(d.elementCount ?? 1) || 1;
+    const key = `${fg}|${bg}|${ratio}|${target}`;
+    const prev = rows.get(key);
+    if (prev) {
+      prev.elements += count;
+      if (!prev.textSample && (f.element?.textSample ?? obs?.element?.textSample)) prev.textSample = f.element?.textSample ?? obs?.element?.textSample ?? null;
+    } else {
+      rows.set(key, {
+        textSample: f.element?.textSample ?? obs?.element?.textSample ?? null,
+        fg,
+        bg,
+        ratio,
+        target,
+        elements: count,
+        selector: f.element?.selector ?? obs?.element?.selector ?? "",
+      });
+    }
+  }
+  return [...rows.values()];
+}
+
+function renderFindingBullets(L: string[], fs: Finding[], regionSelector: string | null): void {
+  for (const f of fs) {
+    L.push(`- **${f.title}** — rule \`${f.ruleId}\`${f.wcag ? `, WCAG ${f.wcag.criterion} (${f.wcag.level})` : ""}, scenario \`${f.scenarioId}\`, verification: ${f.verification}`);
+    if (f.element?.textSample && f.element.selector !== regionSelector) L.push(`  - Text: \`${mdSample(f.element.textSample)}\``);
+    if (f.element) L.push(`  - Region: \`${oneLine(f.element.selector).replace(/`/g, "'")}\``);
+    L.push(`  - Why: ${f.reason}`);
+    if (f.suggestion) L.push(`  - Suggested action: ${f.suggestion}`);
+    if (f.claimIds.length) L.push(`  - Evidence: ${f.claimIds.map((id) => `\`${id}\``).join(", ")}`);
+    if (f.exception) L.push(`  - Accepted exception: ${f.exception.reason} (review by ${f.exception.reviewBy})`);
+  }
+}
+
+export function reportToMarkdown(r: Report, opts: { gate?: GateResult; collapseExperiments?: boolean } = {}): string {
   const L: string[] = [];
   const obs = (m: string) => r.observations.find((o) => o.metric === m && o.scenarioId === "baseline");
+  const opErrors = operationalErrors(r);
   L.push(`# Readability Lab report`, "");
   L.push(`- **Target:** ${oneLine(r.target.url)}${r.target.title ? ` — ${oneLine(r.target.title)}` : ""}`);
   L.push(`- **Reading region:** \`${oneLine(r.target.regionSelector ?? "(whole document)").replace(/`/g, "'")}\` (${r.target.regionMethod})`);
-  L.push(`- **Conditions:** ${r.environment.browser ?? "unknown browser"} ${r.environment.browserVersion ?? ""}, viewport ${r.environment.viewport.width}×${r.environment.viewport.height} @${r.environment.viewport.deviceScaleFactor}x, fonts ${r.environment.fontsStatus ?? "unknown"}`);
+  L.push(`- **Conditions:** ${r.environment.browser ?? "unknown browser"} ${r.environment.browserVersion ?? ""}, viewport ${r.environment.viewport.width}×${r.environment.viewport.height} @${r.environment.viewport.deviceScaleFactor}x, color scheme ${r.environment.colorScheme}, fonts ${r.environment.fontsStatus ?? "unknown"}`);
   L.push(`- **Tool:** ${r.environment.tool} ${r.environment.toolVersion}, evidence registry ${r.registryVersion}`);
   L.push(`- **Created:** ${r.createdAt}`);
-  if (opts.gate) L.push(`- **Policy result:** **${opts.gate.status.toUpperCase()}** (${opts.gate.failing.length} failing, ${opts.gate.warnings.length} warnings, ${opts.gate.excepted.length} excepted)`);
+  if (opErrors.length) {
+    L.push(`- **Verdict:** **ERROR** — the page could not be inspected as requested; policy not evaluated`);
+  } else if (opts.gate) {
+    const expired = opts.gate.expiredExceptions.length ? `, ${plural(opts.gate.expiredExceptions.length, "expired exception")}` : "";
+    L.push(`- **Verdict:** **${opts.gate.status.toUpperCase()}** (${opts.gate.failing.length} failing, ${plural(opts.gate.warnings.length, "warning")}, ${opts.gate.excepted.length} excepted${expired})`);
+  } else {
+    const fails = r.findings.filter((f) => f.kind === "accessibility-failure").length;
+    const reviews = r.findings.filter((f) => f.kind === "needs-review").length;
+    L.push(`- **Verdict:** ${plural(fails, "accessibility failure")}, ${reviews} ${reviews === 1 ? "needs" : "need"} review — policy gate not evaluated`);
+  }
   L.push("", "> Automated checks describe what was tested, not complete accessibility conformance. No readability score is computed.", "");
+
+  if (opErrors.length) {
+    L.push("## Inspection incomplete", "", ...opErrors.map((e) => `- ${oneLine(e)}`), "");
+  }
+
+  const completedScenarios = r.scenarios.filter((s) => r.observations.some((o) => o.metric === METRICS.scenarioCompleted && o.scenarioId === s.id && o.value === true)).length;
+  L.push("## Summary", "", "| Result | Count |", "|---|---|");
+  for (const kind of KIND_ORDER) {
+    const count = r.findings.filter((f) => f.kind === kind).length;
+    if (count > 0) L.push(`| ${KIND_LABELS[kind]} | ${count} |`);
+  }
+  L.push(`| Scenarios completed | ${completedScenarios} of ${r.scenarios.length} |`, "");
+
+  const actionKinds: FindingKind[] = ["accessibility-failure", "needs-review"];
+  const hasAction = actionKinds.some((k) => r.findings.some((f) => f.kind === k));
+  if (hasAction) {
+    L.push("## Findings to act on", "");
+    for (const kind of actionKinds) {
+      const fs = r.findings.filter((f) => f.kind === kind);
+      if (!fs.length) continue;
+      L.push(`### ${KIND_LABELS[kind]} (${fs.length})`, "");
+      renderFindingBullets(L, fs, r.target.regionSelector);
+      L.push("");
+    }
+  }
+
+  const advisoryKinds: FindingKind[] = ["heuristic-deviation", "unsupported-check", "preference", "experiment-idea"];
+  const hasAdvisory = advisoryKinds.some((k) => r.findings.some((f) => f.kind === k));
+  if (hasAdvisory) {
+    L.push("## Advisory and AAA targets", "");
+    const heur = r.findings.filter((f) => f.kind === "heuristic-deviation");
+    const aaa = heur.filter((f) => f.ruleId === "contrast-target" && !f.exception);
+    const otherHeur = heur.filter((f) => !(f.ruleId === "contrast-target" && !f.exception));
+    if (aaa.length) {
+      const rows = groupAaa(aaa, r.observations, r.policy);
+      const totalEl = rows.reduce((s, row) => s + row.elements, 0);
+      L.push(`### Enhanced contrast targets (${plural(rows.length, "colour pair")}, ${plural(totalEl, "element")})`, "");
+      L.push("All listed pairs pass WCAG 1.4.3 AA. They are below the WCAG 1.4.6 AAA or policy contrast target (not an AA failure).", "");
+      L.push("| Text | Colors | Ratio | Target | Elements | Example selector |", "|---|---|---|---|---|---|");
+      for (const row of rows) {
+        const txt = row.textSample ? `\`${esc(mdSample(row.textSample))}\`` : "—";
+        const sel = row.selector ? `\`${esc(oneLine(row.selector).replace(/`/g, "'"))}\`` : "—";
+        L.push(`| ${txt} | ${esc(row.fg)} on ${esc(row.bg)} | ${esc(row.ratio)} | ${esc(row.target || "—")} | ${row.elements} | ${sel} |`);
+      }
+      L.push("");
+    }
+    if (otherHeur.length) {
+      L.push(`### ${KIND_LABELS["heuristic-deviation"]} (${otherHeur.length})`, "");
+      renderFindingBullets(L, otherHeur, r.target.regionSelector);
+      L.push("");
+    }
+    for (const kind of ["unsupported-check", "preference"] as FindingKind[]) {
+      const fs = r.findings.filter((f) => f.kind === kind);
+      if (!fs.length) continue;
+      L.push(`### ${KIND_LABELS[kind]} (${fs.length})`, "");
+      renderFindingBullets(L, fs, r.target.regionSelector);
+      L.push("");
+    }
+    const exp = r.findings.filter((f) => f.kind === "experiment-idea");
+    if (exp.length) {
+      const expInPolicy = !!r.policy?.failOn.includes("experiment-idea") || !!r.policy?.warnOn.includes("experiment-idea");
+      if (opts.collapseExperiments && !expInPolicy) {
+        L.push(`- ${plural(exp.length, "experiment idea")} omitted; run \`rlab inspect\` to list them.`, "");
+      } else {
+        L.push(`### ${KIND_LABELS["experiment-idea"]} (${exp.length})`, "");
+        renderFindingBullets(L, exp, r.target.regionSelector);
+        L.push("");
+      }
+    }
+  }
+
+  const pass = r.findings.filter((f) => f.kind === "pass");
+  if (pass.length) {
+    L.push(`## Passed checks (${pass.length})`, "");
+    for (const f of pass) {
+      L.push(`- **${f.title}** — rule \`${f.ruleId}\`${f.wcag ? `, WCAG ${f.wcag.criterion} (${f.wcag.level})` : ""}, scenario \`${f.scenarioId}\`, verification: ${f.verification}`);
+    }
+    L.push("");
+  }
 
   L.push("## Measurements (baseline)", "", "| Metric | Value | Status | Method |", "|---|---|---|---|");
   for (const m of [METRICS.cpl, METRICS.lineCount, METRICS.columnWidthPx, METRICS.contentHeightPx, METRICS.fontSizePx, METRICS.lineHeightRatio, METRICS.paragraphGapEm, METRICS.fontWeight, METRICS.textAlign, METRICS.fontDeclared, METRICS.fontRendered]) {
@@ -431,30 +608,15 @@ export function reportToMarkdown(r: Report, opts: { gate?: GateResult } = {}): s
   }
   const contrast = r.observations.filter((o) => o.metric === METRICS.contrastSample && o.scenarioId === "baseline");
   if (contrast.length) {
-    L.push("", "### Baseline contrast samples", "", "| Element | Colors | Ratio | Large text | Status |", "|---|---|---|---|---|");
+    L.push("", "### Baseline contrast samples", "", "| Text | Element | Colors | Ratio | Large text | Status |", "|---|---|---|---|---|---|");
     for (const o of contrast) {
       const d = o.details as { fg?: string; bg?: string; large?: boolean };
-      L.push(`| \`${esc(o.element?.selector)}\` | ${d.fg ?? "?"} on ${d.bg ?? "?"} | ${typeof o.value === "number" ? `${o.value.toFixed(2)}:1` : "unknown"} | ${d.large ? "yes" : "no"} | ${o.status}${o.unknownReason ? `: ${esc(o.unknownReason)}` : ""} |`);
+      const txt = o.element?.textSample ? `\`${esc(mdSample(o.element.textSample))}\`` : "—";
+      L.push(`| ${txt} | \`${esc(oneLine(o.element?.selector ?? "").replace(/`/g, "'"))}\` | ${d.fg ?? "?"} on ${d.bg ?? "?"} | ${typeof o.value === "number" ? `${o.value.toFixed(2)}:1` : "unknown"} | ${d.large ? "yes" : "no"} | ${o.status}${o.unknownReason ? `: ${esc(o.unknownReason)}` : ""} |`);
     }
   }
 
-  L.push("", "## Findings", "");
-  for (const kind of KIND_ORDER) {
-    const fs = r.findings.filter((f) => f.kind === kind);
-    if (!fs.length) continue;
-    L.push(`### ${KIND_LABELS[kind]} (${fs.length})`, "");
-    for (const f of fs) {
-      L.push(`- **${f.title}** — rule \`${f.ruleId}\`${f.wcag ? `, WCAG ${f.wcag.criterion} (${f.wcag.level})` : ""}, scenario \`${f.scenarioId}\`, verification: ${f.verification}`);
-      if (f.element) L.push(`  - Region: \`${f.element.selector}\``);
-      L.push(`  - Why: ${f.reason}`);
-      if (f.suggestion) L.push(`  - Suggested action: ${f.suggestion}`);
-      if (f.claimIds.length) L.push(`  - Evidence: ${f.claimIds.map((id) => `\`${id}\``).join(", ")}`);
-      if (f.exception) L.push(`  - Accepted exception: ${f.exception.reason} (review by ${f.exception.reviewBy})`);
-    }
-    L.push("");
-  }
-
-  L.push("## Coverage", "", "**Performed:**", ...r.coverage.performed.map((c) => `- ${c}`), "", "**Not performed:**", ...r.coverage.notPerformed.map((c) => `- ${c.check} — ${c.reason}`), "");
+  L.push("", "## Coverage", "", "**Performed:**", ...r.coverage.performed.map((c) => `- ${c}`), "", "**Not performed:**", ...r.coverage.notPerformed.map((c) => `- ${c.check} — ${c.reason}`), "");
   if (r.uncertainty.length) L.push("## Uncertainty", "", ...r.uncertainty.map((u) => `- ${u}`), "");
   if (r.sourcesConsulted.length) {
     L.push("## Evidence consulted", "");

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gradient text fixture</title>
+<!-- Original text written for Readability Lab fixtures. License: CC BY 4.0. -->
+<style>
+  body { background: #111113; color: #f4f4f1; font: 18px/1.6 system-ui, sans-serif; margin: 0; padding: 32px; }
+  main { max-width: 60ch; }
+  h1 span {
+    font-size: 64px;
+    background: linear-gradient(180deg, #ffffff, #b6b6bb);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1><span id="grad">Less deciding.<br>More doing.</span></h1>
+  <p id="plain">Plain paragraph text over the dark background should still be measured normally as solid foreground and background colours.</p>
+</main>
+</body>
+</html>

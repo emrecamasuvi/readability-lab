@@ -201,8 +201,37 @@ export function box(el: Element) {
   return { x: Math.round(r.x + scrollX), y: Math.round(r.y + scrollY), width: Math.round(r.width), height: Math.round(r.height) };
 }
 
-export function textSample(el: Element, privacy: boolean): string | null {
+export function textSample(el: Element, privacy: boolean, max = 80): string | null {
   if (privacy) return null;
-  const t = (el.textContent ?? "").replace(/\s+/g, " ").trim();
-  return t ? t.slice(0, 80) : null;
+  const limit = max * 2;
+  let out = "";
+  let prevBlock: Element | null = null;
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
+    acceptNode(node) {
+      if (node.nodeType === Node.ELEMENT_NODE) {
+        const cur = node as Element;
+        if (NEVER_TAGS.has(cur.tagName)) return NodeFilter.FILTER_REJECT;
+        if (cur !== el && selfHidden(cur, false)) return NodeFilter.FILTER_REJECT;
+      }
+      return NodeFilter.FILTER_ACCEPT;
+    },
+  });
+  let node: Node | null;
+  while ((node = walker.nextNode()) && out.length < limit) {
+    if (node.nodeType === Node.ELEMENT_NODE) {
+      if ((node as Element).tagName === "BR" && out && !/\s$/.test(out)) out += " ";
+      continue;
+    }
+    const raw = node.textContent ?? "";
+    if (!raw.trim()) {
+      if (raw && out && !/\s$/.test(out)) out += " ";
+      continue;
+    }
+    const blk = blockContainer(node);
+    if (prevBlock && blk !== prevBlock && out && !/\s$/.test(out)) out += " ";
+    prevBlock = blk;
+    out += raw;
+  }
+  const t = out.replace(/\s+/g, " ").trim();
+  return t ? t.slice(0, max) : null;
 }

@@ -105,6 +105,7 @@ interface Ctx {
   obs: Observation[];
   policy: Policy;
   viewportWidth: number;
+  regionMethod?: Report["target"]["regionMethod"];
   push: (f: Omit<FindingInput, "id" | "claimIds" | "wcag"> & { claimIds?: string[]; wcag?: FindingInput["wcag"] }) => void;
 }
 
@@ -125,6 +126,7 @@ interface ContrastDetails {
   memberHashes?: string[];
   /** false when the colours were computed but painted layers (overlays, siblings behind) were not hit-tested. */
   layersVerified?: boolean;
+  textFill?: string;
 }
 
 /** A grouped sample includes every selector hash, even after the display list fills up. */
@@ -165,7 +167,13 @@ function contrastRules(c: Ctx, scenarios: Report["scenarios"]) {
   for (const s of samples) {
     const d = s.details as ContrastDetails;
     if (s.status === "unknown" || typeof s.value !== "number") {
-      c.push({ ruleId: "contrast-aa", kind: "needs-review", title: "Contrast could not be resolved", reason: `Background could not be determined: ${s.unknownReason ?? "unknown reason"}. This is not treated as a pass.`, element: s.element, observationIds: [s.id], verification: "manual-review-required", priority: "essential", suggestion: "Check this text manually with a colour picker against the actual rendered background." });
+      if (d.textFill === "background-clip-text") {
+        c.push({ ruleId: "contrast-aa", kind: "needs-review", title: "Gradient-filled text: contrast not computed", reason: "Text fill uses a gradient or image (background-clip: text), so colour varies across the glyphs. This is not treated as a pass.", element: s.element, observationIds: [s.id], verification: "manual-review-required", priority: "essential", suggestion: "Check the lowest-contrast portion of the gradient against the rendered background manually." });
+      } else if (d.textFill === "transparent") {
+        c.push({ ruleId: "contrast-aa", kind: "needs-review", title: "Transparent text fill: contrast not computed", reason: "Text fill is transparent, so foreground colour could not be determined. This is not treated as a pass.", element: s.element, observationIds: [s.id], verification: "manual-review-required", priority: "essential", suggestion: "Verify how this text is painted and check its contrast manually." });
+      } else {
+        c.push({ ruleId: "contrast-aa", kind: "needs-review", title: "Contrast could not be resolved", reason: `Background could not be determined: ${s.unknownReason ?? "unknown reason"}. This is not treated as a pass.`, element: s.element, observationIds: [s.id], verification: "manual-review-required", priority: "essential", suggestion: "Check this text manually with a colour picker against the actual rendered background." });
+      }
       continue;
     }
     const th = contrastThresholds(!!d.large);
@@ -283,7 +291,25 @@ function rangeRules(c: Ctx) {
     const [lo, hi] = ranges.cpl;
     const dist = cpl.distribution;
     const spread = dist ? ` (10th–90th percentile ${dist.p10}–${dist.p90}, ${dist.count} lines)` : "";
-    if (phone && median < lo) {
+    const w = first(c.obs, METRICS.lineWidthPx)?.distribution;
+    const auto = c.regionMethod === "auto-detected" || c.regionMethod === "whole-document";
+    const mixed = auto && w && w.count >= 10 && w.p10 !== null && w.p90 !== null && w.p10 > 0 && w.p90 / w.p10 >= 1.5;
+    if (mixed) {
+      const blocks = (cpl.details as { blocks?: number }).blocks;
+      const lc = num(first(c.obs, METRICS.lineCount));
+      const scope = blocks && lc ? ` across ${blocks} text blocks and ${lc} lines` : "";
+      c.push({
+        ruleId: "cpl-range",
+        kind: "needs-review",
+        title: "Line length mixes several layouts; median not judged",
+        reason: `Region was ${c.regionMethod}. Rendered line widths range ${fmt(w.p10!, 0)}–${fmt(w.p90!, 0)}px (10th–90th percentile)${scope}, which suggests columns of different widths (sidebar, cards, footer). The median ${fmt(median, 1)} CPL does not describe any one of them.`,
+        element: cpl.element,
+        observationIds: [cpl.id],
+        verification: "computed-from-rendered-styles",
+        priority: "recommended",
+        suggestion: "Re-run with --selector set to the main prose container.",
+      });
+    } else if (phone && median < lo) {
       // No validated short-line threshold on phones. Keep the measurement without
       // judging it against the desktop heuristic or declaring a short line safe.
     } else if (median < lo || median > hi) {
@@ -403,7 +429,7 @@ function visibleTextRules(c: Ctx, sc: Report["scenarios"][number], ruleId: strin
   return 1;
 }
 
-function scenarioRules(c: Ctx, scenarios: Report["scenarios"]) {
+function scenarioRules(c: Ctx, scenarios: Report["scenarios"], baselineFailed = false) {
   const baselineHidden = new Map<string, number>();
   for (const o of all(c.obs, METRICS.clipped)) baselineHidden.set(o.element?.selector ?? "", Number(o.value) || 0);
   for (const sc of scenarios) {
@@ -414,7 +440,8 @@ function scenarioRules(c: Ctx, scenarios: Report["scenarios"]) {
     const verification = isApprox ? "approximation" : "automated-browser-test";
     if (!completed || completed.value !== true) {
       const err = all(c.obs, METRICS.measurementError, sc.id)[0];
-      c.push({ ruleId, scenarioId: sc.id, kind: "needs-review", title: `${sc.label} did not complete`, reason: err?.unknownReason ?? "No completed measurement was recorded for this scenario, so nothing can be concluded.", verification: "not-tested", priority: "essential" });
+      const reason = err?.unknownReason ?? (baselineFailed ? "Not run: the baseline inspection failed." : "No completed measurement was recorded for this scenario, so nothing can be concluded.");
+      c.push({ ruleId, scenarioId: sc.id, kind: "needs-review", title: `${sc.label} did not complete`, reason, verification: "not-tested", priority: "essential" });
       continue;
     }
     let problems = 0;
@@ -534,6 +561,7 @@ export function evaluate(input: {
   scenarios: Report["scenarios"];
   policy?: PolicyInput;
   viewportWidth: number;
+  regionMethod?: Report["target"]["regionMethod"];
   extraExceptions?: RuleException[];
 }): Finding[] {
   const policy = PolicySchema.parse(input.policy ?? { format: "readability-lab/policy", formatVersion: 1 });
@@ -543,6 +571,7 @@ export function evaluate(input: {
     obs: input.observations,
     policy,
     viewportWidth: input.viewportWidth,
+    regionMethod: input.regionMethod,
     push: (f) => {
       const meta = getRule(f.ruleId);
       if (policy.disabledRules.includes(f.ruleId)) return;
@@ -559,13 +588,14 @@ export function evaluate(input: {
       } as Finding);
     },
   };
-  contrastRules(ctx, input.scenarios);
+  const baselineFailed = first(input.observations, METRICS.scenarioCompleted)?.value !== true && all(input.observations, METRICS.measurementError).length > 0;
+  if (!baselineFailed) contrastRules(ctx, input.scenarios);
   rangeRules(ctx);
   fontRules(ctx);
   clippingRules(ctx);
-  scenarioRules(ctx, input.scenarios);
+  scenarioRules(ctx, input.scenarios, baselineFailed);
   unsupportedRules(ctx);
-  if (first(ctx.obs, METRICS.fontSizePx)) {
+  if (!baselineFailed && first(ctx.obs, METRICS.fontSizePx)) {
     ctx.push({ ruleId: "experiment-font", kind: "experiment-idea", title: "Compare a short list of text faces at matched apparent size", reason: `No typeface is established as universally fastest; individual results vary. For superiority of any named font: ${NRQI}`, verification: "not-tested", priority: "experimental" });
   }
   const exceptions = [...policy.exceptions, ...(input.extraExceptions ?? [])];

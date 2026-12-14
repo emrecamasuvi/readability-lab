@@ -93,7 +93,7 @@ function summary(privacy: boolean): InspectSummary {
   const res = region
     ? inspect({ element: region, selector: state.regionSelector, regionMethod: (state.regionMethod as "auto-detected") ?? "auto-detected", privacy })
     : inspect({ selector: state.regionSelector, privacy });
-  const findings = evaluate({ observations: res.observations, scenarios: [{ id: "baseline", label: "Current page", kind: "baseline", fidelity: "real-browser", description: "as currently displayed", viewport: null, appliedCss: null }], viewportWidth: res.page.viewport.width });
+  const findings = evaluate({ observations: res.observations, scenarios: [{ id: "baseline", label: "Current page", kind: "baseline", fidelity: "real-browser", description: "as currently displayed", viewport: null, appliedCss: null }], viewportWidth: res.page.viewport.width, regionMethod: res.region.method });
   return {
     status: status(),
     observations: res.observations,
