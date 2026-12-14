@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { inspectUrl } from "../../packages/cli/dist/index.js";
-import { Recipe } from "../../packages/core/dist/index.js";
+import { PreferenceSession, Recipe } from "../../packages/core/dist/index.js";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const WB = "http://localhost:4319/";
@@ -192,4 +192,89 @@ test("atlas follows claim cross-links and back/forward", async ({ page }) => {
   await expect(detail.locator("h2, h3").first()).not.toHaveText(title!);
   await page.goBack();
   await expect(detail.locator("h2, h3").first()).toHaveText(title!);
+});
+
+test("a private comparison survives a citation trip on a narrow screen", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(WB);
+  await page.locator(".paste summary").click();
+  const draft = "Private memorandum. ".repeat(70);
+  await page.locator("#paste").fill(draft);
+  await page.getByRole("button", { name: "Preview pasted text" }).click();
+  await page.locator(".pane").nth(1).getByRole("button", { name: "Larger Text" }).click();
+  await expect(median(page, 1)).toHaveText(/^\d/);
+  const metrics = page.locator(".pane").nth(1).locator(".metrics");
+  await metrics.locator("summary").click();
+  const citation = metrics.locator('a[href="#/atlas?claim=C-LH-003"]').first();
+  await citation.click();
+  const heading = page.locator("#h-C-LH-003");
+  await expect(heading).toBeFocused();
+  await expect(heading).toBeInViewport();
+  await expect(page.locator(".claim-detail")).toContainText("Project judgment");
+  await page.goBack();
+  await expect(page.locator("#paste")).toHaveValue(draft);
+  await expect(page.frameLocator("[data-testid=pane-B]").locator("body")).toContainText("Private memorandum");
+  await expect(page.locator("output[for=ed-B-size]")).toHaveText("20px");
+  await expect(citation).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  expect(await page.evaluate(() => JSON.stringify([location.href, localStorage, sessionStorage]))).not.toContain("memorandum");
+});
+
+test("a 100% preview keeps the simulated viewport and records a distinct scale", async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await page.goto(WB);
+  await expect(median(page, 0)).toHaveText(/^\d/);
+  const frame = page.getByTestId("pane-A");
+  const width = () => frame.evaluate((el) => el.getBoundingClientRect().width);
+  expect(await width()).toBeLessThan(640);
+  const choose = page.getByRole("button", { name: "Recipe B" });
+  await choose.click();
+  await page.getByLabel("Show at 100%").check();
+  await expect.poll(width).toBe(1280);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(1100);
+  await choose.click();
+  const session = await page.evaluate(() => JSON.parse(localStorage.getItem("rl-wb-prefs")!));
+  expect(session.conditions.map((c: {previewScale: number}) => c.previewScale)).toEqual([expect.any(Number), expect.any(Number), 1, 1]);
+  expect(session.conditions[0].previewScale).toBeLessThan(0.5);
+  expect(session.comparisons[0].right).not.toBe(session.comparisons[1].right);
+});
+
+test("storage failure warns that the vote is temporary", async ({ page }) => {
+  await page.addInitScript(() => { Storage.prototype.setItem = () => { throw new Error("storage blocked"); }; });
+  await page.goto(WB);
+  await page.getByRole("button", { name: "Recipe B" }).click();
+  await expect(page.locator(".prefbar [role=status]")).toContainText("Could not save");
+  await expect(page.locator(".prefbar")).toContainText("1 choice");
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Export preferences" }).click()]);
+  const session = PreferenceSession.parse(JSON.parse(readFileSync((await download.path())!, "utf8")));
+  expect(session.comparisons).toHaveLength(1);
+});
+
+for (const id of ["japanese", "arabic"]) {
+  test(`${id} starts with page defaults and exports no Latin guidance`, async ({ page }) => {
+    await page.goto(`${WB}#/compare?s=${id}`);
+    const pane = page.locator(".pane").nth(1);
+    await expect(median(page, 1)).toHaveText(/^\d/);
+    await expect(pane.locator("output[for=ed-B-size]")).toHaveText("page default");
+    await pane.getByRole("button", { name: "Larger Text" }).click();
+    const [download] = await Promise.all([page.waitForEvent("download"), pane.getByRole("button", { name: "Recipe JSON" }).click()]);
+    const recipe = Recipe.parse(JSON.parse(readFileSync((await download.path())!, "utf8")));
+    expect(recipe.settings.fontSizePx).toBe(20);
+    expect(recipe.claimRevisions).toEqual({});
+    expect(recipe.rationale.flatMap((r) => r.claimIds)).toEqual([]);
+  });
+}
+
+test("matching previews still export a valid tie when storage fails", async ({ page }) => {
+  await page.addInitScript(() => { Storage.prototype.setItem = () => { throw new Error("storage blocked"); }; });
+  await page.goto(`${WB}#/compare?d=phone&actual=1`);
+  await page.locator(".pane").first().getByRole("button", { name: "Balanced" }).click();
+  await page.getByRole("button", { name: "No preference" }).click();
+  await expect(page.locator(".prefbar [role=status]")).toContainText("Could not save");
+  const save = page.getByRole("button", { name: "Export preferences" });
+  await expect(save).toBeVisible();
+  const [download] = await Promise.all([page.waitForEvent("download"), save.click()]);
+  const session = PreferenceSession.parse(JSON.parse(readFileSync((await download.path())!, "utf8")));
+  expect(session.conditions[0]!.settings).toEqual(session.conditions[1]!.settings);
+  expect(session.comparisons[0]!.choice).toBe("no-preference");
 });

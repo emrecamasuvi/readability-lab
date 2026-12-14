@@ -1,4 +1,4 @@
-import { evaluate, KIND_LABELS, METRICS, type Distribution, type Finding, type Observation } from "@camasuvi/readability-lab-core";
+import { evaluate, getClaim, KIND_LABELS, METRICS, type Distribution, type Finding, type Observation } from "@camasuvi/readability-lab-core";
 import type { PaneMeasurement } from "./frame.js";
 
 const get = (obs: Observation[], m: string) => obs.find((o) => o.metric === m && o.scenarioId === "baseline");
@@ -42,7 +42,7 @@ export function Metrics({ m, viewportWidth, target, blind, index }: { m: PaneMea
   const rendered = get(o, METRICS.fontRendered);
   const script = get(o, METRICS.script);
   const rows: [string, string, string][] = [
-    ["Median characters per line", cpl?.distribution ? `${num(cpl, 0)} (p10 ${cpl.distribution.p10 ?? "—"}, p90 ${cpl.distribution.p90 ?? "—"})` : "unknown", "measured from rendered lines"],
+    ["Median characters per line", cpl?.distribution ? `${num(cpl, 1)} (p10 ${cpl.distribution.p10 ?? "—"}, p90 ${cpl.distribution.p90 ?? "—"})` : "unknown", "measured from rendered lines"],
     ["Lines", num(get(o, METRICS.lineCount), 0), "includes paragraph-final lines"],
     ["Content height", `${num(get(o, METRICS.contentHeightPx), 0)} px`, "reading region"],
     ["Column width", `${num(get(o, METRICS.columnWidthPx), 0)} px`, ""],
@@ -79,7 +79,7 @@ export function Metrics({ m, viewportWidth, target, blind, index }: { m: PaneMea
             <li>
               <span class={`kind ${f.kind}`}>{KIND_LABELS[f.kind]}</span> {f.title}
               <div class="hint">{f.reason}</div>
-              <div class="hint">Evidence: {f.claimIds.map((c) => <a href={`#/atlas?claim=${c}`}>{c} </a>)}</div>
+              <div class="hint">Evidence: {f.claimIds.map((c) => <a href={`#/atlas?claim=${c}`} title={getClaim(c)?.title} aria-label={`${c} — ${getClaim(c)?.title}`}>{c} </a>)}</div>
             </li>
           ))}
         </ul>

@@ -1,5 +1,6 @@
 import {
   applyPreset,
+  applySitePreset,
   decodeSettings,
   encodeSettings,
   exportProfile,
@@ -45,7 +46,9 @@ function siteOnly(): boolean {
   return ($("site-only") as HTMLInputElement).checked;
 }
 
-async function persist(patch: TypographySettings | null, remove?: keyof TypographySettings) {
+async function persist(patch: TypographySettings | null, remove?: keyof TypographySettings, slider = false) {
+  const previous = profile;
+  say("");
   if (siteOnly() && host) {
     const site = profile.sites[host] ?? { mode: "page" as const, settings: {}, regionSelector: null };
     const settings = { ...site.settings, ...(patch ?? {}) };
@@ -56,8 +59,28 @@ async function persist(patch: TypographySettings | null, remove?: keyof Typograp
     if (remove) delete settings[remove];
     profile = { ...profile, presetId: null, settings };
   }
-  await saveProfile(profile);
-  await applyNow();
+  const pending = profile;
+  sync();
+  try {
+    await saveProfile(pending);
+  } catch {
+    if (profile === pending) {
+      // A burst of range changes may have more than one pending write.
+      profile = await loadProfile().catch(() => previous);
+      sync();
+      say("Could not save this change. Check your settings and try again.");
+    }
+    return;
+  }
+  if (profile !== pending) return;
+  if (tabId === null) {
+    say(siteOnly() ? "Saved for this site." : "Saved as your default.");
+    return;
+  }
+  if (slider) {
+    ($("enabled") as HTMLInputElement).checked = true;
+    applySoon();
+  } else await applyNow();
 }
 
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -82,6 +105,11 @@ async function applyNow() {
   try {
     page = await send<PageStatus>(tabId, { type: "apply", settings: Object.keys(s).length ? s : { ...getPreset("balanced")!.settings }, regionSelector: host ? profile.sites[host]?.regionSelector ?? null : null });
     showRegion();
+    if (!page.applied || page.region.error) {
+      say("Settings saved. Check the reading region before applying them.");
+      return false;
+    }
+    return true;
   } catch (e) {
     say(`Can't adjust this page: ${(e as Error).message}`);
   }
@@ -106,7 +134,12 @@ function sync() {
   ($("font") as HTMLSelectElement).value = String(Math.max(0, FONTS.findIndex(([, st]) => st === (s.fontFamily ?? null))));
   ($("weight") as HTMLSelectElement).value = s.fontWeight ? String(s.fontWeight) : "";
   for (const r of Array.from(document.querySelectorAll<HTMLInputElement>('input[name="theme"]'))) r.checked = (s.theme?.name ?? "") === r.value;
-  for (const b of Array.from(document.querySelectorAll<HTMLButtonElement>("#presets button"))) b.setAttribute("aria-pressed", String(profile.presetId === b.dataset.id));
+  for (const b of document.querySelectorAll<HTMLButtonElement>("#presets button")) {
+    const preset = getPreset(b.dataset.id!);
+    b.setAttribute("aria-pressed", String(!!preset && Object.entries(preset.settings).every(
+      ([key, value]) => JSON.stringify(s[key as keyof TypographySettings]) === JSON.stringify(value),
+    )));
+  }
   ($("site-off") as HTMLInputElement).checked = !!(host && profile.sites[host]?.mode === "off");
 }
 
@@ -119,7 +152,7 @@ function renderInspect(sum: InspectSummary) {
   const cpl = o.find((x) => x.metric === METRICS.cpl);
   const contrasts = o.filter((x) => x.metric === METRICS.contrastSample && typeof x.value === "number" && x.status === "measured").map((x) => x.value as number);
   const rows = [
-    ["Characters per line (median)", cpl?.distribution ? `${v(METRICS.cpl, 0)} (p10 ${cpl.distribution.p10}, p90 ${cpl.distribution.p90})` : "unknown"],
+    ["Characters per line (median)", cpl?.distribution ? `${v(METRICS.cpl, 1)} (p10 ${cpl.distribution.p10}, p90 ${cpl.distribution.p90})` : "unknown"],
     ["Text size", `${v(METRICS.fontSizePx)}px`],
     ["Line height", v(METRICS.lineHeightRatio, 2)],
     ["Paragraph gap", `${v(METRICS.paragraphGapEm, 2)}× size`],
@@ -162,8 +195,8 @@ function renderInspect(sum: InspectSummary) {
 async function init() {
   profile = await loadProfile();
   const tab = await activeTab();
-  tabId = tab?.id ?? null;
   host = hostOf(tab?.url);
+  tabId = host ? tab?.id ?? null : null;
   $("site").textContent = host ?? "This page can't be adjusted (browser page or local file without access).";
   // Read the page state before any control is interactive, so it can't overwrite user input.
   if (tabId !== null && host) {
@@ -173,10 +206,16 @@ async function init() {
       $("compare").setAttribute("aria-pressed", String(page.showingOriginal));
       showRegion();
     } catch {
-      ($("enabled") as HTMLInputElement).disabled = true;
+      tabId = null;
       say("This page can't be adjusted (browser pages and some stores block extensions).");
     }
   }
+  if (tabId === null) {
+    for (const id of ["enabled", "reset", "compare", "pick", "reader"]) $(id).setAttribute("disabled", "");
+    $("inspect-out").textContent = "Inspection is unavailable on this page.";
+  }
+  ($("site-only") as HTMLInputElement).disabled = !host;
+  ($("site-off") as HTMLInputElement).disabled = !host;
   // Presets
   for (const p of PRESETS) {
     const b = document.createElement("button");
@@ -189,11 +228,27 @@ async function init() {
         say(`${host} is set to never be adjusted. Uncheck “Never adjust this site” first.`);
         return;
       }
-      profile = applyPreset(profile, p.id);
-      await saveProfile(profile);
+      clearTimeout(timer);
+      const local = siteOnly() && host;
+      const next = local ? applySitePreset(profile, local, p.id) : applyPreset(profile, p.id);
+      try {
+        await saveProfile(next);
+      } catch {
+        say("Could not save the preset. Your settings have not changed.");
+        return;
+      }
+      profile = next;
+      const scope = local ? `for ${local}` : "as your default";
+      if (tabId === null) {
+        sync();
+        say(`${p.name} saved ${scope}.`);
+        return;
+      }
       ($("enabled") as HTMLInputElement).checked = true;
-      await applyNow();
-      say(`${p.name} applied.`);
+      if (await applyNow()) {
+        const note = b.getAttribute("aria-pressed") === "true" ? "" : " Site settings or access needs override some values here.";
+        say(`${p.name} saved ${scope}.${note}`);
+      }
     });
     $("presets").append(b);
   }
@@ -212,15 +267,7 @@ async function init() {
   const range = (id: string, make: (n: number) => TypographySettings) =>
     $(id).addEventListener("input", (e) => {
       const n = Number((e.target as HTMLInputElement).value);
-      const patch = make(n);
-      if (siteOnly() && host) {
-        const site = profile.sites[host] ?? { mode: "page" as const, settings: {}, regionSelector: null };
-        profile = { ...profile, sites: { ...profile.sites, [host]: { ...site, settings: { ...site.settings, ...patch } } } };
-      } else profile = { ...profile, presetId: null, settings: { ...profile.settings, ...patch } };
-      ($("enabled") as HTMLInputElement).checked = true;
-      sync();
-      void saveProfile(profile);
-      applySoon();
+      void persist(make(n), undefined, true);
     });
   range("size", (n) => ({ fontSizePx: n }));
   range("measure", (n) => ({ measure: { value: n, unit: "cpl" } }));
@@ -320,15 +367,16 @@ async function init() {
     a.href = URL.createObjectURL(new Blob([JSON.stringify(exportProfile(profile), null, 2)], { type: "application/json" }));
     a.download = "reading-profile.json";
     a.click();
-    say("Profile saved without your site list.");
+    say("Download requested without your site list.");
   });
   $("import").addEventListener("change", async (e) => {
     const f = (e.target as HTMLInputElement).files?.[0];
     if (!f) return;
     try {
       const incoming = importProfile(await f.text());
-      profile = { ...incoming, sites: { ...profile.sites, ...incoming.sites } };
-      await saveProfile(profile);
+      const next = { ...incoming, sites: { ...profile.sites, ...incoming.sites } };
+      await saveProfile(next);
+      profile = next;
       await applyNow();
       say("Profile loaded.");
     } catch (err) {
@@ -338,16 +386,25 @@ async function init() {
   $("share").addEventListener("click", async () => {
     const code = encodeSettings(profile.settings);
     ($("code") as HTMLInputElement).value = code;
-    await navigator.clipboard?.writeText(code).catch(() => undefined);
-    say("Share code copied. It contains settings only.");
+    try {
+      await navigator.clipboard.writeText(code);
+      say("Share code copied. It contains settings only.");
+    } catch {
+      say("Copy the share code from the Share code field.");
+    }
   });
   $("apply-code").addEventListener("click", async () => {
     try {
-      profile = { ...profile, presetId: null, settings: decodeSettings(($("code") as HTMLInputElement).value) };
-      await saveProfile(profile);
+      const next = { ...profile, presetId: null, settings: decodeSettings(($("code") as HTMLInputElement).value) };
+      await saveProfile(next);
+      profile = next;
+      if (tabId === null) {
+        sync();
+        say("Share code saved as your default.");
+        return;
+      }
       ($("enabled") as HTMLInputElement).checked = true;
-      await applyNow();
-      say("Share code applied.");
+      if (await applyNow()) say("Share code applied.");
     } catch (err) {
       say(`Could not use that code: ${(err as Error).message}`);
     }

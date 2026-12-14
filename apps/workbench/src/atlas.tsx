@@ -15,11 +15,17 @@ function hashParam(k: string): string | null {
 
 function ClaimDetail({ c }: { c: Claim }) {
   const deps = dependentsOfClaim(c.id);
+  useEffect(() => {
+    const heading = document.getElementById(`h-${c.id}`);
+    heading?.focus({ preventScroll: true });
+    heading?.scrollIntoView({ block: "start" });
+  }, [c.id]);
   return (
     <article class="claim-detail" aria-labelledby={`h-${c.id}`}>
-      <h2 id={`h-${c.id}`}>
+      <h2 tabIndex={-1} id={`h-${c.id}`}>
         <span class={`badge ${c.kind}`}>{KIND_TEXT[c.kind]}</span> {c.title}
       </h2>
+      {c.basis && <p><strong>Project judgment.</strong> The only citation is a secondary summary. Treat this as a starting point for testing.</p>}
       <p class="hint">
         {c.id} · revision {c.revision} · evidence strength: {c.evidenceStrength} · status: {c.status}
       </p>
@@ -157,13 +163,14 @@ export function Atlas() {
     return list;
   }, [text, kinds, outcome, nrqi, question]);
   const sel = selected ? getClaim(selected) : undefined;
-  const verified = reg.sources.filter((s) => s.review.status !== "unverified-secondary").length;
+  const abstracts = reg.sources.filter((s) => s.review.status === "verified-abstract").length;
+  const full = reg.sources.filter((s) => ["verified-normative", "verified-full-text"].includes(s.review.status)).length;
   return (
     <div class="atlas">
       <header>
         <h1>Evidence atlas</h1>
         <p>
-          Registry {reg.registryVersion}, checked {reg.checkedOn}: {reg.claims.length} claims from {reg.sources.length} sources ({verified} checked against the original). The tools use these same claim IDs. {reg.synthesis.note}
+          Registry {reg.registryVersion}, checked {reg.checkedOn}: {reg.claims.length} claims from {reg.sources.length} sources ({full} full texts checked, {abstracts} abstracts checked). {reg.claims.filter((c) => c.status === "reviewed").length} claims have separate reviewed status. {reg.synthesis.note}
         </p>
       </header>
       <section aria-label="Start with a question" class="questions">

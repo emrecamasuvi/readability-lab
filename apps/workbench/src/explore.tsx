@@ -14,8 +14,9 @@ const CANDIDATES: ExperimentCondition[] = [
 function store(k: string, v: unknown) {
   try {
     localStorage.setItem(k, JSON.stringify(v));
+    return true;
   } catch {
-    /* memory only */
+    return false;
   }
 }
 
@@ -31,6 +32,7 @@ function Specimen({ c }: { c: ExperimentCondition }) {
 export function Explore() {
   const [chosen, setChosen] = useState<string[]>(["sans", "serif", "humanist"]);
   const [session, setSession] = useState<PreferenceSession | null>(null);
+  const [saveFailed, setSaveFailed] = useState(false);
   const [step, setStep] = useState(0);
   const conditions = useMemo(() => {
     const seedLabels = ["K", "M", "R", "T"];
@@ -40,6 +42,7 @@ export function Explore() {
   const start = () => {
     const seed = Math.floor(Math.random() * 1e6);
     setSession({ format: "readability-lab/preference-session", formatVersion: 1, id: `pref-${Date.now()}`, createdAt: new Date().toISOString(), seed, concealFontNames: true, sampleId: "explore-paragraph", conditions, comparisons: [] });
+    setSaveFailed(false);
     setStep(0);
   };
   const choose = (choice: "left" | "right" | "no-preference") => {
@@ -47,7 +50,7 @@ export function Explore() {
     const p = pairs[step]!;
     const next = { ...session, comparisons: [...session.comparisons, { ...p, choice, at: new Date().toISOString() }] };
     setSession(next);
-    store("rl-wb-explore", next);
+    setSaveFailed(!store("rl-wb-explore", next));
     setStep(step + 1);
   };
   const done = session && step >= pairs.length;
@@ -92,6 +95,7 @@ export function Explore() {
               <button type="button" class="link" onClick={() => choose("no-preference")}>No preference</button>
             </div>
           )}
+          {saveFailed && <p role="status">Could not save in this browser. Export the session when finished to keep your choices.</p>}
           {summary ? (
             <div class="result" role="status">
               <h3>Your preferences (preference only)</h3>
@@ -113,7 +117,7 @@ export function Explore() {
             Measuring speed or comprehension needs <strong>fresh passages</strong> for every condition, a counterbalanced order, comprehension questions, comfort ratings, recorded interruptions, and confirmation on held-out passages in a later session. A single fast trial is not a personal optimum, and results do not apply to other people.
           </p>
           <p>
-            The data model and analysis (Latin-square scheduling, held-out confirmation, an explicit “inconclusive” outcome) are in <code>@camasuvi/readability-lab-core</code>. The guided reading interface is planned for a later release and needs a set of licensed passages with questions; see the roadmap.
+            The experimental analysis API is unvalidated and may report a winner by chance. It is available for research in <code>@camasuvi/readability-lab-core</code>. The guided reading interface is planned for a later release and needs a set of licensed passages with questions; see the roadmap.
           </p>
           <p class="hint">Results would stay in this browser unless you export them.</p>
         </section>

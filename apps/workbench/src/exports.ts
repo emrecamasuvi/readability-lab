@@ -30,8 +30,11 @@ const FIELD_NOTES: Partial<Record<keyof TypographySettings, { note: string; clai
 
 /** Build a recipe that keeps its reasoning and the browser calibration it was measured with. */
 export function buildRecipe(input: { name: string; settings: TypographySettings; presetId: string | null; region: string; measurement: PaneMeasurement | null; sampleId: string; viewport: { width: number; height: number } }): Recipe {
-  const rationale = SETTING_FIELDS.filter((f) => input.settings[f] !== undefined && FIELD_NOTES[f]).map((f) => ({ field: f, note: FIELD_NOTES[f]!.note, claimIds: FIELD_NOTES[f]!.claims }));
-  const preset = input.presetId ? getPreset(input.presetId) : undefined;
+  const latin = input.measurement?.observations.find((o) => o.metric === "text.script")?.value === "Latin";
+  const rationale = SETTING_FIELDS.filter((f) => input.settings[f] !== undefined && FIELD_NOTES[f]).map((f) => latin
+    ? { field: f, note: FIELD_NOTES[f]!.note, claimIds: FIELD_NOTES[f]!.claims }
+    : { field: f, note: "User choice. Latin reading ranges may not apply to this text.", claimIds: [] });
+  const preset = latin && input.presetId ? getPreset(input.presetId) : undefined;
   const claims = new Set<string>([...rationale.flatMap((r) => r.claimIds), ...(preset?.claimIds ?? [])]);
   const fit = input.measurement?.fit;
   return createRecipe({

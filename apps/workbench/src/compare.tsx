@@ -30,23 +30,28 @@ const store = {
   set(k: string, v: unknown) {
     try {
       localStorage.setItem(k, JSON.stringify(v));
+      return true;
     } catch {
-      /* private mode: keep in memory only */
+      return false;
     }
   },
 };
 
-function Pane(props: { sample: Sample; device: Device; settings: TypographySettings | null; textSpacing: boolean; label: string; onMeasure: (m: PaneMeasurement) => void; testId: string }) {
+function Pane(props: { actual: boolean; onScale: (scale: number) => void; sample: Sample; device: Device; settings: TypographySettings | null; textSpacing: boolean; label: string; onMeasure: (m: PaneMeasurement) => void; testId: string }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const [frameLoads, setFrameLoads] = useState(0);
   const [loaded, setLoaded] = useState(0);
-  const [scale, setScale] = useState(1);
+  const [fitScale, setFitScale] = useState(1);
+  const scale = props.actual ? 1 : fitScale;
+  useEffect(() => props.onScale(scale), [scale]);
   const doc = useMemo(() => withCsp(props.sample.html), [props.sample.html]);
   useEffect(() => {
     const el = box.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setScale(Math.min(1, el.clientWidth / props.device.width)));
+    const ro = new ResizeObserver(() => {
+      if (el.clientWidth > 0) setFitScale(Math.min(1, el.clientWidth / props.device.width));
+    });
     ro.observe(el);
     return () => ro.disconnect();
   }, [props.device.width]);
@@ -66,7 +71,7 @@ function Pane(props: { sample: Sample; device: Device; settings: TypographySetti
     return () => {
       cancelled = true;
     };
-  }, [frameLoads, props.sample.untrustedBody, props.sample.region]);
+  }, [frameLoads, props.sample]);
   useEffect(() => {
     const win = frame.current?.contentWindow;
     if (!win || !loaded) return;
@@ -87,7 +92,7 @@ function Pane(props: { sample: Sample; device: Device; settings: TypographySetti
     };
   }, [loaded, JSON.stringify(props.settings), props.textSpacing, props.device.id]);
   return (
-    <div class="pane-frame" ref={box} style={{ height: `${Math.round(props.device.height * scale) + 2}px` }}>
+    <div class="pane-frame" ref={box} style={{ height: props.actual ? "auto" : `${Math.round(props.device.height * scale) + 2}px` }}>
       <iframe
         ref={frame}
         title={`${props.label} preview`}
@@ -120,13 +125,17 @@ function initialPane(code: string | null, fallbackPreset: string | null, mode: P
   return { mode, settings: p ? { ...p.settings } : {}, presetId: p?.id ?? null };
 }
 
-export function Compare() {
+export function Compare({ active }: { active: boolean }) {
   const q = readHash();
   const [custom, setCustom] = useState<Sample | null>(null);
   const [sampleId, setSampleId] = useState(q.get("s") ?? "article");
   const [deviceId, setDeviceId] = useState<Device["id"]>((q.get("d") as Device["id"]) ?? "desktop");
   const [a, setA] = useState<PaneConfig>(initialPane(q.get("a"), null, q.get("a") ? "recipe" : "original"));
-  const [b, setB] = useState<PaneConfig>(initialPane(q.get("b"), "balanced", "recipe"));
+  const [customB, setB] = useState<PaneConfig | null>(() => q.has("b") ? initialPane(q.get("b"), null, "recipe") : null);
+  const [actual, setActual] = useState(q.get("actual") === "1");
+  const [scaleA, setScaleA] = useState(1);
+  const [scaleB, setScaleB] = useState(1);
+  const returnTo = useRef<HTMLElement | null>(null);
   const [blind, setBlind] = useState(q.get("blind") === "1");
   const [matchApparent, setMatchApparent] = useState(q.get("m") === "1");
   const [textSpacing, setTextSpacing] = useState(q.get("ts") === "1");
@@ -139,6 +148,11 @@ export function Compare() {
   const sample = sampleId === custom?.id && custom ? custom : SAMPLES.find((s) => s.id === sampleId) ?? SAMPLES[0]!;
   const device = DEVICES.find((d) => d.id === deviceId) ?? DEVICES[0]!;
 
+  // Only start with a Latin preset on supported examples. For private material
+  // wait for the original pane's measured script before suggesting a preset.
+  const latin = sample.id !== "japanese" && sample.id !== "arabic" &&
+    (sample !== custom || ma?.observations.find((o) => o.metric === "text.script")?.value === "Latin");
+  const b = useMemo(() => customB ?? initialPane(null, latin ? "balanced" : null, "recipe"), [customB, latin]);
   const aX = ma?.observations.find((o) => o.metric === "font.xHeightPx")?.value;
   const bSettings: TypographySettings = useMemo(() => {
     if (b.mode === "original") return {};
@@ -148,16 +162,22 @@ export function Compare() {
   const aSettings = a.mode === "original" ? null : a.settings;
 
   useEffect(() => {
+    if (!active) return;
+    if (returnTo.current) {
+      returnTo.current.focus();
+      returnTo.current = null;
+    }
     const params = new URLSearchParams();
+    if (actual) params.set("actual", "1");
     if (sample.id !== "pasted" && sample.id !== "local") params.set("s", sample.id);
     params.set("d", device.id);
     if (a.mode === "recipe" && Object.keys(a.settings).length) params.set("a", encodeSettings(a.settings));
-    if (b.mode === "recipe" && Object.keys(b.settings).length) params.set("b", encodeSettings(b.settings));
+    if (customB) params.set("b", encodeSettings(b.settings));
     if (blind) params.set("blind", "1");
     if (matchApparent) params.set("m", "1");
     if (textSpacing) params.set("ts", "1");
     history.replaceState(null, "", `#/compare?${params.toString()}`);
-  }, [sample.id, device.id, JSON.stringify(a), JSON.stringify(b), blind, matchApparent, textSpacing]);
+  }, [active, actual, sample.id, device.id, JSON.stringify(a), JSON.stringify(customB), blind, matchApparent, textSpacing]);
 
   const nameA = blind ? "Option 1" : a.mode === "original" ? "Original" : "Recipe A";
   const nameB = blind ? "Option 2" : "Recipe B";
@@ -168,19 +188,26 @@ export function Compare() {
     // Conditions are immutable: their id is a hash of the exact settings shown, so a later
     // edit creates a new condition instead of rewriting earlier votes.
     // Identity covers everything that changes what was seen: settings, device and spacing overrides.
-    const cond = (settings: TypographySettings, original: boolean) => {
-      const viewing = `${device.id}${textSpacing ? ", WCAG 1.4.12 spacing" : ""}`;
-      return { id: `c-${hash(JSON.stringify({ settings, original, device: device.id, textSpacing }))}`, label: `${describe(settings, original)} · ${viewing}`, concealedLabel: "", settings };
+    const cond = (settings: TypographySettings, original: boolean, previewScale: number) => {
+      const viewing = `${device.id}, ${Math.round(previewScale * 100)}% preview${textSpacing ? ", WCAG 1.4.12 spacing" : ""}`;
+      return { id: `c-${hash(JSON.stringify({ settings, original, device: device.id, textSpacing, previewScale }))}`, label: `${describe(settings, original)} · ${viewing}`, concealedLabel: "", settings, previewScale };
     };
-    const condA = cond(aSettings ?? {}, a.mode === "original");
-    const condB = cond(bSettings, false);
+    const condA = cond(aSettings ?? {}, a.mode === "original", scaleA);
+    const condB = cond(bSettings, false, scaleB);
+    // A same-settings comparison can record a tie or a side preference. Keep both
+    // options in the session without implying a difference in typography.
+    if (condA.id === condB.id) {
+      condB.id += "-right";
+      condB.label += " · same settings, right pane";
+    }
     const base: PreferenceSession = prefs && prefs.sampleId === contentKey ? prefs : { format: "readability-lab/preference-session", formatVersion: 1, id: `pref-${Date.now()}`, createdAt: new Date().toISOString(), seed: Date.now() % 100000, concealFontNames: blind, sampleId: contentKey, conditions: [], comparisons: [] };
     const conditions = [...base.conditions];
     for (const c of [condA, condB]) if (!conditions.some((x) => x.id === c.id)) conditions.push({ ...c, concealedLabel: `Option ${conditions.length + 1}` });
     const next = { ...base, conditions, comparisons: [...base.comparisons, { left: condA.id, right: condB.id, choice, at: new Date().toISOString() }] };
     setPrefs(next);
-    store.set("rl-wb-prefs", next);
-    setStatus("Preference recorded (stored in this browser only).");
+    setStatus(store.set("rl-wb-prefs", next)
+      ? "Preference saved in this browser only."
+      : "Could not save in this browser. Export your preferences before reloading or closing this tab.");
   };
 
   const recipeFor = (which: "A" | "B") =>
@@ -199,14 +226,20 @@ export function Compare() {
   const regionInput = useRef<HTMLInputElement>(null);
   const pendingFile = useRef<{ name: string; text: string } | null>(null);
   const [pendingName, setPendingName] = useState("");
+  const selectSample = (id: string, incoming?: Sample) => {
+    if (incoming) setCustom(incoming);
+    setMa(null);
+    setMb(null);
+    setSampleId(id);
+    setStatus("");
+  };
   const onFile = async (e: Event) => {
     const f = (e.target as HTMLInputElement).files?.[0];
     if (!f) return;
     const text = await f.text();
     if (/\.md$|\.markdown$|\.txt$/i.test(f.name)) {
       const s = sampleFromMarkdown(text, f.name);
-      setCustom(s);
-      setSampleId(s.id);
+      selectSample(s.id, s);
       return;
     }
     // HTML pages: ask for the reading region in a native modal dialog.
@@ -223,18 +256,20 @@ export function Compare() {
     pendingFile.current = null;
     if (!file || choice !== "open") return;
     const s = await sampleFromHtmlFile(file.name, file.text, regionInput.current?.value.trim() || null);
-    setCustom(s);
-    setSampleId(s.id);
+    selectSample(s.id, s);
   };
 
   const prefSummary = prefs && prefs.sampleId === contentKey && prefs.conditions.length >= 2 ? summarizePreferences(prefs) : null;
 
   return (
-    <div class="compare">
+    <div class="compare" onClick={(e) => {
+      const link = (e.target as Element).closest<HTMLAnchorElement>('a[href^="#/"]');
+      if (link) returnTo.current = link;
+    }}>
       <section class="toolbar" aria-label="Content and conditions">
         <div class="field">
           <label for="sample">Content</label>
-          <select id="sample" value={sample.id} onChange={(e) => setSampleId((e.target as HTMLSelectElement).value)}>
+          <select id="sample" value={sample.id} onChange={(e) => selectSample(e.currentTarget.value)}>
             {SAMPLES.map((s) => (
               <option value={s.id}>
                 {s.title} — {s.kind}
@@ -259,9 +294,12 @@ export function Compare() {
         <label class="check">
           <input type="checkbox" checked={matchApparent} onChange={(e) => setMatchApparent((e.target as HTMLInputElement).checked)} /> Match B's apparent size to A (estimate)
         </label>
+        <label class="check">
+          <input type="checkbox" checked={actual} onChange={(e) => setActual(e.currentTarget.checked)} /> Show at 100% (stack previews)
+        </label>
       </section>
       <p class="banner">
-        You are comparing the <strong>same text</strong> side by side. This shows layout consequences and what you prefer to look at; it does not measure reading speed or comprehension. Those need fresh passages — see <a href="#/explore">Explore</a>. {device.id === "zoom200" ? device.note : ""} {sample.note ?? ""}
+        Compare the <strong>same text</strong> at {device.width} × {device.height} CSS pixels. {actual ? "Scroll within a preview if it is wider than your screen." : "Previews shrink to fit. Choose 100% to judge text size."} This comparison records preference only. See <a href="#/explore">Explore</a>. {device.id === "zoom200" ? device.note : ""} {sample.note ?? ""}
       </p>
       <details class="paste">
         <summary>Use your own text</summary>
@@ -271,8 +309,7 @@ export function Compare() {
           <button type="button" onClick={() => {
             if (!paste.trim()) return;
             const s = sampleFromMarkdown(paste);
-            setCustom(s);
-            setSampleId(s.id);
+            selectSample(s.id, s);
           }}>
             Preview pasted text
           </button>
@@ -294,25 +331,25 @@ export function Compare() {
           </div>
         </form>
       </dialog>
-      <div class="panes">
+      <div class={actual ? "panes actual" : "panes"}>
         {[
           { key: "A", name: nameA, cfg: a, set: setA, settings: aSettings, m: ma, setM: setMa, allowOriginal: true, index: 1 },
           { key: "B", name: nameB, cfg: b, set: setB, settings: bSettings, m: mb, setM: setMb, allowOriginal: false, index: 2 },
         ].map((p) => (
           <section class="pane" aria-label={p.name}>
             <h2>
-              {p.name}
+              {p.name} · {Math.round(100 * (p.key === "A" ? scaleA : scaleB))}% preview
               {!blind && p.settings?.fontFamily ? <span class="hint"> · {fontLabel(p.settings.fontFamily, blind, p.index)}</span> : null}
             </h2>
-            <Pane sample={sample} device={device} settings={p.settings && Object.keys(p.settings).length ? p.settings : null} textSpacing={textSpacing} label={p.name} onMeasure={p.setM} testId={`pane-${p.key}`} />
+            <Pane actual={actual} onScale={p.key === "A" ? setScaleA : setScaleB} sample={sample} device={device} settings={p.settings && Object.keys(p.settings).length ? p.settings : null} textSpacing={textSpacing} label={p.name} onMeasure={p.setM} testId={`pane-${p.key}`} />
             <div class="pane-body">
               <SettingsEditor id={`ed-${p.key}`} label={`${p.name} settings`} value={p.key === "B" && matchApparent && bSettings.fontSizePx !== undefined ? { ...p.cfg, settings: { ...p.cfg.settings, fontSizePx: bSettings.fontSizePx } } : p.cfg} onChange={(v, source) => (p.key === "B" && matchApparent && source !== "preset" ? p.set({ ...v, settings: { ...v.settings, fontSizePx: b.settings.fontSizePx } }) : p.set(v))} blind={blind} allowOriginal={p.allowOriginal} apparentLocked={p.key === "B" && matchApparent} />
               <Metrics m={p.m} viewportWidth={device.width} target={p.settings?.measure?.unit === "cpl" ? p.settings.measure.value : null} blind={blind} index={p.index} />
               <div class="exports" role="group" aria-label={`Export ${p.name}`}>
-                <button type="button" disabled={!p.settings} onClick={() => exportAll(recipeFor(p.key as "A" | "B"), "recipe")}>Recipe JSON</button>
-                <button type="button" disabled={!p.settings} onClick={() => exportAll(recipeFor(p.key as "A" | "B"), "css")}>CSS</button>
-                <button type="button" disabled={!p.settings} onClick={() => exportAll(recipeFor(p.key as "A" | "B"), "tokens")}>Design tokens</button>
-                <button type="button" disabled={!p.settings} onClick={() => exportAll(recipeFor(p.key as "A" | "B"), "spec")}>Design spec</button>
+                <button type="button" disabled={!p.settings || !p.m || !!p.m.regionError} onClick={() => exportAll(recipeFor(p.key as "A" | "B"), "recipe")}>Recipe JSON</button>
+                <button type="button" disabled={!p.settings || !p.m || !!p.m.regionError} onClick={() => exportAll(recipeFor(p.key as "A" | "B"), "css")}>CSS</button>
+                <button type="button" disabled={!p.settings || !p.m || !!p.m.regionError} onClick={() => exportAll(recipeFor(p.key as "A" | "B"), "tokens")}>Design tokens</button>
+                <button type="button" disabled={!p.settings || !p.m || !!p.m.regionError} onClick={() => exportAll(recipeFor(p.key as "A" | "B"), "spec")}>Design spec</button>
                 <button type="button" disabled={!p.m} onClick={() => download(`measurements-${p.key}.json`, JSON.stringify({ sample: sample.id, device, settings: p.settings, observations: p.m?.observations }, null, 2))}>Measurements</button>
               </div>
               {p.settings ? (
@@ -333,7 +370,8 @@ export function Compare() {
           <button type="button" onClick={() => recordPreference("right")}>{nameB}</button>
           <button type="button" onClick={() => recordPreference("no-preference")}>No preference</button>
           <button type="button" class="link" onClick={() => {
-            navigator.clipboard?.writeText(location.href).then(() => setStatus("Share link copied. It contains settings and the sample id only."), () => setStatus("Copy the address bar to share."));
+            if (!navigator.clipboard) return setStatus("Copy the address bar to share settings.");
+            navigator.clipboard.writeText(location.href).then(() => setStatus("Share link copied. It contains settings and the sample id only."), () => setStatus("Copy the address bar to share."));
           }}>
             Copy share link
           </button>
@@ -352,6 +390,9 @@ export function Compare() {
           </div>
         ) : null}
         <p role="status" aria-live="polite" class="hint">{status}</p>
+        {prefs && prefs.sampleId === contentKey && prefs.comparisons.length > 0 && (
+          <button type="button" onClick={() => download("reading-preferences.json", JSON.stringify(prefs, null, 2))}>Export preferences</button>
+        )}
       </section>
     </div>
   );

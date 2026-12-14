@@ -31,8 +31,8 @@ export const SAMPLES: Sample[] = [
   { id: "blog", title: "Blog post", kind: "Div markup, sidebar, list", html: blogPost, region: "#post", license: CC },
   { id: "wide", title: "Wide, tight page", kind: "Heuristic deviations (not WCAG failures)", html: wide, region: "main", license: CC },
   { id: "turkish", title: "Turkish article", kind: "Latin script with diacritics", html: turkish, region: "#makale", license: CC, note: "Latin script, but most cited studies used English or other languages; transfer is not established." },
-  { id: "arabic", title: "Arabic article", kind: "Right-to-left", html: rtl, region: "#maqal", license: CC, note: "Latin-derived ranges are not applied to Arabic text." },
-  { id: "japanese", title: "Japanese article", kind: "CJK", html: cjk, region: "#kiji", license: CC, note: "Latin-derived ranges are not applied to Japanese text." },
+  { id: "arabic", title: "Arabic article", kind: "Right-to-left", html: rtl, region: "#maqal", license: CC, note: "This sample starts with page defaults. Any Latin presets you choose are exploratory for Arabic text." },
+  { id: "japanese", title: "Japanese article", kind: "CJK", html: cjk, region: "#kiji", license: CC, note: "This sample starts with page defaults. Any Latin presets you choose are exploratory for Japanese text." },
 ];
 
 const BASE_CSS = `body{margin:0;background:#fff;color:#1b1b1b;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}

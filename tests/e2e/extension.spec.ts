@@ -276,3 +276,63 @@ test("profiles shared with page controls contain only this site's settings", asy
   await sw.evaluate(async () => chrome.storage.local.set({ options: { shareWithPageControls: false, privacy: true }, autoHosts: [] }));
   await page.close();
 });
+
+test("site-only presets replace local sliders and leave global defaults intact", async () => {
+  const sw = ctx.serviceWorkers()[0]!;
+  await sw.evaluate(() => chrome.storage.local.clear());
+  const page = await ctx.newPage();
+  await page.goto(`${BASE}article-balanced.html`);
+  const popup = await openPopup(page);
+  await popup.getByLabel("Save changes for this site only").check();
+  await popup.getByRole("button", { name: "Larger Text" }).click();
+  const size = () => page.locator("article p").first().evaluate((el) => getComputedStyle(el).fontSize);
+  await expect.poll(size).toBe("20px");
+  await popup.locator("#size").press("ArrowRight");
+  await expect.poll(size).toBe("21px");
+  await popup.getByRole("button", { name: "Compact" }).click();
+  await expect.poll(size).toBe("16px");
+  await expect(popup.locator("#status")).toContainText("for localhost");
+  const profile = await sw.evaluate(async () => (await chrome.storage.local.get("profile")).profile);
+  expect(profile.settings.fontSizePx).toBeUndefined();
+  expect(profile.sites.localhost.settings.fontSizePx).toBe(16);
+  await popup.locator("#site-only").uncheck();
+  await popup.getByRole("button", { name: "Larger Text" }).click();
+  await expect(popup.locator("#status")).toContainText("override");
+  expect(await size()).toBe("16px");
+  await expect(popup.getByRole("button", { name: "Compact" })).toHaveAttribute("aria-pressed", "true");
+  await popup.close();
+  await page.close();
+});
+
+test("a preset on an extension page saves the default without trying to adjust the page", async () => {
+  const popup = await ctx.newPage();
+  await popup.goto(`chrome-extension://${extId}/popup.html`);
+  await popup.getByRole("button", { name: "Larger Text" }).click();
+  await expect(popup.locator("#status")).toContainText("Larger Text saved as your default");
+  await expect(popup.locator("#enabled")).toBeDisabled();
+  await expect(popup.locator("#enabled")).not.toBeChecked();
+  await popup.close();
+});
+
+test("failed share code storage leaves the current profile intact", async () => {
+  const popup = await ctx.newPage();
+  await popup.goto(`chrome-extension://${extId}/popup.html`);
+  await popup.getByRole("button", { name: "Balanced" }).click();
+  await expect(popup.locator("#status")).toContainText("Balanced saved");
+  await popup.locator("#share").click();
+  const code = await popup.locator("#code").inputValue();
+  await popup.getByRole("button", { name: "Larger Text" }).click();
+  await expect(popup.locator("#status")).toContainText("Larger Text saved");
+  await popup.locator("#share").click();
+  const original = await popup.locator("#code").inputValue();
+  expect(original).not.toBe(code);
+  await popup.evaluate(() => {
+    Object.defineProperty(chrome.storage.local, "set", { value: async () => { throw new Error("storage blocked"); } });
+  });
+  await popup.locator("#code").fill(code);
+  await popup.locator("#apply-code").click();
+  await expect(popup.locator("#status")).toContainText("storage blocked");
+  await popup.locator("#share").click();
+  await expect(popup.locator("#code")).toHaveValue(original);
+  await popup.close();
+});

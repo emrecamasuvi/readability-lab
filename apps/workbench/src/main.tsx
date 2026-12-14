@@ -14,7 +14,8 @@ const ROUTES = [
 ] as const;
 
 function route(): string {
-  return location.hash.replace(/^#\/?/, "").split("?")[0] || "compare";
+  const key = location.hash.replace(/^#\/?/, "").split("?")[0];
+  return ROUTES.find((x) => x.id === key)?.id ?? "compare";
 }
 
 function About() {
@@ -36,8 +37,14 @@ function About() {
 
 function App() {
   const [r, setR] = useState(route());
+  const [visited, setVisited] = useState(r === "compare");
   useEffect(() => {
-    const on = () => setR(route());
+    const on = () => {
+      if (location.hash === "#main") return;
+      const next = route();
+      if (next === "compare") setVisited(true);
+      setR(next);
+    };
     addEventListener("hashchange", on);
     return () => removeEventListener("hashchange", on);
   }, []);
@@ -55,7 +62,9 @@ function App() {
         </nav>
       </header>
       <main id="main" tabIndex={-1}>
-        {r === "atlas" ? <Atlas /> : r === "explore" ? <Explore /> : r === "about" ? <About /> : <Compare />}
+        {/* Keep private drafts and loaded previews in memory only for this tab. */}
+        {visited && <div hidden={r !== "compare"}><Compare active={r === "compare"} /></div>}
+        {r === "atlas" ? <Atlas /> : r === "explore" ? <Explore /> : r === "about" ? <About /> : null}
       </main>
     </>
   );
