@@ -46,11 +46,16 @@ Check a page from any project, without cloning this repository:
 npm install --save-dev @camasuvi/readability-lab-cli
 ```
 ```sh
-npx playwright install chromium
+npx -y playwright@1.65.0 install chromium
 ```
 ```sh
-npx rlab check https://example.com --out reports/demo
+npx @camasuvi/readability-lab-cli check https://example.com --out reports/demo
 ```
+
+The browser build must match the CLI's Playwright version, so the install command names it. If your project already depends on another Playwright version, run it outside the project. Inside a project, `npm run` scripts can call `rlab` directly.
+
+- **Global install:** `npm install -g @camasuvi/readability-lab-cli`, then `rlab check …` from any folder.
+- **No install:** `npx -y @camasuvi/readability-lab-cli check …` downloads the CLI on first use.
 
 | Package | What it is |
 |---|---|

@@ -3,7 +3,7 @@
 MCP server (stdio) for [Readability Lab](https://github.com/emrecamasuvi/readability-lab): lets an agent measure a page in a real browser, check it against a policy, compare before and after, and look up the evidence behind each rule. Everything runs on your machine with Playwright.
 
 ```sh
-npx playwright install chromium
+npx -y playwright@1.65.0 install chromium   # the browser build the server's Playwright drives
 # Claude Code:
 claude mcp add readability-lab -- npx -y @camasuvi/readability-lab-mcp
 # Any MCP client: run `npx -y @camasuvi/readability-lab-mcp` as a stdio server.

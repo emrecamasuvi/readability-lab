@@ -2,7 +2,7 @@
 // licence files are present, source and tests are not, and every package a shipped
 // .d.ts imports is a declared dependency (otherwise its types silently become `any`).
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -39,8 +39,15 @@ try {
     walk(pkg.exports);
     walk(pkg.bin);
     for (const t of targets) if (!files.includes(`package/${t.replace(/^\.\//, "")}`)) fail(`exports or bin points to missing ${t}`);
+    // Install commands in the README must name the Playwright this package drives: a different release downloads another browser build.
+    const pinned = pkg.dependencies?.playwright;
+    const readme = read("package/README.md");
+    for (const m of readme.matchAll(/playwright@([\w.-]+)/g)) if (m[1] !== pinned) fail(`README installs playwright@${m[1]}, but the package depends on ${pinned ?? "no playwright"}`);
+    if (pinned && /\bplaywright install\b/.test(readme)) fail(`README has an unpinned "playwright install"; use playwright@${pinned}`);
     console.log(`✓ ${pkg.name}@${pkg.version}: ${files.length} files`);
   }
+  const cliPlaywright = JSON.parse(readFileSync(join(root, "packages/cli/package.json"), "utf8")).dependencies.playwright;
+  for (const m of readFileSync(join(root, "README.md"), "utf8").matchAll(/playwright@([\w.-]+)/g)) if (m[1] !== cliPlaywright) errors.push(`README.md: installs playwright@${m[1]}, but the CLI depends on ${cliPlaywright}`);
 } finally {
   rmSync(out, { recursive: true, force: true });
 }

@@ -237,7 +237,18 @@ async function launch(kind: InspectUrlOptions["browser"]): Promise<Browser> {
   try {
     return await type.launch({ headless: true });
   } catch (e) {
-    throw new OperationalError(`Could not start ${kind ?? "chromium"}: ${(e as Error).message.split("\n")[0]} (try: npx playwright install ${kind ?? "chromium"})`);
+    throw new OperationalError(`Could not start ${kind ?? "chromium"}: ${(e as Error).message.split("\n")[0]} (try: ${installHint(kind ?? "chromium")})`);
+  }
+}
+
+// Each Playwright release drives its own browser build. Name the installer of the Playwright this package
+// resolved: `npx playwright` may fetch the latest release, or run a project's own top-level copy instead.
+function installHint(kind: string): string {
+  try {
+    const manifest = createRequire(import.meta.url).resolve("playwright/package.json");
+    return `node ${JSON.stringify(resolve(dirname(manifest), "cli.js"))} install ${kind}`;
+  } catch {
+    return `npx playwright install ${kind}`;
   }
 }
 
