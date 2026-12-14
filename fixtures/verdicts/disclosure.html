@@ -1,0 +1,9 @@
+<!doctype html>
+<!-- Original text written for Readability Lab fixtures. License: CC BY 4.0. -->
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Disclosure</title><style>body{background:#fff;color:#000;font:18px/1.5 Arial,sans-serif;margin:0 auto;max-width:540px;padding:0 16px}p{margin:0 0 .8em} @media (max-width:400px){#more[data-collapsed]{display:none}} @media (min-width:401px){#toggle{display:none}}</style>
+<article id="a"><h1>Apply for a permit</h1><p>Every resident must submit an application before the deadline, using an original copy of the form and the registration number.</p><button id="toggle" aria-controls="more" aria-expanded="true">Show details</button><p id="more">The deadline is noon Monday. No exceptions.</p></article>
+<script>
+const t = document.getElementById("toggle"), m = document.getElementById("more");
+if (innerWidth <= 400) { t.setAttribute("aria-expanded", "false"); m.setAttribute("data-collapsed", ""); }
+t.addEventListener("click", () => { const open = t.getAttribute("aria-expanded") === "true"; t.setAttribute("aria-expanded", String(!open)); m.toggleAttribute("data-collapsed", open); });
+</script></html>

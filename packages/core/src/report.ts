@@ -1,5 +1,6 @@
 import { claimRevisions, getClaim, getRegistry, sourcesForClaims } from "./registry/index.js";
-import { evaluate, getRule, METRICS, type GateResult } from "./rules.js";
+import { evaluate, getRule, METRICS, sampleMembers, selectorHash, visibleTextChange, type GateResult } from "./rules.js";
+import { contrastThresholds } from "./color.js";
 import type { Recipe, RuleException, TypographySettings } from "./schemas/presentation.js";
 import {
   Policy as PolicySchema,
@@ -62,6 +63,7 @@ export function buildReport(input: BuildReportInput): Report {
   if (!kinds.has("text-spacing")) notPerformed.push({ check: "WCAG 1.4.12 text spacing", reason: "Scenario not requested." });
   if (!kinds.has("reflow-320")) notPerformed.push({ check: "WCAG 1.4.10 reflow", reason: "Scenario not requested." });
   if (!kinds.has("zoom-200")) notPerformed.push({ check: "200% zoom approximation", reason: "Scenario not requested." });
+  for (const rule of input.policy?.disabledRules ?? []) notPerformed.push({ check: rule, reason: "Rule disabled by policy." });
   const uncertainty = [...(input.uncertainty ?? [])];
   const unknowns = input.observations.filter((o) => o.status === "unknown");
   if (unknowns.length) uncertainty.push(`${unknowns.length} observation(s) are unknown and were not treated as passing.`);
@@ -120,20 +122,37 @@ export interface MetricDelta {
   afterStatus: string | null;
 }
 
+export interface UnverifiedFinding {
+  finding: Finding;
+  /** Why the absence of this finding in the after report is not a confirmed fix. */
+  reason: string;
+}
+
 export interface ReportComparison {
   comparable: boolean;
   conditionDifferences: string[];
   metrics: MetricDelta[];
+  /**
+   * Findings absent from the after report AND affirmatively re-measured as passing there:
+   * same rule (enabled, same rule-relevant policy settings), same scenario conditions,
+   * same element, with a passing measurement in the after report.
+   */
   findingsResolved: Finding[];
   findingsIntroduced: Finding[];
   /** Findings from checks that ran before but not after (or not at the same fidelity): not resolved, untested. */
   findingsUntested: Finding[];
+  /**
+   * Findings absent from the after report whose fix cannot be confirmed: the rule was
+   * disabled or its policy settings changed, the rule is unknown, conditions or coverage
+   * differ, or the after measurement is unknown, missing or incomplete.
+   */
+  findingsUnverified: UnverifiedFinding[];
   findingCounts: { before: Record<string, number>; after: Record<string, number> };
   minContrast: { before: number | null; after: number | null };
 }
 
 function minContrast(r: Report): number | null {
-  const v = r.observations.filter((o) => o.metric === METRICS.contrastSample && o.scenarioId === "baseline" && typeof o.value === "number").map((o) => o.value as number);
+  const v = r.observations.filter((o) => o.metric === METRICS.contrastSample && o.scenarioId === "baseline" && o.status === "measured" && o.details.layersVerified !== false && typeof o.value === "number").map((o) => o.value as number);
   return v.length ? Math.round(Math.min(...v) * 100) / 100 : null;
 }
 
@@ -145,21 +164,155 @@ function countKinds(fs: Finding[]): Record<string, number> {
   return out;
 }
 
+/** Policy fields that change which findings a rule produces. */
+const RULE_POLICY_FIELDS: Record<string, (keyof NonNullable<Report["policy"]>)[]> = {
+  "contrast-target": ["contrastTarget", "conformanceTarget"],
+  "cpl-range": ["ranges"],
+  "font-size-range": ["ranges"],
+  "line-height-range": ["ranges"],
+  "paragraph-gap": ["ranges"],
+  "experiment-line-height": ["ranges"],
+};
+
+/** Metric whose measured (not unknown) presence in the after report confirms a range/typography rule was re-evaluated. */
+const RULE_METRIC: Record<string, string> = {
+  "cpl-range": METRICS.cpl,
+  "font-size-range": METRICS.fontSizePx,
+  "line-height-range": METRICS.lineHeightRatio,
+  "experiment-line-height": METRICS.lineHeightRatio,
+  "paragraph-gap": METRICS.paragraphGapEm,
+  alignment: METRICS.textAlign,
+  weight: METRICS.fontWeight,
+  "font-fallback": METRICS.fontRendered,
+  "script-scope": METRICS.script,
+  polarity: METRICS.themePolarity,
+};
+
+const ofScenario = (r: Report, metric: string, scenarioId: string) => r.observations.filter((o) => o.metric === metric && o.scenarioId === scenarioId);
+
+/**
+ * Affirmative evidence, in the after report, that a finding absent there was re-measured
+ * and passes. Returns null when confirmed, or the reason it is not.
+ */
+function unconfirmedReason(f: Finding, before: Report, after: Report, policy: NonNullable<Report["policy"]>): string | null {
+  const sc = f.scenarioId;
+  const obsIds = new Set(f.observationIds);
+  const usedMetrics = new Set(before.observations.filter((o) => obsIds.has(o.id)).map((o) => o.metric));
+  if (f.ruleId === "contrast-aa" || f.ruleId === "contrast-target") {
+    if (f.kind === "unsupported-check") return "Native field contrast requires manual verification.";
+    if (usedMetrics.has(METRICS.contrastCoverage)) {
+      const cov = ofScenario(after, METRICS.contrastCoverage, sc)[0];
+      return cov?.status === "measured" && cov.value === 0 ? null : "Contrast coverage is still incomplete or was not recorded in the after report.";
+    }
+    const samples = ofScenario(after, METRICS.contrastSample, sc);
+    const passes = (o: Observation) => {
+      if (o.status !== "measured" || typeof o.value !== "number" || o.details.layersVerified === false) return false;
+      const large = !!o.details.large;
+      const th = contrastThresholds(large);
+      if (f.ruleId === "contrast-aa") return o.value >= th.AA;
+      const target = Math.round(policy.contrastTarget * (large ? 4.5 / 7 : 1) * 100) / 100;
+      return o.value >= Math.max(policy.conformanceTarget === "AAA" ? th.AAA : th.AA, target);
+    };
+    const sel = f.element?.selector;
+    if (!sel) return samples.length && samples.every(passes) ? null : "No complete passing contrast measurement in the after report.";
+    // A finding can represent several elements. The first selector alone cannot
+    // establish that the rest of that group were checked again.
+    const members = new Set([selectorHash(sel)]);
+    for (const o of before.observations) {
+      if (obsIds.has(o.id) && o.metric === METRICS.contrastSample) {
+        for (const id of sampleMembers(o)) members.add(id);
+      }
+    }
+    for (const o of samples) {
+      for (const id of sampleMembers(o)) {
+        if (!members.has(id)) continue;
+        if (!passes(o)) return `The after measurement for ${sel} or its group is unknown, estimated, not fully verified or still below the threshold.`;
+        members.delete(id);
+      }
+    }
+    return members.size ? `The after report has no contrast measurement for ${sel} or another member of its group.` : null;
+  }
+  const metric = RULE_METRIC[f.ruleId];
+  if (metric && after.findings.some((x) => x.ruleId === "script-scope" && x.kind === "unsupported-check") && f.ruleId in RULE_POLICY_FIELDS)
+    return "The after report skipped Latin ranges for this script.";
+  if (metric) {
+    const o = ofScenario(after, metric, sc)[0];
+    return o && o.status !== "unknown" ? null : `The after report has no measured ${metric}.`;
+  }
+  if (f.ruleId === "text-spacing" || f.ruleId === "reflow" || f.ruleId === "zoom-200" || f.ruleId === "clipping") {
+    // Content must be the same at baseline, and nothing may have disappeared in this scenario,
+    // so the finding cannot have vanished because its element was removed or hidden.
+    const vb = ofScenario(before, METRICS.visibleText, "baseline")[0];
+    const va = ofScenario(after, METRICS.visibleText, "baseline")[0];
+    if (!vb || !va || vb.status === "unknown" || va.status === "unknown") return "Visible text identity was not recorded in both reports, so removal of the affected content cannot be ruled out.";
+    if (vb.value !== va.value) return "The visible text of the region changed, so the affected content may have been removed rather than fixed.";
+    if (sc !== "baseline") {
+      const ch = visibleTextChange(after.observations, sc);
+      if (!ch) return `Visible text was not recorded for scenario "${sc}" in the after report.`;
+      if (ch.state === "changed") return `Text still disappears under scenario "${sc}" in the after report, so the affected element may now be hidden rather than fixed.`;
+    }
+    if (f.ruleId === "text-spacing") {
+      const cov = ofScenario(after, METRICS.overrideCoverage, sc)[0];
+      const d = (cov?.details ?? {}) as { unverifiable?: number; unchecked?: number };
+      if (!cov || cov.value !== 0 || Number(d.unverifiable ?? 0) > 0 || Number(d.unchecked ?? 0) > 0) return "The spacing overrides were not verified on every text element in the after report.";
+    }
+    const pageFinding = usedMetrics.has(METRICS.pageHorizontalOverflow) || usedMetrics.has(METRICS.horizontalOverflowUnattributed);
+    const elementFinding = usedMetrics.has(METRICS.horizontalOverflowElement) || usedMetrics.has(METRICS.scrollingProse);
+    if (pageFinding || elementFinding) {
+      const page = ofScenario(after, METRICS.pageHorizontalOverflow, sc)[0];
+      if (page?.status !== "measured" || typeof page.value !== "boolean") return "Horizontal scrolling was not measured in the after report.";
+      const elements = ofScenario(after, METRICS.horizontalOverflowElement, sc);
+      const prose = ofScenario(after, METRICS.scrollingProse, sc);
+      if (ofScenario(after, METRICS.horizontalOverflowUnattributed, sc).length || (page.value && !elements.length))
+        return "The cause of horizontal scrolling is still unknown.";
+      if (pageFinding && page.value) return "The page still scrolls horizontally.";
+      if (elementFinding) {
+        if (page.details.elementsTotal !== elements.length || page.details.scrollingProseTotal !== prose.length)
+          return "The complete list of horizontally scrolling elements was not recorded.";
+        if (!f.element || [...elements, ...prose].some((o) => !o.element || o.element.selector === f.element?.selector))
+          return "The affected element may still require horizontal scrolling.";
+      }
+    }
+    return null;
+  }
+  return `No re-measurement evidence is defined for rule ${f.ruleId}.`;
+}
+
 /** Compare two reports. Flags differing conditions so results aren't over-read. */
 export function compareReports(before: Report, after: Report): ReportComparison {
   const diffs: string[] = [];
+  const blocking: string[] = []; // differences that make any "resolved" claim unverifiable
   const vb = before.environment.viewport;
   const va = after.environment.viewport;
-  if (vb.width !== va.width || vb.height !== va.height || vb.deviceScaleFactor !== va.deviceScaleFactor)
+  if (vb.width !== va.width || vb.height !== va.height || vb.deviceScaleFactor !== va.deviceScaleFactor) {
+    blocking.push("the viewport differs");
     diffs.push(`Viewport differs: ${vb.width}×${vb.height}@${vb.deviceScaleFactor} vs ${va.width}×${va.height}@${va.deviceScaleFactor}`);
-  if (before.environment.browser !== after.environment.browser || before.environment.browserVersion !== after.environment.browserVersion)
+  }
+  if (before.environment.browser !== after.environment.browser || before.environment.browserVersion !== after.environment.browserVersion) {
     diffs.push(`Browser differs: ${before.environment.browser} ${before.environment.browserVersion} vs ${after.environment.browser} ${after.environment.browserVersion}`);
-  if (before.target.regionSelector !== after.target.regionSelector) diffs.push(`Region selector differs: ${before.target.regionSelector} vs ${after.target.regionSelector}`);
+    blocking.push("the browser differs");
+  }
+  if (before.target.regionSelector !== after.target.regionSelector) {
+    diffs.push(`Region selector differs: ${before.target.regionSelector} vs ${after.target.regionSelector}`);
+    blocking.push("the reading region differs");
+  }
   if (before.registryVersion !== after.registryVersion) diffs.push(`Evidence registry differs: ${before.registryVersion} vs ${after.registryVersion}`);
-  const fp = (r: Report) => r.observations.find((o) => o.metric === METRICS.contentFingerprint && o.scenarioId === "baseline")?.value ?? null;
-  if (fp(before) === null || fp(after) === null) diffs.push("Content fingerprint missing from one report; cannot confirm identical content.");
-  else if (fp(before) !== fp(after)) diffs.push(`Content differs (fingerprint ${fp(before)} vs ${fp(after)}).`);
-  if (before.environment.colorScheme !== after.environment.colorScheme) diffs.push(`Color scheme differs: ${before.environment.colorScheme} vs ${after.environment.colorScheme}`);
+  const fp = (r: Report, m: string) => r.observations.find((o) => o.metric === m && o.scenarioId === "baseline" && o.status !== "unknown")?.value ?? null;
+  // Full visible text (headings, links, control labels) when both reports have it; prose fingerprint otherwise.
+  const vtB = fp(before, METRICS.visibleText);
+  const vtA = fp(after, METRICS.visibleText);
+  if (vtB !== null && vtA !== null) {
+    if (vtB !== vtA) diffs.push(`Visible text differs (fingerprint ${vtB} vs ${vtA}).`);
+  } else if (fp(before, METRICS.contentFingerprint) === null || fp(after, METRICS.contentFingerprint) === null) diffs.push("Content fingerprint missing from one report; cannot confirm identical content.");
+  else if (fp(before, METRICS.contentFingerprint) !== fp(after, METRICS.contentFingerprint)) diffs.push(`Content differs (fingerprint ${fp(before, METRICS.contentFingerprint)} vs ${fp(after, METRICS.contentFingerprint)}).`);
+  if ((vtB === null) !== (vtA === null)) diffs.push("Visible text identity is missing from one report; headings and control labels cannot be compared.");
+  if (vtB !== vtA || (vtB === null && (!fp(before, METRICS.contentFingerprint) || fp(before, METRICS.contentFingerprint) !== fp(after, METRICS.contentFingerprint)))) {
+    blocking.push("the visible text of the region changed or could not be verified");
+  }
+  if (before.environment.colorScheme !== after.environment.colorScheme) {
+    diffs.push(`Color scheme differs: ${before.environment.colorScheme} vs ${after.environment.colorScheme}`);
+    blocking.push("the color scheme differs");
+  }
   if (before.environment.fontsStatus !== after.environment.fontsStatus) diffs.push(`Font loading state differs: ${before.environment.fontsStatus} vs ${after.environment.fontsStatus}`);
 
   const ran = (r: Report) => new Map(r.scenarios.filter((sc) => r.observations.some((o) => o.metric === METRICS.scenarioCompleted && o.scenarioId === sc.id && o.value === true)).map((sc) => [sc.id, `${sc.kind}|${sc.fidelity}|${sc.viewport ? `${sc.viewport.width}x${sc.viewport.height}@${sc.viewport.deviceScaleFactor}` : ""}`]));
@@ -172,6 +325,19 @@ export function compareReports(before: Report, after: Report): ReportComparison 
   for (const id of ranA.keys()) if (!ranB.has(id)) diffs.push(`Scenario "${id}" ran only after.`);
   if (JSON.stringify(before.policy) !== JSON.stringify(after.policy)) diffs.push("Policies differ between the reports.");
   const bothRan = (id: string) => ranB.has(id) && ranA.get(id) === ranB.get(id);
+
+  const defaults = PolicySchema.parse({ format: "readability-lab/policy", formatVersion: 1 });
+  const pb = before.policy ?? defaults;
+  const pa = after.policy ?? defaults;
+  /** Why this rule's results are not comparable between the two reports, or null. */
+  const ruleIncomparable = (ruleId: string): string | null => {
+    if (!getRule(ruleId)) return `Rule ${ruleId} is unknown to this version, so its result cannot be re-checked.`;
+    if (pa.disabledRules.includes(ruleId)) return `Rule ${ruleId} is disabled in the after policy; it was not evaluated.`;
+    if (pb.disabledRules.includes(ruleId)) return `Rule ${ruleId} is disabled in the before policy.`;
+    const changed = (RULE_POLICY_FIELDS[ruleId] ?? []).filter((k) => JSON.stringify(pb[k]) !== JSON.stringify(pa[k]));
+    if (changed.length) return `Policy settings used by rule ${ruleId} changed (${changed.join(", ")}).`;
+    return null;
+  };
 
   const metrics: MetricDelta[] = COMPARED_METRICS.map((m) => {
     const b = before.observations.find((o) => o.metric === m && o.scenarioId === "baseline");
@@ -190,13 +356,28 @@ export function compareReports(before: Report, after: Report): ReportComparison 
   });
   const bk = new Map(before.findings.filter((f) => f.kind !== "pass" && f.kind !== "experiment-idea").map((f) => [findingKey(f), f]));
   const ak = new Map(after.findings.filter((f) => f.kind !== "pass" && f.kind !== "experiment-idea").map((f) => [findingKey(f), f]));
+  const resolved: Finding[] = [];
+  const untested: Finding[] = [];
+  const unverified: UnverifiedFinding[] = [];
+  for (const [k, f] of bk) {
+    if (ak.has(k)) continue;
+    if (!bothRan(f.scenarioId)) {
+      untested.push(f);
+      continue;
+    }
+    const reason = blocking.length ? `Conditions differ (${blocking.join(", ")}).` : ruleIncomparable(f.ruleId) ?? unconfirmedReason(f, before, after, pa);
+    if (reason) unverified.push({ finding: f, reason });
+    else resolved.push(f);
+  }
   return {
     comparable: diffs.length === 0,
     conditionDifferences: diffs,
     metrics,
-    findingsResolved: [...bk].filter(([k, f]) => !ak.has(k) && bothRan(f.scenarioId)).map(([, f]) => f),
-    findingsIntroduced: [...ak].filter(([k, f]) => !bk.has(k) && bothRan(f.scenarioId)).map(([, f]) => f),
-    findingsUntested: [...bk].filter(([k, f]) => !ak.has(k) && !bothRan(f.scenarioId)).map(([, f]) => f),
+    findingsResolved: resolved,
+    // Only findings the before report could have produced under the same rule settings count as introduced.
+    findingsIntroduced: [...ak].filter(([k, f]) => !bk.has(k) && bothRan(f.scenarioId) && !blocking.length && !ruleIncomparable(f.ruleId)).map(([, f]) => f),
+    findingsUntested: untested,
+    findingsUnverified: unverified,
     findingCounts: { before: countKinds(before.findings), after: countKinds(after.findings) },
     minContrast: { before: minContrast(before), after: minContrast(after) },
   };
@@ -250,7 +431,7 @@ export function reportToMarkdown(r: Report, opts: { gate?: GateResult } = {}): s
   }
   const contrast = r.observations.filter((o) => o.metric === METRICS.contrastSample && o.scenarioId === "baseline");
   if (contrast.length) {
-    L.push("", "### Contrast samples", "", "| Element | Colors | Ratio | Large text | Status |", "|---|---|---|---|---|");
+    L.push("", "### Baseline contrast samples", "", "| Element | Colors | Ratio | Large text | Status |", "|---|---|---|---|---|");
     for (const o of contrast) {
       const d = o.details as { fg?: string; bg?: string; large?: boolean };
       L.push(`| \`${esc(o.element?.selector)}\` | ${d.fg ?? "?"} on ${d.bg ?? "?"} | ${typeof o.value === "number" ? `${o.value.toFixed(2)}:1` : "unknown"} | ${d.large ? "yes" : "no"} | ${o.status}${o.unknownReason ? `: ${esc(o.unknownReason)}` : ""} |`);
@@ -293,10 +474,12 @@ export function comparisonToMarkdown(cmp: ReportComparison, before: Report, afte
   L.push(cmp.comparable ? "- **Conditions:** identical viewport, browser, region and registry." : `- **Conditions differ — interpret with care:**\n${cmp.conditionDifferences.map((d) => `  - ${d}`).join("\n")}`);
   L.push("", "## Measured changes", "", "| Metric | Before | After | Change |", "|---|---|---|---|");
   for (const m of cmp.metrics) L.push(`| ${m.metric} | ${esc(fmtValue(m.before, m.unit))} | ${esc(fmtValue(m.after, m.unit))} | ${m.delta === null ? (m.before === m.after ? "—" : "changed") : m.delta > 0 ? `+${m.delta}` : m.delta} |`);
-  L.push(`| minimum contrast | ${cmp.minContrast.before ?? "unknown"} | ${cmp.minContrast.after ?? "unknown"} | |`);
+  L.push(`| minimum verified baseline contrast | ${cmp.minContrast.before ?? "unknown"} | ${cmp.minContrast.after ?? "unknown"} | |`);
   L.push("", "## Findings resolved", "", ...(cmp.findingsResolved.length ? cmp.findingsResolved.map((f) => `- [${f.kind}] ${f.title} (\`${f.ruleId}\`; ${f.claimIds.join(", ")})`) : ["- none"]));
   L.push("", "## Findings introduced", "", ...(cmp.findingsIntroduced.length ? cmp.findingsIntroduced.map((f) => `- [${f.kind}] ${f.title} (\`${f.ruleId}\`; ${f.claimIds.join(", ")})`) : ["- none"]));
   if (cmp.findingsUntested.length) L.push("", "## Not re-tested (check missing or changed in the after report)", "", ...cmp.findingsUntested.map((f) => `- [${f.kind}] ${f.title} (\`${f.ruleId}\`, scenario \`${f.scenarioId}\`)`));
+  const unverified = cmp.findingsUnverified ?? [];
+  if (unverified.length) L.push("", "## Gone but not confirmed fixed", "", ...unverified.map((u) => `- [${u.finding.kind}] ${u.finding.title} (\`${u.finding.ruleId}\`, scenario \`${u.finding.scenarioId}\`): ${esc(u.reason)}`));
   L.push("", "> These are layout measurements under fixed conditions. They are not reading-performance results: no speed, comprehension or comfort change is implied.", "");
   return L.join("\n");
 }

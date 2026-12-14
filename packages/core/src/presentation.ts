@@ -139,6 +139,16 @@ export function applyPreset(profile: Profile, presetId: string): Profile {
   };
 }
 
+/** A site preset replaces only that site's overrides. Inherited needs and theme stay live. */
+export function applySitePreset(profile: Profile, host: string, presetId: string): Profile {
+  const site = profile.sites[host] ?? { mode: "page" as const, settings: {}, regionSelector: null };
+  const { settings, updatedAt } = applyPreset({ ...profile, settings: site.settings }, presetId);
+  for (const field of profile.needs) {
+    if (site.settings[field] === undefined && profile.settings[field] !== undefined) delete settings[field];
+  }
+  return { ...profile, updatedAt, sites: { ...profile.sites, [host]: { ...site, settings } } };
+}
+
 /* ------------------------------------------------------------------ */
 /* Combining publisher recipes and reader profiles                     */
 /* ------------------------------------------------------------------ */

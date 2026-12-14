@@ -196,9 +196,9 @@ export interface PerformanceVerdict {
 }
 
 /**
- * Speed, comprehension and comfort stay separate. A personal difference is reported only
- * when the same condition leads in exploration AND on held-out passages in a later session,
- * by at least `minSpeedRatio`, without lower comprehension. Otherwise: inconclusive.
+ * @experimental Unvalidated descriptive heuristic. Do not recommend a personal winner from this output.
+ * The ratio threshold applies to confirmation only. Callers must independently verify passage
+ * novelty, separate sessions, comparable comprehension data and sufficient repeated trials.
  */
 export function analyzePerformance(exp: PerformanceExperiment, opts: { minSpeedRatio?: number; maxComprehensionDrop?: number } = {}): PerformanceVerdict {
   const minRatio = opts.minSpeedRatio ?? 1.05;

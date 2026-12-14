@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   analyzePerformance,
   applyPreset,
+  applySitePreset,
   contrastRatio,
   createProfile,
   createRecipe,
@@ -168,8 +169,19 @@ describe("evidence registry traceability", () => {
   it("every claim id referenced by rules and presets exists", () => {
     for (const r of RULES) for (const id of r.claimIds) expect(getClaim(id), `${r.id} → ${id}`).toBeTruthy();
   });
+  it("preserves local choices and inherited access needs when replacing a site preset", () => {
+    const profile = createProfile({ name: "My settings", settings: { fontSizePx: 24, theme: THEMES.dark } });
+    profile.needs = ["fontSizePx"];
+    profile.sites["a.test"] = { settings: { lineHeight: 2 }, mode: "reader", regionSelector: "#story" };
+    const next = applySitePreset(profile, "a.test", "compact");
+    expect(next.sites["a.test"]).toMatchObject({ mode: "reader", regionSelector: "#story" });
+    expect(next.sites["a.test"]!.settings.fontSizePx).toBeUndefined();
+    expect(next.sites["a.test"]!.settings.theme).toBeUndefined();
+    expect(resolvePresentation({ profile: next, host: "a.test" }).settings).toMatchObject({ fontSizePx: 24, theme: THEMES.dark });
+    expect(resolvePresentation({ profile: next, host: "b.test" }).settings).toEqual(profile.settings);
+  });
   it("a revised claim is traced to dependent rules, presets and recipes", () => {
-    const recipe = createRecipe({ name: "Docs", settings: { lineHeight: 1.6 }, claimRevisions: { "C-LH-003": 1 }, rationale: [{ field: "lineHeight", note: "Hypothesis to test", claimIds: ["C-LH-003"] }] });
+    const recipe = createRecipe({ name: "Docs", settings: { lineHeight: 1.6 }, claimRevisions: { "C-LH-003": getClaim("C-LH-003")!.revision }, rationale: [{ field: "lineHeight", note: "Hypothesis to test", claimIds: ["C-LH-003"] }] });
     const d = dependentsOfClaim("C-LH-003", [recipe]);
     expect(d.rules).toContain("line-height-range");
     expect(d.presets).toContain("larger-text");
@@ -180,7 +192,7 @@ describe("evidence registry traceability", () => {
     claim.revision = original + 1;
     claim.history.push({ revision: original + 1, date: "2026-12-01", change: "New replication added", reason: "test", by: null });
     try {
-      expect(staleClaimReferences(recipe)).toEqual([expect.objectContaining({ claimId: "C-LH-003", status: "revised", recordedRevision: 1 })]);
+      expect(staleClaimReferences(recipe)).toEqual([expect.objectContaining({ claimId: "C-LH-003", status: "revised", recordedRevision: original })]);
     } finally {
       claim.revision = original;
       claim.history.pop();

@@ -1,5 +1,6 @@
 import { METRICS, relativeLuminance, summarize, type ElementRef, type Observation } from "@camasuvi/readability-lab-core";
 import { box, selectorFor, textSample } from "./dom.js";
+import { VISIBLE_TEXT_METHOD, visibleText } from "./content.js";
 import { CONTRAST_METHOD, normalizeColor, sampleContrast } from "./contrast.js";
 import { FONT_METHOD, firstAvailable } from "./fonts.js";
 import { LINE_METHOD, linePitch, measureLines } from "./lines.js";
@@ -132,7 +133,7 @@ function inspectRendered(opts: InspectOptions): InspectResult {
     add({ metric: METRICS.finalLines, value: lm.lines.length - full.length, unit: "lines", status: "measured", method: LINE_METHOD, details: { excludedFromDistribution: true } });
     add({ metric: METRICS.lineCount, value: lm.lines.length, unit: "lines", status: lm.truncated ? "estimated" : "measured", method: LINE_METHOD, details: { truncated: lm.truncated } });
     add({ metric: "region.characterCount", value: lm.characters, unit: "characters", status: "measured", method: LINE_METHOD });
-    add({ metric: METRICS.contentFingerprint, value: fingerprint(lm.text), status: "measured", method: "fnv1a32-normalized-text@1", details: { note: "Hash of whitespace-normalized NFC prose text; layout independent." } });
+    add({ metric: METRICS.contentFingerprint, value: fingerprint(lm.text), status: "measured", method: "fnv1a32-normalized-text@2", details: { note: "Hash of all whitespace-normalized NFC prose text in the region, independent of the line-measurement budget; layout independent. Headings and control labels are covered by region.visibleText." } });
     const scripts = Object.entries(lm.scripts).sort((a, b) => b[1] - a[1]);
     const totalLetters = scripts.reduce((s2, [, c]) => s2 + c, 0);
     const dominantScript = scripts[0]?.[0] ?? null;
@@ -192,12 +193,19 @@ function inspectRendered(opts: InspectOptions): InspectResult {
       // (first line top of next − last line top of previous) − that paragraph's line pitch,
       // normalized by the previous paragraph's own font size.
       const gaps: number[] = [];
+      // Lines of each block, indexed once (lines are emitted block by block).
+      const byBlock = new Map<number, typeof lm.lines>();
+      for (const l of lm.lines) {
+        const list = byBlock.get(l.block);
+        if (list) list.push(l);
+        else byBlock.set(l.block, [l]);
+      }
       for (let i = 0; i + 1 < lm.blocks.length; i++) {
         const a = lm.blocks[i]!;
         const b = lm.blocks[i + 1]!;
         if (a.tagName !== "P" || b.tagName !== "P" || a.nextElementSibling !== b) continue;
-        const la = lm.lines.filter((l) => l.block === i);
-        const lb = lm.lines.filter((l) => l.block === i + 1);
+        const la = byBlock.get(i) ?? [];
+        const lb = byBlock.get(i + 1) ?? [];
         if (!la.length || !lb.length) continue;
         const acs = getComputedStyle(a);
         const afs = parseFloat(acs.fontSize);
@@ -220,9 +228,24 @@ function inspectRendered(opts: InspectOptions): InspectResult {
   add({ metric: METRICS.columnWidthPx, value: Math.round(contentW), unit: "px", status: "measured", method: "bounding-box@1", element: ref(r), details: { maxWidth: rcs.maxWidth } });
   add({ metric: METRICS.contentHeightPx, value: Math.round(rb.height), unit: "px", status: "measured", method: "bounding-box@1", element: ref(r) });
 
+  // ---- Visible text identity (all visible text, not only sampled prose) ----
+  try {
+    const vt = visibleText(r, { matched });
+    add({
+      metric: METRICS.visibleText,
+      value: vt.fingerprint,
+      unit: "characters",
+      status: "measured",
+      method: VISIBLE_TEXT_METHOD,
+      details: { characters: vt.characters, units: vt.units, multiset: vt.multiset, disclosable: vt.disclosable, hidden: vt.hidden, hiddenTotal: vt.hiddenTotal, note: "Hashes and counts only; no page text." },
+    });
+  } catch (e) {
+    add({ metric: METRICS.visibleText, value: null, status: "unknown", method: VISIBLE_TEXT_METHOD, unknownReason: `Visible text could not be read: ${(e as Error).message}` });
+  }
+
   // ---- Contrast ----
   try {
-    const { samples, hiddenSkipped } = sampleContrast(r);
+    const { samples, hiddenSkipped, coverage } = sampleContrast(r, { groupKey: (el) => matched(el).join("\u0000") });
     for (const s of samples) {
       add({
         metric: METRICS.contrastSample,
@@ -232,9 +255,10 @@ function inspectRendered(opts: InspectOptions): InspectResult {
         method: CONTRAST_METHOD,
         element: ref(s.element),
         unknownReason: s.reason,
-        details: { fg: s.fg, bg: s.bg, large: s.large, fontSizePx: s.fontSizePx, fontWeight: s.fontWeight, elementCount: s.elementCount, otherSelectors: s.selectors.slice(1).map(selectorFor), notes: s.notes },
+        details: { fg: s.fg, bg: s.bg, large: s.large, fontSizePx: s.fontSizePx, fontWeight: s.fontWeight, elementCount: s.elementCount, otherSelectors: s.selectors.slice(1).map((e) => selectorFor(e)), notes: s.notes, layersVerified: s.layersVerified, ...(s.memberHashes.length > 1 ? { memberHashes: s.memberHashes } : {}) },
       });
     }
+    add({ metric: METRICS.contrastCoverage, value: coverage.computedOnly + coverage.notChecked, unit: "elements", status: "measured", method: CONTRAST_METHOD, details: { ...coverage, note: "value = text elements not fully checked (computed colours only, or not checked)." } });
     if (hiddenSkipped) add({ metric: "contrast.visuallyHiddenSkipped", value: hiddenSkipped, status: "measured", method: CONTRAST_METHOD });
     const bg = normalizeColor(rcs.backgroundColor);
     const fg = normalizeColor(rcs.color);
@@ -256,7 +280,7 @@ function inspectRendered(opts: InspectOptions): InspectResult {
     add({ metric: METRICS.pageHorizontalOverflow, value: null, status: "unknown", method: OVERFLOW_METHOD, unknownReason: "Vertical writing mode: horizontal scrolling is the reading direction. Reflow at 256 CSS px height is not tested." });
   } else if (opts.pageOverflow !== false) {
     const ho = findHorizontalOverflow(document);
-    add({ metric: METRICS.pageHorizontalOverflow, value: ho.pageOverflow, status: "measured", method: OVERFLOW_METHOD, details: { scrollWidth: ho.scrollWidth, viewportWidth: ho.viewportWidth } });
+    add({ metric: METRICS.pageHorizontalOverflow, value: ho.pageOverflow, status: "measured", method: OVERFLOW_METHOD, details: { scrollWidth: ho.scrollWidth, viewportWidth: ho.viewportWidth, elementsTotal: ho.elementsTotal, scrollingProseTotal: ho.scrollingProseTotal } });
     for (const e of ho.elements) add({ metric: METRICS.horizontalOverflowElement, value: e.overflowPx, unit: "px", status: "measured", method: OVERFLOW_METHOD, element: ref(e.element), details: { overflowPx: e.overflowPx, possibleException: e.possibleException, cause: e.cause } });
     for (const e of ho.scrollingProse) add({ metric: METRICS.scrollingProse, value: e.overflowPx, unit: "px", status: "measured", method: OVERFLOW_METHOD, element: ref(e.element) });
     if (ho.unattributed) add({ metric: METRICS.horizontalOverflowUnattributed, value: null, status: "unknown", method: OVERFLOW_METHOD, unknownReason: `Page is ${ho.scrollWidth}px wide in a ${ho.viewportWidth}px viewport but no single element could be attributed.` });
@@ -339,7 +363,7 @@ export function inspectWithTextSpacing(opts: InspectOptions = {}): InspectResult
       element: null,
       distribution: null,
       unknownReason: null,
-      details: { checked: v.checked, unverifiable: v.unverifiable, shadowRootsPatched, examples: v.notApplied.slice(0, 5).map((x) => ({ selector: selectorFor(x.element), property: x.property, expected: x.expected, actual: x.actual })) },
+      details: { checked: v.checked, unchecked: v.unchecked, unverifiable: v.unverifiable, shadowRootsPatched, examples: v.notApplied.slice(0, 5).map((x) => ({ selector: selectorFor(x.element), property: x.property, expected: x.expected, actual: x.actual })) },
     });
     return res;
   } finally {

@@ -48,6 +48,12 @@
               },
               "settings": {
                 "$ref": "#/$defs/TypographySettings"
+              },
+              "previewScale": {
+                "description": "Displayed CSS scale of the preview relative to the simulated viewport",
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1
               }
             },
             "required": [

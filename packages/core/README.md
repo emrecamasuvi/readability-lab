@@ -10,12 +10,12 @@ npm install @camasuvi/readability-lab-core
 - **Presentation:**
   - `PRESETS`, `THEMES`, `FONT_STACKS`;
   - `resolvePresentation` (publisher recipe < reader profile < per-site; protects needs and site-off);
-  - `applyPreset`, `importProfile`/`exportProfile`, `encodeSettings`/`decodeSettings`;
+  - `applyPreset`, `applySitePreset`, `importProfile`/`exportProfile`, `encodeSettings`/`decodeSettings`;
   - `toCss`, `recipeToCss`, `recipeToTokens` (DTCG), `designSpec`.
 - **Contrast:** `parseColor`, `contrastRatio`, `isLargeText`, `contrastThresholds` (WCAG 2.x, unrounded).
 - **Rules and reports:** `RULES`, `evaluate`, `gate`, `buildReport`, `compareReports`, `reportToMarkdown`, `comparisonToMarkdown`.
 - **Evidence:** `getRegistry`, `getClaim`, `searchClaims`, `dependentsOfClaim`, `staleClaimReferences`, `QUESTIONS`. Also at `@camasuvi/readability-lab-core/evidence`.
-- **Experiments:** `planExploration`, `planConfirmation`, `analyzePerformance` (defaults to "inconclusive"), `preferencePairs`, `summarizePreferences`.
+- **Experiments:** `planExploration`, `planConfirmation`, `preferencePairs`, `summarizePreferences`. The experimental `analyzePerformance` heuristic can report a winner by chance. It does not independently establish fresh passages, separate sessions or complete comprehension data. Keep its output out of recommendations.
 
 ```ts
 import { createProfile, resolvePresentation, toCss } from "@camasuvi/readability-lab-core";

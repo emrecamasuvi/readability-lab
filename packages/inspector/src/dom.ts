@@ -15,14 +15,46 @@ export function cssEscape(s: string): string {
   return typeof CSS !== "undefined" && CSS.escape ? CSS.escape(s) : s.replace(/[^a-zA-Z0-9_-]/g, (c) => `\\${c}`);
 }
 
+/** Per-run memo for selectorFor; valid only while the DOM does not change. */
+export interface SelectorCache {
+  pos: WeakMap<Element, [number, number]>;
+  ids: WeakMap<Node, Map<string, number>>;
+}
+export const selectorCache = (): SelectorCache => ({ pos: new WeakMap(), ids: new WeakMap() });
+
 /** A reasonably short selector that uniquely identifies an element in its root. */
-export function selectorFor(el: Element): string {
+export function selectorFor(el: Element, cache?: SelectorCache): string {
   const root = el.getRootNode() as Document | ShadowRoot;
-  if (el.id && root.querySelectorAll(`#${cssEscape(el.id)}`).length === 1) return `#${cssEscape(el.id)}`;
+  const unique = (id: string) => {
+    if (!cache) return root.querySelectorAll(`#${cssEscape(id)}`).length === 1;
+    let m = cache.ids.get(root);
+    if (!m) cache.ids.set(root, (m = new Map()));
+    let n = m.get(id);
+    if (n === undefined) m.set(id, (n = root.querySelectorAll(`#${cssEscape(id)}`).length));
+    return n === 1;
+  };
+  // [1-based position among same-tag siblings, number of same-tag siblings]
+  const position = (cur: Element, parent: Element): [number, number] => {
+    if (cache) {
+      const hit = cache.pos.get(cur);
+      if (hit) return hit;
+      const byTag = new Map<string, Element[]>();
+      for (const c of Array.from(parent.children)) {
+        const l = byTag.get(c.tagName);
+        if (l) l.push(c);
+        else byTag.set(c.tagName, [c]);
+      }
+      for (const l of byTag.values()) l.forEach((c, i) => cache.pos.set(c, [i + 1, l.length]));
+      return cache.pos.get(cur)!;
+    }
+    const same = Array.from(parent.children).filter((c) => c.tagName === cur.tagName);
+    return [same.indexOf(cur) + 1, same.length];
+  };
+  if (el.id && unique(el.id)) return `#${cssEscape(el.id)}`;
   const parts: string[] = [];
   let cur: Element | null = el;
   while (cur && cur.nodeType === 1 && cur !== el.ownerDocument.documentElement) {
-    if (cur.id && root.querySelectorAll(`#${cssEscape(cur.id)}`).length === 1) {
+    if (cur.id && unique(cur.id)) {
       parts.unshift(`#${cssEscape(cur.id)}`);
       break;
     }
@@ -32,8 +64,8 @@ export function selectorFor(el: Element): string {
       parts.unshift(tag);
       break;
     }
-    const same = Array.from(parent.children).filter((c) => c.tagName === cur!.tagName);
-    parts.unshift(same.length > 1 ? `${tag}:nth-of-type(${same.indexOf(cur) + 1})` : tag);
+    const [i, n] = position(cur, parent);
+    parts.unshift(n > 1 ? `${tag}:nth-of-type(${i})` : tag);
     if (tag === "body") break;
     cur = parent;
   }
@@ -69,6 +101,11 @@ function selfHidden(el: Element, includeVisuallyHidden: boolean): boolean {
   if (cv && cs.display !== "contents" && !cv.call(el, { checkOpacity: true, checkVisibilityCSS: true, contentVisibilityAuto: false })) return true;
   if (!includeVisuallyHidden && isVisuallyHidden(el)) return true;
   return false;
+}
+
+/** Is this element itself (not counting ancestors) hidden from sighted readers? */
+export function isSelfHidden(el: Element, includeVisuallyHidden = false): boolean {
+  return selfHidden(el, includeVisuallyHidden);
 }
 
 export interface WalkOptions {

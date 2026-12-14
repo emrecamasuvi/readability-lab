@@ -124,6 +124,9 @@ export interface HorizontalOverflow {
   /** Prose that scrolls horizontally inside its own container. */
   scrollingProse: { element: Element; overflowPx: number }[];
   unattributed: boolean;
+  /** Totals before the lists above were capped. */
+  elementsTotal: number;
+  scrollingProseTotal: number;
 }
 
 /** Horizontal extent of the element's own (direct) text, so text clipped inside descendants is ignored. */
@@ -184,7 +187,7 @@ export function findHorizontalOverflow(doc: Document): HorizontalOverflow {
   }
   const outer = out.filter((a) => !out.some((b) => b !== a && b.element.contains(a.element)));
   const pageOverflow = sw > vw + 1;
-  return { pageOverflow, scrollWidth: sw, viewportWidth: vw, elements: outer.slice(0, 25), scrollingProse: scrollingProse.slice(0, 25), unattributed: pageOverflow && outer.length === 0 };
+  return { pageOverflow, scrollWidth: sw, viewportWidth: vw, elements: outer.slice(0, 25), scrollingProse: scrollingProse.slice(0, 25), unattributed: pageOverflow && outer.length === 0, elementsTotal: outer.length, scrollingProseTotal: scrollingProse.length };
 }
 
 /**
@@ -207,12 +210,17 @@ export interface SpacingVerification {
  * and open shadow roots), that the overrides are in effect. Closed shadow roots and
  * frames cannot be verified and are counted separately.
  */
-export function verifyTextSpacing(root: Element): SpacingVerification & { unverifiable: number } {
+export function verifyTextSpacing(root: Element, opts: { maxHolders?: number } = {}): SpacingVerification & { unverifiable: number; unchecked: number } {
   const notApplied: SpacingVerification["notApplied"] = [];
   const holders = new Set<Element>();
+  // Holders beyond the limit are counted, not silently dropped: they make coverage incomplete.
+  const maxHolders = opts.maxHolders ?? 20000;
+  const beyond = new Set<Element>();
   for (const t of textNodes(root, { includeControls: true })) {
-    if (t.parentElement) holders.add(t.parentElement);
-    if (holders.size >= 3000) break;
+    const p = t.parentElement;
+    if (!p || holders.has(p)) continue;
+    if (holders.size < maxHolders) holders.add(p);
+    else beyond.add(p);
   }
   let unverifiable = 0;
   for (const el of deepElements(root)) {
@@ -243,7 +251,7 @@ export function verifyTextSpacing(root: Element): SpacingVerification & { unveri
     const fs = parseFloat(cs.fontSize);
     if (parseFloat(cs.marginBottom) + 0.6 < fs * 2) notApplied.push({ element: p, property: "margin-bottom", expected: `${(fs * 2).toFixed(1)}px`, actual: cs.marginBottom });
   }
-  return { checked: holders.size, notApplied, shadowRootsPatched: 0, unverifiable };
+  return { checked: holders.size, notApplied, shadowRootsPatched: 0, unverifiable, unchecked: beyond.size };
 }
 
 /** Inject the overrides into the document and every open shadow root. Returns an undo function. */

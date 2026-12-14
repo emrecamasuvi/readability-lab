@@ -132,7 +132,7 @@ export function createServer(options: ServerOptions = { roots: [process.cwd()], 
     "rl_compare",
     {
       title: "Compare two reports",
-      description: "Compares before/after report.json files. Flags differing conditions (viewport, browser, content fingerprint, scenarios, policy) and separates resolved, introduced and untested findings. Layout measurements only — never reading-performance results.",
+      description: "Compares before/after report.json files. Flags differing conditions (viewport, browser, content fingerprint, scenarios, policy) and separates resolved, introduced, untested and unverified findings. Layout measurements only — never reading-performance results.",
       inputSchema: { before: z.string().describe("Path to before report.json"), after: z.string().describe("Path to after report.json"), out: z.string().optional().describe("Write comparison markdown here") },
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     },
@@ -171,7 +171,7 @@ export function createServer(options: ServerOptions = { roots: [process.cwd()], 
       // A question names its claims, or describes them by outcome (same logic as the workbench atlas).
       if (q?.claimIds.length) list = list.filter((c) => q.claimIds.includes(c.id));
       else if (q?.query?.outcomes) list = list.filter((c) => c.outcomes.some((o) => q.query!.outcomes!.includes(o)));
-      return text(list.map((c) => `${c.id} r${c.revision} [${c.kind}; evidence ${c.evidenceStrength}; ${c.status}] ${c.title}${c.noReliableQuantitativeImprovement ? ` — ${NRQI}` : ""}\n  ${c.plain}`).join("\n") || "No matching claims.");
+      return text(list.map((c) => `${c.id} r${c.revision} [${c.kind}${c.basis ? ", project judgment" : ""}; evidence ${c.evidenceStrength}; ${c.status}] ${c.title}${c.noReliableQuantitativeImprovement ? ` — ${NRQI}` : ""}\n  ${c.plain}`).join("\n") || "No matching claims.");
     },
   );
 

@@ -15,13 +15,13 @@ evidence/registry.json ──► @camasuvi/readability-lab-core ◄── schema
           @camasuvi/readability-lab-mcp ── skills/readability-lab (agents)
 ```
 
-Every interface uses the same core and inspector, so they agree about:
+The CLI, workbench and extension use the shared core and inspector for
 - profiles, recipes and policy semantics;
 - metric names (`METRICS`) and measurement methods;
 - rules and their claim IDs;
 - finding kinds.
 
-Every interface reads the same registry.
+The core bundles the validated registry. The website generates a static evidence index and counts from the same JSON at build time. Its interactive demo uses a lightweight line counter and contrast estimate. Publisher controls only need presentation logic.
 
 ## Decisions (ADR summary)
 
@@ -42,7 +42,7 @@ Every interface reads the same registry.
 4. **Finding kinds are separate by construction.**
    - `accessibility-failure` exists only for WCAG checks the tool actually performed.
    - Heuristic ranges produce `heuristic-deviation`.
-   - Approximations and unresolved cases produce `needs-review` or `unsupported-check`.
+   - Unresolved measurements require review. A clean simulated zoom run can report a pass with approximation fidelity.
    - A missing scenario completion record blocks any pass.
    - CI policy fails only on configured kinds (default: performed accessibility failures). Exceptions require a reason and a review date, and they match only selectors the browser resolved against the affected element.
 

@@ -18,7 +18,7 @@ function walk(dir: string, out: string[] = []): string[] {
     return out;
   }
   for (const e of entries) {
-    if (e === "node_modules" || e === "dist" || e.startsWith(".")) continue;
+    if (e === "node_modules" || e === "dist" || e === "dist-deploy" || e.startsWith(".")) continue;
     const p = join(dir, e);
     if (statSync(p).isDirectory()) walk(p, out);
     else if (/\.(ts|tsx|js|mjs|html|md|json)$/.test(e)) out.push(p);

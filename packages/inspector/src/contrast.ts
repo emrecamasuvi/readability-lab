@@ -1,7 +1,14 @@
-import { composite, contrastRatio, isLargeText, toHex, type Rgba } from "@camasuvi/readability-lab-core";
-import { composedContains, composedParent, isHiddenInTree, isRendered, isVisuallyHidden, textNodes } from "./dom.js";
+import { composite, contrastRatio, isLargeText, selectorHash, toHex, type Rgba } from "@camasuvi/readability-lab-core";
+import { composedContains, composedParent, isHiddenInTree, isRendered, isVisuallyHidden, selectorCache, selectorFor, textNodes } from "./dom.js";
 
-export const CONTRAST_METHOD = "computed-colors-ancestor-composite@1";
+/**
+ * @2: covers active control labels (buttons, input buttons) as well as page text; skips
+ * inactive controls (disabled, aria-disabled) per the WCAG 1.4.3 exception; hit-tests
+ * painted layers for a budget of elements, then compares the rest from computed colours
+ * only (failures among them are still hit-tested); never discards failures; and reports
+ * its coverage so a cap yields incomplete coverage instead of a silent pass.
+ */
+export const CONTRAST_METHOD = "computed-colors-ancestor-composite@2";
 
 let ctx: CanvasRenderingContext2D | null = null;
 
@@ -168,19 +175,67 @@ export interface ContrastSample {
   notes: string[];
   elementCount: number;
   selectors: Element[];
+  /** false when painted layers were not hit-tested (computed colours only). */
+  layersVerified: boolean;
+  /** Hashes of the selectors of every element in this sample (see selectorHash in core). */
+  memberHashes: string[];
+}
+
+export interface ContrastCoverage {
+  /** Rendered, visible text-holding elements (and input buttons) found in the region. */
+  textElements: number;
+  /** Fully checked, including hit-testing of painted layers. */
+  layerChecked: number;
+  /** Compared from computed colours only (beyond the hit-test budget). */
+  computedOnly: number;
+  /** Not checked at all (beyond the scan limit). */
+  notChecked: number;
+  /** Text in disabled or aria-disabled controls (WCAG 1.4.3 inactive-component exception). */
+  inactiveSkipped: number;
+  /** Text fields, selects and text areas whose value or placeholder text is not measured. */
+  formFieldsNotMeasured: number;
+}
+
+export interface ContrastOptions {
+  /** Elements fully checked, including hit-testing of painted layers. Default 5000. */
+  maxElements?: number;
+  /** Failing or unresolved samples kept one per element before grouping. Default 80. */
+  maxPerElementSamples?: number;
+  /** Elements compared at all (computed colours beyond maxElements). Default 20000. */
+  maxScan?: number;
+  /** Extra hit-tests for computed failures found beyond maxElements. Default 200. */
+  maxExtraLayerChecks?: number;
+  /** Elements with different keys are never grouped together (e.g. matched exception selectors). */
+  groupKey?: (el: Element) => string;
+}
+
+const SKIP_CONTENT = "svg, select, textarea, iframe, object, embed, video, audio, canvas";
+const INACTIVE = "button:disabled, [aria-disabled='true']";
+const INPUT_BUTTONS = "input[type='button' i], input[type='submit' i], input[type='reset' i]";
+
+function inactive(el: Element): boolean {
+  if (el.matches(":disabled") || el.closest(INACTIVE)) return true;
+  const label = el.closest("label") as HTMLLabelElement | null;
+  return !!label?.control?.matches(":disabled, [aria-disabled='true']");
 }
 
 /**
  * Sample text colour pairs in the region. Passing samples with identical conditions are
- * grouped; failing and unresolved samples are kept per element so exceptions and fixes
- * apply to exactly the elements they name.
+ * grouped; failing and unresolved samples are kept per element (up to a limit, then
+ * grouped by colours and reason, never dropped) so exceptions and fixes apply to exactly
+ * the elements they name.
  */
-export function sampleContrast(region: Element, opts: { maxElements?: number; maxPerElementSamples?: number } = {}): { samples: ContrastSample[]; hiddenSkipped: number } {
-  const max = opts.maxElements ?? 400;
+export function sampleContrast(region: Element, opts: ContrastOptions = {}): { samples: ContrastSample[]; hiddenSkipped: number; coverage: ContrastCoverage } {
+  const max = opts.maxElements ?? 5000;
+  const selCache = selectorCache();
   const maxSingles = opts.maxPerElementSamples ?? 80;
+  const maxScan = opts.maxScan ?? 20000;
+  let extraChecks = opts.maxExtraLayerChecks ?? 200;
+  const groupKey = opts.groupKey ?? (() => "");
   const seen = new Set<Element>();
   const groups = new Map<string, ContrastSample>();
   const singles: ContrastSample[] = [];
+  const coverage: ContrastCoverage = { textElements: 0, layerChecked: 0, computedOnly: 0, notChecked: 0, inactiveSkipped: 0, formFieldsNotMeasured: 0 };
   let hiddenSkipped = 0;
   const sx = scrollX;
   const sy = scrollY;
@@ -192,78 +247,144 @@ export function sampleContrast(region: Element, opts: { maxElements?: number; ma
   // Render content-visibility:auto subtrees too: skipped content is not hit-testable until it renders.
   hit.textContent = "*, *::before, *::after { pointer-events: auto !important; content-visibility: visible !important; }";
   (document.head ?? document.documentElement).appendChild(hit);
+
+  const measure = (el: Element, range: Range, checkLayers: boolean): ContrastSample => {
+    const cs = getComputedStyle(el);
+    const size = parseFloat(cs.fontSize);
+    const weight = parseInt(cs.fontWeight, 10) || 400;
+    const large = isLargeText(size, weight);
+    const fgRaw = normalizeColor(cs.color);
+    const bgRes = resolveBackground(el);
+    const notes = [...bgRes.notes];
+    if (cs.textShadow && cs.textShadow !== "none") notes.push("text-shadow present; perceived contrast may differ");
+    if (/^(BUTTON|INPUT)$/.test(el.tagName) && cs.appearance && cs.appearance !== "none") notes.push("native control appearance; the browser may paint the control differently from its computed colours");
+    let ratio: number | null = null;
+    let status = bgRes.status;
+    let reason = bgRes.reason;
+    let fgHex: string | null = null;
+    let bgHex: string | null = null;
+    if (checkLayers && status !== "unknown") {
+      const lines = () => Array.from(range.getClientRects()).filter((r) => r.width > 2 && r.height > 2);
+      // Text below the fold of an inner scroll container is not at its own position until that
+      // container is scrolled; do that first, then position the window.
+      revealInScrollContainers(el, range, scrolled);
+      let rects = lines();
+      const f = rects[0];
+      // Test layers with the text in the middle band of the viewport, away from sticky or
+      // fixed headers/footers that would otherwise cover it at an arbitrary scroll position.
+      if (f && (f.top < innerHeight * 0.3 || f.bottom > innerHeight * 0.7 || f.left < 0 || f.left > innerWidth - 4)) {
+        // Scroll only this window (scrollIntoView would also scroll ancestor frames' containers).
+        scrollTo({ left: Math.max(0, f.left + scrollX - 8), top: Math.max(0, f.top + scrollY - innerHeight / 2), behavior: "instant" as ScrollBehavior });
+        rects = lines();
+      }
+      const problem = layerProblem(el, rects);
+      if (problem) {
+        status = "unknown";
+        reason = problem;
+      }
+    }
+    if (fgRaw && bgRes.color && status !== "unknown") {
+      const fg = fgRaw.a < 1 ? composite(fgRaw, bgRes.color) : fgRaw;
+      ratio = contrastRatio(fg, bgRes.color);
+      fgHex = toHex(fg);
+      bgHex = toHex(bgRes.color);
+    } else if (!fgRaw) {
+      status = "unknown";
+      reason = `could not parse text color ${cs.color}`;
+    }
+    return { element: el, ratio, fg: fgHex ?? cs.color, bg: bgHex, large, fontSizePx: size, fontWeight: weight, status, reason, notes, elementCount: 1, selectors: [el], layersVerified: checkLayers || status === "unknown", memberHashes: [] };
+  };
+
+  const record = (sample: ContrastSample) => {
+    const el = sample.element;
+    const passes = sample.status === "measured" && sample.ratio !== null && sample.ratio >= (sample.large ? 3 : 4.5);
+    if (!passes && singles.length < maxSingles) {
+      singles.push(sample);
+      return;
+    }
+    // Passing samples group by colours; failing/unresolved ones beyond the per-element limit group
+    // by colours, reason and exception key, so their totals and verdicts are kept.
+    const key = passes
+      ? `pass|${sample.fg}|${sample.bg}|${sample.large}|${sample.layersVerified}|${groupKey(el)}`
+      : `other|${sample.status}|${sample.fg}|${sample.bg}|${sample.large}|${sample.layersVerified}|${sample.reason}|${groupKey(el)}`;
+    const g = groups.get(key);
+    if (g) {
+      g.elementCount++;
+      if (g.selectors.length < 5) g.selectors.push(el);
+      g.memberHashes.push(selectorHash(selectorFor(el, selCache)));
+      if (sample.ratio !== null && g.ratio !== null && sample.ratio < g.ratio) g.ratio = sample.ratio;
+    } else {
+      sample.memberHashes = [selectorHash(selectorFor(el, selCache))];
+      groups.set(key, sample);
+    }
+  };
+
+  const consider = (el: Element, range: Range) => {
+    coverage.textElements++;
+    if (coverage.textElements > maxScan) {
+      coverage.notChecked++;
+      return;
+    }
+    if (coverage.layerChecked < max) {
+      coverage.layerChecked++;
+      record(measure(el, range, true));
+      return;
+    }
+    // Beyond the hit-test budget: compare computed colours; hit-test failures while the extra budget lasts.
+    const quick = measure(el, range, false);
+    const passes = quick.status === "measured" && quick.ratio !== null && quick.ratio >= (quick.large ? 3 : 4.5);
+    if (quick.status === "unknown") {
+      // Unknown from computed styles alone (gradient, filter, opacity): definitive without hit-testing.
+      coverage.layerChecked++;
+      record(quick);
+    } else if (!passes && extraChecks > 0) {
+      extraChecks--;
+      coverage.layerChecked++;
+      record(measure(el, range, true));
+    } else {
+      coverage.computedOnly++;
+      record(quick);
+    }
+  };
+
   try {
-    for (const t of textNodes(region, { includeVisuallyHidden: true })) {
+    for (const t of textNodes(region, { includeVisuallyHidden: true, includeControls: true, skipSelector: SKIP_CONTENT })) {
       if (!t.data.trim()) continue;
       const el = t.parentElement;
       if (!el || seen.has(el)) continue;
       seen.add(el);
-      if (seen.size > max) break;
       if (!isRendered(el)) continue;
       if (isVisuallyHidden(el) || isHiddenInTree(el)) {
         hiddenSkipped++;
         continue;
       }
-      const cs = getComputedStyle(el);
-      const size = parseFloat(cs.fontSize);
-      const weight = parseInt(cs.fontWeight, 10) || 400;
-      const large = isLargeText(size, weight);
-      const fgRaw = normalizeColor(cs.color);
-      const bgRes = resolveBackground(el);
-      const notes = [...bgRes.notes];
-      if (cs.textShadow && cs.textShadow !== "none") notes.push("text-shadow present; perceived contrast may differ");
-      let ratio: number | null = null;
-      let status = bgRes.status;
-      let reason = bgRes.reason;
-      let fgHex: string | null = null;
-      let bgHex: string | null = null;
-      const range = document.createRange();
-      range.selectNodeContents(t);
-      const lines = () => Array.from(range.getClientRects()).filter((r) => r.width > 2 && r.height > 2);
-      // Text below the fold of an inner scroll container is not at its own position until that
-      // container is scrolled; do that first, then position the window.
-      if (status !== "unknown") revealInScrollContainers(el, range, scrolled);
-      let rects = lines();
-      const f = rects[0];
-      // Test layers with the text in the middle band of the viewport, away from sticky or
-      // fixed headers/footers that would otherwise cover it at an arbitrary scroll position.
-      if (status !== "unknown" && f && (f.top < innerHeight * 0.3 || f.bottom > innerHeight * 0.7 || f.left < 0 || f.left > innerWidth - 4)) {
-        // Scroll only this window (scrollIntoView would also scroll ancestor frames' containers).
-        scrollTo({ left: Math.max(0, f.left + scrollX - 8), top: Math.max(0, f.top + scrollY - innerHeight / 2), behavior: "instant" as ScrollBehavior });
-        rects = lines();
-      }
-      const problem = status !== "unknown" ? layerProblem(el, rects) : null;
-      if (problem) {
-        status = "unknown";
-        reason = problem;
-      }
-      if (fgRaw && bgRes.color && status !== "unknown") {
-        const fg = fgRaw.a < 1 ? composite(fgRaw, bgRes.color) : fgRaw;
-        ratio = contrastRatio(fg, bgRes.color);
-        fgHex = toHex(fg);
-        bgHex = toHex(bgRes.color);
-      } else if (!fgRaw) {
-        status = "unknown";
-        reason = `could not parse text color ${cs.color}`;
-      }
-      const sample: ContrastSample = { element: el, ratio, fg: fgHex ?? cs.color, bg: bgHex, large, fontSizePx: size, fontWeight: weight, status, reason, notes, elementCount: 1, selectors: [el] };
-      const passes = status === "measured" && ratio !== null && ratio >= (large ? 3 : 4.5);
-      if (!passes) {
-        if (singles.length < maxSingles) singles.push(sample);
+      if (inactive(el)) {
+        coverage.inactiveSkipped++;
         continue;
       }
-      const key = `${fgHex}|${bgHex}|${large}|${status}`;
-      const g = groups.get(key);
-      if (g) {
-        g.elementCount++;
-        if (g.selectors.length < 5) g.selectors.push(el);
-        if (ratio !== null && g.ratio !== null && ratio < g.ratio) g.ratio = ratio;
-      } else groups.set(key, sample);
+      const range = document.createRange();
+      range.selectNodeContents(t);
+      consider(el, range);
+    }
+    for (const el of Array.from(region.querySelectorAll(INPUT_BUTTONS))) {
+      if (!(el as HTMLInputElement).value.trim() || !isRendered(el) || isHiddenInTree(el)) continue;
+      if (inactive(el)) {
+        coverage.inactiveSkipped++;
+        continue;
+      }
+      const range = document.createRange();
+      range.selectNode(el);
+      consider(el, range);
+    }
+    for (const el of Array.from(region.querySelectorAll("input:not([type]), input[type='text' i], input[type='search' i], input[type='email' i], input[type='url' i], input[type='tel' i], input[type='number' i], input[type='password' i], select, textarea"))) {
+      const f = el as HTMLInputElement;
+      if (inactive(el) || !isRendered(el) || isHiddenInTree(el)) continue;
+      if ((f.value ?? "").trim() || (f.placeholder ?? "").trim() || el.tagName === "SELECT") coverage.formFieldsNotMeasured++;
     }
   } finally {
     hit.remove();
     for (const [box, [left, top]] of scrolled) box.scrollTo({ left, top, behavior: "instant" as ScrollBehavior });
     scrollTo(sx, sy);
   }
-  return { samples: [...singles, ...groups.values()], hiddenSkipped };
+  return { samples: [...singles, ...groups.values()], hiddenSkipped, coverage };
 }

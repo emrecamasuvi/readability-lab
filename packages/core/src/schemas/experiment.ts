@@ -6,6 +6,7 @@ export const ExperimentCondition = z.object({
   label: z.string(),
   concealedLabel: z.string().describe("Neutral label shown during blind comparison, e.g. 'Option K'"),
   settings: TypographySettings,
+  previewScale: z.number().positive().max(1).optional().describe("Displayed CSS scale of the preview relative to the simulated viewport"),
 });
 export type ExperimentCondition = z.infer<typeof ExperimentCondition>;
 

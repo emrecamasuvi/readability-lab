@@ -40,7 +40,7 @@ export interface LineMeasurement {
   writingModeUnsupported: boolean;
   segmenter: "Intl.Segmenter" | "fallback";
   scripts: Record<string, number>;
-  /** Raw text of measured blocks (used for the content fingerprint; never sent anywhere). */
+  /** Raw text of all prose blocks, including any beyond the measurement budget (used for the content fingerprint and script tally; never sent anywhere). */
   text: string;
 }
 
@@ -93,11 +93,18 @@ function visibleRects(range: Range): DOMRect[] {
   return Array.from(range.getClientRects()).filter((r) => r.width > 0.01 && r.height > 0);
 }
 
-function piecesForText(node: Text, preserveSpaces: boolean, lang: string | undefined): Piece[] {
+function piecesForText(node: Text, preserveSpaces: boolean, lang: string | undefined, budget = Infinity, state: { cut: boolean } = { cut: false }): Piece[] {
   const out: Piece[] = [];
   const text = node.data;
   const range = document.createRange();
+  let used = 0;
   for (const { segment, index } of segments(text, lang)) {
+    if (used >= budget) {
+      if (segment.trim()) state.cut = true;
+      if (state.cut) break;
+      continue;
+    }
+    used += segment.length;
     const isSpace = /^\s+$/.test(segment);
     range.setStart(node, index);
     range.setEnd(node, index + segment.length);
@@ -185,7 +192,9 @@ export function measureLines(region: Element, opts: { maxChars?: number } = {}):
   const lines: Line[] = [];
   let characters = 0;
   let truncated = false;
+  // Identity covers all prose, independent of the geometry budget below.
   let text = "";
+  for (const block of blocks) for (const t of nodesByBlock.get(block)!) text += t.data;
   for (const block of blocks) {
     if (characters >= maxChars) {
       truncated = true;
@@ -197,9 +206,21 @@ export function measureLines(region: Element, opts: { maxChars?: number } = {}):
     const lang = (block.closest("[lang]")?.getAttribute("lang") ?? document.documentElement.lang) || undefined;
     const preserve = /^(pre|pre-wrap|break-spaces)$/.test(bcs.whiteSpace);
     const pieces: Piece[] = [];
+    // The budget also applies inside a block, so one giant block cannot overshoot it.
+    let blockChars = 0;
     for (const t of nodesByBlock.get(block)!) {
-      pieces.push(...piecesForText(t, preserve, lang));
-      if (text.length < maxChars) text += t.data;
+      const left = maxChars - characters - blockChars;
+      if (left <= 0) {
+        truncated = true;
+        break;
+      }
+      const state = { cut: false };
+      const ps = piecesForText(t, preserve, lang, left, state);
+      if (state.cut) truncated = true;
+      for (const p of ps) {
+        pieces.push(p);
+        blockChars += p.chars;
+      }
     }
     // Line breaks: a piece starts a new line when it is clearly below the previous
     // non-space piece AND it has moved back towards the line start (direction-aware).

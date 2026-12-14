@@ -201,7 +201,7 @@ function claimsCommand(args: string[]): number {
   for (const k of values.kind ?? []) if (!KINDS.includes(k)) throw new UsageError(`Unknown claim kind "${k}". Use ${KINDS.join(", ")}.`);
   const res = searchClaims({ text: positionals.join(" "), kinds: values.kind as ClaimKind[] | undefined, nrqiOnly: values.nrqi });
   if (values.json) process.stdout.write(JSON.stringify(res, null, 2) + "\n");
-  else for (const c of res) console.log(`${c.id} r${c.revision} [${c.kind}, evidence: ${c.evidenceStrength}] ${c.title}${c.noReliableQuantitativeImprovement ? ` — ${NRQI}` : ""}`);
+  else for (const c of res) console.log(`${c.id} r${c.revision} [${c.kind}${c.basis ? ", project judgment" : ""}, evidence: ${c.evidenceStrength}] ${c.title}${c.noReliableQuantitativeImprovement ? ` — ${NRQI}` : ""}`);
   return 0;
 }
 
@@ -223,9 +223,10 @@ function claimCommand(args: string[]): number {
     process.stdout.write(JSON.stringify({ claim: c, sources: c.sources.map((s) => getSource(s.sourceId)) }, null, 2) + "\n");
     return 0;
   }
-  console.log(`${c.id} (revision ${c.revision}, ${c.kind}, evidence strength: ${c.evidenceStrength}, status: ${c.status})\n${c.title}\n\n${c.statement}\n\nIn plain words: ${c.plain}`);
+  console.log(`${c.id} (revision ${c.revision}, ${c.kind}${c.basis ? ", project judgment" : ""}, evidence strength: ${c.evidenceStrength}, status: ${c.status})\n${c.title}\n\n${c.statement}\n\nIn plain words: ${c.plain}`);
   if (c.limitations.length) console.log(`\nLimitations:\n${c.limitations.map((l) => `  - ${l}`).join("\n")}`);
   if (c.conflictsWith.length) console.log(`\nConflicts with: ${c.conflictsWith.join(", ")}`);
+  if (c.relatedClaims.length) console.log(`\nRelated claims: ${c.relatedClaims.join(", ")}`);
   console.log(`\nSources:`);
   for (const s of c.sources) {
     const src = getSource(s.sourceId);

@@ -42,7 +42,7 @@ The MCP server also limits what an inspected page may request: see `packages/mcp
 **What is reported**
 - The **last line of each block** is paragraph-final. It is excluded from the CPL distribution and reported separately (`layout.cpl.paragraphFinalLines`).
 - The distribution gives count, min, p10, median, mean, p90, max and a 5-character histogram.
-- Line widths in px are reported as well.
+- Line widths in px are reported as well. On viewports below 600 CSS px the tool reports a short line measurement without assigning it a pass or applying a desktop minimum. See C-CPL-007 and C-CPL-009.
 - Vertical writing modes are not supported and are reported as unknown.
 
 **Verified against ground truth** (`fixtures/ground-truth/`)
@@ -59,7 +59,15 @@ The MCP server also limits what an inspected page may request: see `packages/mcp
 - **Rendered x-height:** canvas `measureText('x')` in the computed font stack. Apparent size also depends on viewing distance, which is not measured.
 - **Font availability:** checked against loaded faces in `document.fonts` and by comparing text widths against two fallbacks. It is always `estimated`.
 
-## Contrast — `computed-colors-ancestor-composite@1`
+## Visible text identity — `visible-text-units@1`
+
+Line geometry has a 40,000-character budget. The prose hash `region.contentFingerprint` uses `fnv1a32-normalized-text@2` over all normalized prose. The separate region fingerprint covers normalized rendered text in document order, including headings, links and action labels, independently of the prose budget. A second, order-independent summary helps distinguish moved text from disappearance across scenarios. A closed disclosure can explain hidden text when its summary or controlling element remains visible. Hiding a whole section that happens to contain a disclosure still triggers review. Check that readers can discover and operate the control.
+
+These hashes are change indicators. They cannot prove identical meaning or equivalent functionality. CSS-generated content, SVG, canvas, frame contents and editable field values are outside this text comparison. The fingerprint carries no raw text, but a hash of predictable content is guessable.
+
+## Contrast — `computed-colors-ancestor-composite@2`
+
+Evaluate contrast for each measured scenario. A poor colour pair at 320px belongs to the contrast rule. Reflow independently checks content and overflow. Active button labels participate even though prose line counts exclude buttons. Inactive controls are skipped, including controls disabled by a fieldset. Its first legend retains the native HTML exception. Values inside native fields and placeholders are outside the automated contrast test. Confirm the native appearance manually. The default policy checks AA across scenarios. With an AAA policy, the stricter conformance thresholds apply across scenarios too. The report consolidates a repeated group only when every member has a matching baseline result. A new failure in the same colour group retains its scenario finding.
 
 - **Colors** are normalised to sRGB through a 1×1 canvas, so any CSS color syntax the browser supports works.
 - **Background:** ancestor backgrounds are composited, innermost first, until an opaque layer is reached.
@@ -72,7 +80,8 @@ The MCP server also limits what an inspected page may request: see `packages/mcp
   - Any non-ancestor painting behind the text, or any non-descendant painting over it, makes the result **unknown**.
 - Ratios use the WCAG 2.x formula and are compared **unrounded**: 4.499:1 fails.
 - Large text means ≥ 24px, or ≥ 18.66px at weight ≥ 700.
-- Passing samples with identical conditions are grouped. Failing and unresolved samples are kept per element, so exceptions apply to exactly the elements they name.
+- The first 5,000 eligible elements get full checks. Up to 200 additional layer checks are reserved for possible failures among the remaining computed colours. The scan stops evaluating colours after 20,000 elements. `contrast.coverage` records partial and unchecked counts. Incomplete coverage requires review.
+- The report keeps up to 80 individual failing or unresolved samples and groups additional examples by measurement and applicable exceptions. A group can represent many elements.
 - **Not covered:** text-shadow, which is noted but not modelled; anti-aliasing; display luminance; APCA. WCAG 3 is a Working Draft and its contrast method is undecided (see C-APCA-001).
 
 ## Clipping, spacing, reflow
@@ -85,6 +94,7 @@ The MCP server also limits what an inspected page may request: see `packages/mcp
 - **Text spacing (WCAG 1.4.12, real browser):**
   - The W3C override values are injected into the document and every open shadow root, with id-level specificity.
   - The tool then verifies, *per text-holding element*, that each override took effect. Elements where an override did not apply (for example inline `!important`) make the result incomplete, never a pass. Frames and closed shadow roots are counted as unverifiable.
+  - The verification budget is 20,000 text holders. Unchecked holders require review.
   - An element whose hidden characters increase compared with baseline counts as content loss and is an accessibility failure. Text spilling out of fixed-size boxes needs review.
 - **Reflow (WCAG 1.4.10, real browser, 320×256 CSS px):**
   - Culprits are elements whose box *or own text* extends past the viewport and that are not inside their own scroll container. On right-to-left pages the scrollable edge is the left one.
@@ -92,8 +102,8 @@ The MCP server also limits what an inspected page may request: see `packages/mcp
   - Tables, code, images and similar content are flagged as possible two-dimensional exceptions and need review.
   - Prose that scrolls inside its own container needs review.
   - Unattributed page overflow needs review.
-  - Text hidden at 320px compared with baseline is a failure.
-- **200% zoom:** this is an *approximation* (half-width viewport at double device scale), so all its findings are needs-review. Text-only zoom is not tested.
+  - Increased measured clipping is a failure. An unexplained loss of visible text requires review, since the page may offer an equivalent interaction.
+- **200% zoom:** this is an *approximation* (half-width viewport at double device scale), so a pass only means no loss was detected in the simulation. Suspected loss requires review. Test actual browser and text-only zoom separately.
 
 ## What is never inferred
 
