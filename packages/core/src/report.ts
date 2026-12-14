@@ -415,14 +415,14 @@ export function compareReports(before: Report, after: Report): ReportComparison 
 
 const esc = (s: unknown) => String(s ?? "").replace(/\|/g, "\\|").replace(/\n/g, " ");
 
-function fmtValue(v: Observation["value"], unit: string | null): string {
+export function fmtValue(v: Observation["value"], unit: string | null): string {
   if (v === null) return "unknown";
   if (typeof v === "number") return `${Math.round(v * 100) / 100}${unit && unit !== "ratio" ? ` ${unit}` : ""}`;
   return String(v);
 }
 
 /** Page-controlled text (title, URL) on one line, so it cannot add its own lines to the report. */
-const oneLine = (s: string) => s.replace(/[\u0000-\u001f\u007f\u0085\u2028\u2029]+/g, " ").trim();
+export const oneLine = (s: string) => s.replace(/[\u0000-\u001f\u007f\u0085\u2028\u2029]+/g, " ").trim();
 /** Page-controlled text sample safe inside a Markdown code span (backticks cannot close it). */
 const mdSample = (s: string) => oneLine(s).slice(0, 80).replace(/`/g, "'");
 
@@ -436,6 +436,43 @@ function renderFindingBullets(L: string[], fs: Finding[], regionSelector: string
     if (f.claimIds.length) L.push(`  - Evidence: ${f.claimIds.map((id) => `\`${id}\``).join(", ")}`);
     if (f.exception) L.push(`  - Accepted exception: ${f.exception.reason} (review by ${f.exception.reviewBy})`);
   }
+}
+
+export interface ContrastSampleView {
+  text: string | null;
+  selector: string;
+  /** Foreground as measured, or a label for gradient and transparent fills. */
+  fill: string;
+  /** Foreground colour when it is a plain fill, else null. */
+  fg: string | null;
+  bg: string | null;
+  ratio: number | null;
+  large: boolean;
+  aa: number;
+  result: string;
+  /** true: AA pass; false: below AA; null: needs a manual check or is an estimate. */
+  pass: boolean | null;
+}
+
+/** One baseline contrast sample as the reports present it (shared by Markdown and HTML). */
+export function contrastSampleView(o: Observation): ContrastSampleView {
+  const d = o.details as { fg?: string; bg?: string; large?: boolean; textFill?: string; layersVerified?: boolean };
+  const plainFill = d.textFill !== "background-clip-text" && d.textFill !== "transparent";
+  const fill = d.textFill === "background-clip-text" ? "gradient fill" : d.textFill === "transparent" ? "transparent fill" : (d.fg ?? "?");
+  const aa = contrastThresholds(!!d.large).AA;
+  const size = d.large ? " (large text)" : "";
+  const ratio = typeof o.value === "number" ? o.value : null;
+  let result: string;
+  let pass: boolean | null = null;
+  if (o.status === "measured" && ratio !== null) {
+    // Same rule as the contrast check: without verified painted layers a ratio is a lead, not a result.
+    if (d.layersVerified === false) result = `${ratio >= aa ? "check manually" : `below ${aa}:1, check manually`}${size}: painted layers not verified`;
+    else {
+      pass = ratio >= aa;
+      result = `${pass ? "AA pass" : `below ${aa}:1 AA`}${size}`;
+    }
+  } else result = `${o.status === "estimated" ? "estimated" : "check manually"}${o.unknownReason ? `: ${o.unknownReason}` : ""}`;
+  return { text: o.element?.textSample ?? null, selector: o.element?.selector ?? "", fill, fg: plainFill ? (d.fg ?? null) : null, bg: d.bg ?? null, ratio, large: !!d.large, aa, result, pass };
 }
 
 export function reportToMarkdown(r: Report, opts: { gate?: GateResult; collapseExperiments?: boolean } = {}): string {
@@ -550,19 +587,9 @@ export function reportToMarkdown(r: Report, opts: { gate?: GateResult; collapseE
   if (contrast.length) {
     L.push("", "### Baseline contrast samples", "", "| Text | Element | Colors | Ratio | Large text | Result |", "|---|---|---|---|---|---|");
     for (const o of contrast) {
-      const d = o.details as { fg?: string; bg?: string; large?: boolean; textFill?: string; layersVerified?: boolean };
-      const txt = o.element?.textSample ? `\`${esc(mdSample(o.element.textSample))}\`` : "—";
-      const fill = d.textFill === "background-clip-text" ? "gradient fill" : d.textFill === "transparent" ? "transparent fill" : (d.fg ?? "?");
-      const aa = contrastThresholds(!!d.large).AA;
-      const size = d.large ? " (large text)" : "";
-      // Same rule as the contrast check: without verified painted layers a ratio is a lead, not a result.
-      const result =
-        o.status === "measured" && typeof o.value === "number"
-          ? d.layersVerified === false
-            ? `${o.value >= aa ? "check manually" : `below ${aa}:1, check manually`}${size}: painted layers not verified`
-            : `${o.value >= aa ? "AA pass" : `below ${aa}:1 AA`}${size}`
-          : `${o.status === "estimated" ? "estimated" : "check manually"}${o.unknownReason ? `: ${esc(o.unknownReason)}` : ""}`;
-      L.push(`| ${txt} | \`${esc(oneLine(o.element?.selector ?? "").replace(/`/g, "'"))}\` | ${esc(fill)} on ${esc(d.bg ?? "?")} | ${typeof o.value === "number" ? `${o.value.toFixed(2)}:1` : "unknown"} | ${d.large ? "yes" : "no"} | ${result} |`);
+      const v = contrastSampleView(o);
+      const txt = v.text ? `\`${esc(mdSample(v.text))}\`` : "—";
+      L.push(`| ${txt} | \`${esc(oneLine(v.selector).replace(/`/g, "'"))}\` | ${esc(v.fill)} on ${esc(v.bg ?? "?")} | ${v.ratio === null ? "unknown" : `${v.ratio.toFixed(2)}:1`} | ${v.large ? "yes" : "no"} | ${esc(v.result)} |`);
     }
   }
 

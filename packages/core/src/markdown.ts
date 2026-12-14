@@ -3,7 +3,7 @@
  * lists, tables, blockquotes, bold, inline code, links). Input is escaped first, so it is
  * safe for untrusted text inside reports. Not a general Markdown implementation.
  */
-const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+export const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 function inline(s: string): string {
   // Code spans are taken out first and put back last, so bold and link syntax inside them
@@ -223,7 +223,7 @@ export function markdownToHtml(md: string): string {
   return out.join("\n");
 }
 
-const REPORT_CSS = `:root{
+export const REPORT_CSS = `:root{
   color-scheme:light dark;
   --page:#fdfcf8;
   --panel:#f4f0e6;
@@ -349,7 +349,8 @@ td.colors code{font-size:.92em;font-variant-numeric:lining-nums tabular-nums}
   .table-wrap{overflow:visible}
 }`;
 
-export function htmlDocument(title: string, bodyHtml: string): string {
+/** Wraps report body HTML in the self-contained page shell; `extraCss` is appended to the base styles. */
+export function htmlDocument(title: string, bodyHtml: string, extraCss = ""): string {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -358,7 +359,7 @@ export function htmlDocument(title: string, bodyHtml: string): string {
 <meta name="color-scheme" content="light dark">
 <title>${escapeHtml(title)}</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%23111113'/%3E%3Cpath d='M5 9h5v22H5zm8 0h5v22h-5zm7 1 5-2 9 21-5 2z' fill='white'/%3E%3C/svg%3E">
-<style>${REPORT_CSS}</style>
+<style>${REPORT_CSS}${extraCss}</style>
 </head>
 <body>
 <div class="shell">

@@ -9,9 +9,8 @@ import {
   getClaim,
   getRegistry,
   getSource,
-  htmlDocument,
   importProfile,
-  markdownToHtml,
+  reportToHtml,
   NRQI,
   plural,
   Policy,
@@ -148,7 +147,7 @@ async function inspectCommand(args: string[], isCheck: boolean): Promise<number>
     mkdirSync(out, { recursive: true });
     writeFileSync(resolve(out, "report.json"), JSON.stringify(report, null, 2));
     writeFileSync(resolve(out, "report.md"), md);
-    writeFileSync(resolve(out, "report.html"), htmlDocument("Readability Lab report", markdownToHtml(md)));
+    writeFileSync(resolve(out, "report.html"), reportToHtml(report, { gate: isCheck ? g : undefined, collapseExperiments: isCheck }));
   }
   if (values.json) process.stdout.write(JSON.stringify(report, null, 2) + "\n");
   else {

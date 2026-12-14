@@ -9,3 +9,4 @@ export * from "./experiments.js";
 export * from "./version.js";
 export * from "./registry/index.js";
 export * from "./markdown.js";
+export * from "./report-html.js";

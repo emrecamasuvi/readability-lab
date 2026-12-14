@@ -12,9 +12,8 @@ import {
   getClaim,
   getRegistry,
   getSource,
-  htmlDocument,
   importProfile,
-  markdownToHtml,
+  reportToHtml,
   NRQI,
   Policy,
   QUESTIONS,
@@ -97,7 +96,7 @@ export function createServer(options: ServerOptions = { roots: [process.cwd()], 
       mkdirSync(out, { recursive: true });
       writeFileSync(resolve(out, "report.json"), JSON.stringify(report, null, 2));
       writeFileSync(resolve(out, "report.md"), md);
-      writeFileSync(resolve(out, "report.html"), htmlDocument("Readability Lab report", markdownToHtml(md)));
+      writeFileSync(resolve(out, "report.html"), reportToHtml(report, { gate: g }));
     }
     return { report, gate: g, md, operationalErrors, out };
   }
