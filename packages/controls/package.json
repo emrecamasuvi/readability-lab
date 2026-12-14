@@ -1,6 +1,6 @@
 {
   "name": "@camasuvi/readability-lab-controls",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Embeddable reading-settings web component and headless API using the portable Readability Lab profile format.",
   "license": "Apache-2.0",
   "type": "module",

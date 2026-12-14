@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.4.0 — 2026-12-14
+
+**Breaking: share links removed from the CLI**
+- `rlab share`, `--share-link`, `--include-text` and `--base-url` are gone. The links carried the whole summary in the URL and grew past 2,000 characters, too long for people to paste or read. Share the `report.html` file instead. The `nodeZlibCodec` and `validateShareBaseUrl` exports of the CLI package are removed with them.
+- The quick start and READMEs no longer mention share links.
+
+**Report**
+- `report.html` now uses the Readability Lab design: site palette and surfaces, serif headings, UI sans labels, system figures for prose, monospace tabular figures in tables, a verdict strip with a text badge, findings as separated blocks, and tables that scroll inside a keyboard-focusable region at 320 CSS px. Light and dark follow the system; `forced-colors` and `prefers-contrast: more` are supported. Still one self-contained file with no external requests; it passes `rlab check` in both schemes.
+- Evidence claim IDs no longer break at their hyphens, and table numbers sit on the same baseline as their row labels.
+
+**Report viewer (`/view/`)**
+- A dropped `report.json` renders in place with its text samples, without writing a summary into the address bar. The "Copy share link" button and its privacy option are gone. Existing `#v1.…` links still open.
+
+**Verified:** build, typecheck, 81 unit tests, 113 Chromium tests, evidence and package checks, Firefox extension lint (0 errors, 4 warnings), all on macOS arm64 with Node 24.13.1. **Untested:** Firefox and WebKit runtime, Safari, screen readers.
+
 ## 0.3.1 — 2026-12-14
 
 **CLI**
