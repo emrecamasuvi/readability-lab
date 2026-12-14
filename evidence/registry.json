@@ -1,9 +1,9 @@
 {
-  "registryVersion": "2026.11.0",
-  "checkedOn": "2026-11-12",
+  "registryVersion": "2026.12.0",
+  "checkedOn": "2026-12-13",
   "synthesis": {
     "title": "Evidence-based typography for sustained digital reading",
-    "note": "Bootstrapped from a secondary synthesis (research cutoff 11 Nov 2026) available only as a text summary with about 30 linked sources; the full 44-reference report was not available. All summaries in this registry are original wording. W3C documents and a subset of primary studies were checked against originals on 2026-11-12 (see evidence/VERIFICATION.md); everything else is marked unverified-secondary. Normative, empirical, heuristic and hypothesis claims are kept distinct, and claims that lack a reliable quantitative improvement say so explicitly."
+    "note": "The initial summary linked about 30 of 44 references. The full bibliography remains unavailable. Subsequent checks and additions are logged in evidence/VERIFICATION.md. Source access and claim review are tracked separately."
   },
   "sources": [
     {
@@ -68,7 +68,7 @@
       "url": "https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html",
       "access": "full-text",
       "review": {
-        "status": "verified-normative",
+        "status": "verified-full-text",
         "checkedOn": "2026-11-12",
         "checkedBy": "registry-bootstrap-agent",
         "locator": "Success criterion text; large-scale text definition and point-to-pixel note",
@@ -93,7 +93,7 @@
       "url": "https://www.w3.org/WAI/WCAG22/Understanding/contrast-enhanced.html",
       "access": "full-text",
       "review": {
-        "status": "verified-normative",
+        "status": "verified-full-text",
         "checkedOn": "2026-11-12",
         "checkedBy": "registry-bootstrap-agent",
         "locator": "Success criterion text and intent section",
@@ -118,7 +118,7 @@
       "url": "https://www.w3.org/WAI/WCAG22/Understanding/text-spacing.html",
       "access": "full-text",
       "review": {
-        "status": "verified-normative",
+        "status": "verified-full-text",
         "checkedOn": "2026-11-12",
         "checkedBy": "registry-bootstrap-agent",
         "locator": "Success criterion text; intent section on author obligations",
@@ -143,7 +143,7 @@
       "url": "https://www.w3.org/WAI/WCAG22/Understanding/reflow.html",
       "access": "full-text",
       "review": {
-        "status": "verified-normative",
+        "status": "verified-full-text",
         "checkedOn": "2026-11-12",
         "checkedBy": "registry-bootstrap-agent",
         "locator": "Success criterion text; intent section on 400% zoom",
@@ -168,7 +168,7 @@
       "url": "https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html",
       "access": "full-text",
       "review": {
-        "status": "verified-normative",
+        "status": "verified-full-text",
         "checkedOn": "2026-11-12",
         "checkedBy": "registry-bootstrap-agent",
         "locator": "Success criterion text",
@@ -193,7 +193,7 @@
       "url": "https://www.w3.org/WAI/WCAG22/Understanding/visual-presentation.html",
       "access": "full-text",
       "review": {
-        "status": "verified-normative",
+        "status": "verified-full-text",
         "checkedOn": "2026-11-12",
         "checkedBy": "registry-bootstrap-agent",
         "locator": "Success criterion text (five requirements)",
@@ -206,7 +206,7 @@
     },
     {
       "id": "S-wcag3-wd-2026",
-      "type": "standard",
+      "type": "working-draft",
       "title": "W3C Accessibility Guidelines (WCAG) 3.0 — W3C Working Draft",
       "authors": [
         "W3C Accessibility Guidelines Working Group"
@@ -215,14 +215,14 @@
       "publishedDate": "2026-09-10",
       "venue": "W3C Working Draft (not a Recommendation)",
       "doi": null,
-      "url": "https://www.w3.org/TR/wcag3/",
+      "url": "https://www.w3.org/TR/2026/WD-wcag-3.0-20260910/",
       "access": "full-text",
       "review": {
-        "status": "verified-normative",
+        "status": "verified-full-text",
         "checkedOn": "2026-11-12",
         "checkedBy": "registry-bootstrap-agent",
         "locator": "Status section; 'Text contrast sufficient (minimum)' and '(enhanced)' requirements and editor's notes",
-        "notes": "Fetched 2026-11-12 (WebFetch summary plus full-page text search). This version: https://www.w3.org/TR/2026/WD-wcag-3.0-20260910/ (Working Draft, 10 September 2026), matching the synthesis. The text contrast requirements read '@@[contrast measure to be determined]' with status 'Developing', and an editor's note says the WCAG 3 contrast algorithm is yet to be determined. The strings 'APCA' and 'Advanced Perceptual' do not occur anywhere in the page. The document states that WCAG 3 does not replace WCAG 2. Status is 'verified-normative' only in the sense that the W3C document itself was checked; a Working Draft is not a normative standard."
+        "notes": "Fetched 2026-11-12 (WebFetch summary plus full-page text search). This version: https://www.w3.org/TR/2026/WD-wcag-3.0-20260910/ (Working Draft, 10 September 2026), matching the synthesis. The text contrast requirements read '@@[contrast measure to be determined]' with status 'Developing', and an editor's note says the WCAG 3 contrast algorithm is yet to be determined. The strings 'APCA' and 'Advanced Perceptual' do not occur anywhere in the page. The document states that WCAG 3 does not replace WCAG 2."
       },
       "rights": {
         "redistribution": "w3c-document-license",
@@ -293,13 +293,13 @@
       "venue": "International Journal of Human-Computer Studies 54(4):585-612",
       "doi": "10.1006/ijhc.2001.0458",
       "url": "https://doi.org/10.1006/ijhc.2001.0458",
-      "access": "abstract-only",
+      "access": "full-text",
       "review": {
-        "status": "unverified-secondary",
-        "checkedOn": null,
+        "status": "verified-full-text",
+        "checkedOn": "2026-12-13",
         "checkedBy": null,
-        "locator": null,
-        "notes": "NOT VERIFIED. DOI identified via Crossref bibliographic search (title, authors, journal, volume, pages match). The ScienceDirect page returned HTTP 403 and Crossref holds no abstract (it confirms authors Mary C. Dyson and Mark Haselgrove), so none of the study details (n=36, 55 vs 100 CPL comprehension, p<.05) were checked. DISCREPANCY: the synthesis cites this study with the link https://journals.uc.edu/index.php/vl/article/view/5671, but that page is Dyson & Kipping (1998), Visible Language 32(2) — see S-dyson-kipping-1998."
+        "locator": "§§3.3, 4.1.1–2",
+        "notes": "36 participants. Confirmed the normal-speed and comprehension contrasts in the paper at https://www.renevanmaarsseveen.nl/wp-content/uploads/overig3/effectief%20lezen%20van%20scherm.pdf#page=14. The initial summary linked Dyson & Kipping (1998)."
       },
       "rights": {
         "redistribution": "link-only",
@@ -512,16 +512,16 @@
       ],
       "year": 2026,
       "publishedDate": "2026-10-27",
-      "venue": "Ophthalmic and Physiological Optics (journal title as given in Crossref metadata)",
+      "venue": "Ophthalmic and Physiological Optics",
       "doi": "10.1007/s44402-026-00199-w",
       "url": "https://doi.org/10.1007/s44402-026-00199-w",
       "access": "full-text",
       "review": {
-        "status": "verified-abstract",
-        "checkedOn": "2026-11-12",
-        "checkedBy": "registry-bootstrap-agent",
-        "locator": "Abstract",
-        "notes": "Springer landing page redirected to a login for automated fetch; abstract and licence obtained from Crossref (publisher-deposited). Confirmed: online 27 Oct 2026; 63 native German speakers (mean age 42.4); ISO 7921:2024 RADNER charts printed in Times New Roman PS and Arial MS, x-heights equalised, 40 cm; no significant differences for any acuity or reading-speed parameter (all p > 0.40 for reading speed). NOT CONFIRMED: the specific estimate 0.124 WPM, 95% CI -1.980 to 2.246, p=.91 (from the synthesis; consistent with the abstract but not shown in it). The journal name in Crossref looks inconsistent with the Springer DOI prefix; not resolved."
+        "status": "verified-full-text",
+        "checkedOn": "2026-12-13",
+        "checkedBy": null,
+        "locator": "Methods and Results, Table 3 (MEAN-ALL RS)",
+        "notes": "63 native German speakers. Matched printed charts, mean reading speed difference 0.124 WPM (95% CI −1.980 to 2.246, p=.91)."
       },
       "rights": {
         "redistribution": "open-license",
@@ -548,13 +548,13 @@
       "venue": "Designing Interactive Systems Conference (DIS '22), pp. 1-25",
       "doi": "10.1145/3532106.3533457",
       "url": "https://doi.org/10.1145/3532106.3533457",
-      "access": "unknown",
+      "access": "full-text",
       "review": {
-        "status": "verified-abstract",
-        "checkedOn": "2026-11-12",
-        "checkedBy": "registry-bootstrap-agent",
-        "locator": "Adobe Research publication page (abstract)",
-        "notes": "DOI identified via Crossref. Adobe Research landing page fetched 2026-11-12. Confirmed: 252 crowdsourced participants; eight fonts; FontMART learning-to-rank model; predicted fastest font gives an average 14-25 WPM over other font defaults without reported comprehension loss. NOT CONFIRMED: 16px size, the specific 14.4 WPM (vs Georgia) and 14.8 WPM (vs Arial) gains, and the statement that apparent size was not equalised — these come from the synthesis only."
+        "status": "verified-full-text",
+        "checkedOn": "2026-12-13",
+        "checkedBy": null,
+        "locator": "§§5–6, Fig. 6, limitations",
+        "notes": "Participant-grouped 50-fold cross-validation and 16px fonts. Confirmed +14.4 and +14.8 WPM versus Georgia and Arial respectively. https://jeffhuang.com/papers/PersonalizedFont_DIS22.pdf"
       },
       "rights": {
         "redistribution": "link-only",
@@ -637,10 +637,10 @@
       "access": "full-text",
       "review": {
         "status": "verified-full-text",
-        "checkedOn": "2026-11-12",
-        "checkedBy": "registry-bootstrap-agent",
-        "locator": "Experiment 2 (line-spacing-controlled follow-up); main experiment participants",
-        "notes": "PMC3396504 fetched 2026-11-12. Confirmed: follow-up with 20 Italian children with dyslexia, oral reading of text printed on A4 paper, line spacing of normal text doubled to match the spaced text; session 1: 1.87 vs 1.64 syllables/s (t(19)=2.16, p<.05), errors 6 vs 11.8 (t(19)=4.22, p<.001); session 2 (reversed assignment): 2.07 vs 1.72 syll/s (p<.005), errors 4.95 vs 13.5 (p<.001). Main experiment: 74 children (34 Italian, 40 French). Published under the PNAS open access option; specific licence not stated on the page."
+        "checkedOn": "2026-12-13",
+        "checkedBy": null,
+        "locator": "Materials and Methods, Experiment 2",
+        "notes": "PMC3396504 fetched 2026-11-12. Confirmed: follow-up with 20 Italian children with dyslexia, oral reading of text printed on A4 paper, line spacing of normal text doubled to match the spaced text; session 1: 1.87 vs 1.64 syllables/s (t(19)=2.16, p<.05), errors 6 vs 11.8 (t(19)=4.22, p<.001); session 2 (reversed assignment): 2.07 vs 1.72 syll/s (p<.005), errors 4.95 vs 13.5 (p<.001). Main experiment: 74 children (34 Italian, 40 French). Published under the PNAS open access option; specific licence not stated on the page. Rechecked the combined change to letter and word spacing."
       },
       "rights": {
         "redistribution": "link-only",
@@ -1090,6 +1090,87 @@
         "redistribution": "link-only",
         "license": null
       }
+    },
+    {
+      "id": "S-luniewska-2022",
+      "type": "journal-article",
+      "title": "The effect of inter-letter spacing on reading performance and eye movements in typically reading and dyslexic children",
+      "authors": [
+        "Magdalena Łuniewska",
+        "Marta Wójcik",
+        "Katarzyna Jednoróg"
+      ],
+      "year": 2022,
+      "publishedDate": null,
+      "venue": "Learning and Instruction",
+      "doi": "10.1016/j.learninstruc.2021.101576",
+      "url": "https://doi.org/10.1016/j.learninstruc.2021.101576",
+      "access": "abstract-only",
+      "review": {
+        "status": "verified-abstract",
+        "checkedOn": "2026-12-13",
+        "checkedBy": null,
+        "locator": "Abstract",
+        "notes": "Adds a null result for reading performance alongside fixation changes."
+      },
+      "rights": {
+        "redistribution": "link-only",
+        "license": null
+      }
+    },
+    {
+      "id": "S-wang-chen-zheng-2026",
+      "type": "journal-article",
+      "title": "The Effects of Bionic Reading on EFL Learners' Academic English Reading: Evidence From Behavioural and Eye-Tracking Studies",
+      "authors": [
+        "Yizhen Wang",
+        "Jinpeng Chen",
+        "Wei Zheng"
+      ],
+      "year": 2026,
+      "publishedDate": "2026-10-09",
+      "venue": "Journal of Computer Assisted Learning",
+      "doi": "10.1002/jcal.70354",
+      "url": "https://doi.org/10.1002/jcal.70354",
+      "access": "abstract-only",
+      "review": {
+        "status": "verified-abstract",
+        "checkedOn": "2026-12-13",
+        "checkedBy": null,
+        "locator": "Abstract",
+        "notes": "The date, task and population match the secondary description. The original bibliography remains unavailable."
+      },
+      "rights": {
+        "redistribution": "link-only",
+        "license": null
+      }
+    },
+    {
+      "id": "S-atilgan-2020",
+      "type": "journal-article",
+      "title": "Reconciling print-size and display-size constraints on reading",
+      "authors": [
+        "Nilsu Atilgan",
+        "Ying-Zi Xiong",
+        "Gordon E. Legge"
+      ],
+      "year": 2020,
+      "publishedDate": null,
+      "venue": "Proceedings of the National Academy of Sciences",
+      "doi": "10.1073/pnas.2007514117",
+      "url": "https://doi.org/10.1073/pnas.2007514117",
+      "access": "abstract-only",
+      "review": {
+        "status": "verified-abstract",
+        "checkedOn": "2026-12-13",
+        "checkedBy": null,
+        "locator": "Abstract",
+        "notes": "Tests display constraints with low-vision participants and multiple digital formats."
+      },
+      "rights": {
+        "redistribution": "link-only",
+        "license": null
+      }
     }
   ],
   "claims": [
@@ -1170,7 +1251,7 @@
       "evidenceStrength": "low"
     },
     {
-      "revision": 1,
+      "revision": 2,
       "outcomes": [
         "reading-speed",
         "comprehension",
@@ -1211,6 +1292,13 @@
           "change": "Initial extraction from secondary synthesis",
           "reason": "Registry bootstrap",
           "by": null
+        },
+        {
+          "revision": 2,
+          "date": "2026-12-13",
+          "change": "Identify the project judgment and its secondary provenance.",
+          "reason": "The underlying bibliography is incomplete.",
+          "by": null
         }
       ],
       "id": "C-BASE-002",
@@ -1230,10 +1318,11 @@
           "locator": "Section B table; section C matrix"
         }
       ],
-      "evidenceStrength": "low"
+      "evidenceStrength": "low",
+      "basis": "project-judgment"
     },
     {
-      "revision": 1,
+      "revision": 2,
       "outcomes": [
         "reading-speed",
         "comprehension",
@@ -1275,6 +1364,13 @@
           "change": "Initial extraction from secondary synthesis",
           "reason": "Registry bootstrap",
           "by": null
+        },
+        {
+          "revision": 2,
+          "date": "2026-12-13",
+          "change": "Identify the project judgment and its secondary provenance.",
+          "reason": "The underlying bibliography is incomplete.",
+          "by": null
         }
       ],
       "id": "C-BASE-003",
@@ -1294,7 +1390,8 @@
           "locator": "Section F, Configuration 2 and following paragraph"
         }
       ],
-      "evidenceStrength": "not-established"
+      "evidenceStrength": "not-established",
+      "basis": "project-judgment"
     },
     {
       "revision": 1,
@@ -1446,7 +1543,7 @@
       "evidenceStrength": "moderate"
     },
     {
-      "revision": 1,
+      "revision": 2,
       "outcomes": [
         "usability"
       ],
@@ -1476,6 +1573,13 @@
           "change": "Initial extraction from secondary synthesis",
           "reason": "Registry bootstrap",
           "by": null
+        },
+        {
+          "revision": 2,
+          "date": "2026-12-13",
+          "change": "Identify the project judgment and its secondary provenance.",
+          "reason": "The underlying bibliography is incomplete.",
+          "by": null
         }
       ],
       "id": "C-ADAPT-002",
@@ -1493,7 +1597,8 @@
           "locator": "Section D.4 requirements table, 'Remembered reading preferences'"
         }
       ],
-      "evidenceStrength": "not-established"
+      "evidenceStrength": "not-established",
+      "basis": "project-judgment"
     },
     {
       "revision": 1,
@@ -1660,7 +1765,7 @@
       "evidenceStrength": "low"
     },
     {
-      "revision": 1,
+      "revision": 2,
       "outcomes": [
         "comprehension",
         "reading-speed"
@@ -1679,13 +1784,13 @@
         ]
       },
       "study": {
-        "population": null,
+        "population": "University participants",
         "sampleSize": "36",
         "language": null,
         "script": "Latin",
         "task": "Reading from screen at normal and fast speeds, followed by comprehension questions",
-        "device": "Computer screen (details not reported in the synthesis)",
-        "typography": "25, 55 and 100 CPL (other settings not reported in the synthesis)",
+        "device": "Computer screen",
+        "typography": "25, 55 and 100 characters per line",
         "outcomes": [
           "comprehension",
           "reading-speed"
@@ -1697,28 +1802,27 @@
             "value": null,
             "unit": null,
             "ci95": null,
-            "p": null,
+            "p": "<.05",
             "effectSize": null,
-            "missingReason": "Synthesis reports only p < .05; magnitude not reported in the synthesis; original not checked"
+            "missingReason": "Only the direction and significance of this pairwise comparison were extracted."
           },
           {
             "measure": "Normal-speed reading rate, 55 vs 25 CPL",
             "value": null,
             "unit": null,
             "ci95": null,
-            "p": null,
+            "p": "<.05",
             "effectSize": null,
-            "missingReason": "Synthesis reports direction only; original not checked"
+            "missingReason": "Only the direction and significance of this pairwise comparison were extracted."
           }
         ],
         "missing": [
-          "Population, language, display and font not reported in the synthesis; original not checked"
+          "Language and additional display settings were not extracted in this check."
         ]
       },
       "wcag": null,
       "noReliableQuantitativeImprovement": false,
       "limitations": [
-        "Original not verified; the synthesis's link for this study points to a different paper (Dyson & Kipping 1998).",
         "Moderate sample (36) and short screen-reading tasks."
       ],
       "conflictsWith": [
@@ -1736,12 +1840,19 @@
           "change": "Initial extraction from secondary synthesis",
           "reason": "Registry bootstrap",
           "by": null
+        },
+        {
+          "revision": 2,
+          "date": "2026-12-13",
+          "change": "Verify participants, directions and significance in the original.",
+          "reason": "The initial summary linked the wrong paper.",
+          "by": null
         }
       ],
       "id": "C-CPL-002",
       "kind": "empirical",
       "title": "Dyson & Haselgrove 2001: better comprehension at 55 than 100 CPL",
-      "statement": "According to the synthesis, 36 participants reading from screen showed better comprehension at 55 than at 100 characters per line, and faster normal-speed reading at 55 than at 25 CPL; a speed advantage of 55 over 100 CPL was not established. The original paper was not checked.",
+      "statement": "In 36 participants, comprehension was higher at 55 than 100 characters per line. At normal speed participants read faster at 55 than 25 characters per line (both comparisons p < .05). A speed advantage of 55 over 100 was not established.",
       "plain": "One study found people understood text a bit better with medium-length lines than with very long ones.",
       "topics": [
         "line-length"
@@ -1749,7 +1860,7 @@
       "sources": [
         {
           "sourceId": "S-dyson-haselgrove-2001",
-          "locator": null
+          "locator": "§§3.3, 4.1.1–2"
         },
         {
           "sourceId": "S-synthesis-2026",
@@ -2056,7 +2167,7 @@
       "evidenceStrength": "low"
     },
     {
-      "revision": 1,
+      "revision": 2,
       "outcomes": [
         "reading-speed",
         "comprehension"
@@ -2090,6 +2201,13 @@
           "change": "Initial extraction from secondary synthesis",
           "reason": "Registry bootstrap",
           "by": null
+        },
+        {
+          "revision": 2,
+          "date": "2026-12-13",
+          "change": "Identify the project judgment and its secondary provenance.",
+          "reason": "The underlying bibliography is incomplete.",
+          "by": null
         }
       ],
       "id": "C-CPL-006",
@@ -2106,10 +2224,11 @@
           "locator": "Section C, after width table; 'What remains unquantified' table"
         }
       ],
-      "evidenceStrength": "not-established"
+      "evidenceStrength": "not-established",
+      "basis": "project-judgment"
     },
     {
-      "revision": 1,
+      "revision": 2,
       "outcomes": [
         "layout-geometry",
         "usability"
@@ -2131,13 +2250,15 @@
       "wcag": null,
       "noReliableQuantitativeImprovement": false,
       "limitations": [
-        "No study in the synthesis compares CPL targets on phones for sustained reading."
+        "No study in the synthesis compares CPL targets on phones for sustained reading.",
+        "See C-CPL-009 for short-task reading-speed thresholds. A narrow layout alone cannot establish comfortable reading."
       ],
       "conflictsWith": [],
       "relatedClaims": [
         "C-WCAG-002",
         "C-BASE-001",
-        "C-METH-002"
+        "C-METH-002",
+        "C-CPL-009"
       ],
       "status": "extracted",
       "history": [
@@ -2146,6 +2267,13 @@
           "date": "2026-11-12",
           "change": "Initial extraction from secondary synthesis",
           "reason": "Registry bootstrap",
+          "by": null
+        },
+        {
+          "revision": 2,
+          "date": "2026-12-13",
+          "change": "Link a direct display-size study.",
+          "reason": "Performance at extreme magnification differs from a comfortable starting width.",
           "by": null
         }
       ],
@@ -2172,7 +2300,7 @@
       "evidenceStrength": "low"
     },
     {
-      "revision": 1,
+      "revision": 2,
       "outcomes": [
         "usability",
         "reading-speed",
@@ -2202,6 +2330,13 @@
           "change": "Initial extraction from secondary synthesis",
           "reason": "Registry bootstrap",
           "by": null
+        },
+        {
+          "revision": 2,
+          "date": "2026-12-13",
+          "change": "Identify the project judgment and its secondary provenance.",
+          "reason": "The underlying bibliography is incomplete.",
+          "by": null
         }
       ],
       "id": "C-CPL-008",
@@ -2219,7 +2354,8 @@
           "locator": "Section C, paragraph after width table"
         }
       ],
-      "evidenceStrength": "not-established"
+      "evidenceStrength": "not-established",
+      "basis": "project-judgment"
     },
     {
       "revision": 1,
@@ -2350,7 +2486,7 @@
       "evidenceStrength": "low"
     },
     {
-      "revision": 1,
+      "revision": 2,
       "outcomes": [
         "eye-movements"
       ],
@@ -2481,13 +2617,20 @@
           "change": "Initial extraction from secondary synthesis; verified against Europe PMC full text on 2026-11-12",
           "reason": "Registry bootstrap",
           "by": null
+        },
+        {
+          "revision": 2,
+          "date": "2026-12-13",
+          "change": "Separate the two spacing comparisons.",
+          "reason": "Eye movements were measured across different pairs of settings.",
+          "by": null
         }
       ],
       "id": "C-LH-002",
       "kind": "empirical",
-      "title": "Chiu & Drieghe 2023: wider line spacing shortens first fixations but worsens return sweeps",
+      "title": "Chiu & Drieghe 2023: fixation and return-sweep results compare different spacings",
       "statement": "In a passage-reading eye-tracking experiment, wider line spacing slightly shortened first-fixation durations (230.11 to 227.74 ms from standard to wide) without a significant change in word-level total viewing time, while moving from condensed to standard spacing increased undersweeps on return sweeps (36.48% to 39.78%). Extra separation may ease crowding within a line but make the jump to the next line less accurate.",
-      "plain": "More space between lines made eyes pause a tiny bit less on words, but made it a little harder to land on the start of the next line.",
+      "plain": "Eyes paused a little less with wide spacing than with standard spacing. In a separate comparison, eyes missed the start of the next line more often with standard spacing than with tight spacing.",
       "topics": [
         "line-height",
         "eye-movements",
@@ -2506,7 +2649,7 @@
       "evidenceStrength": "low"
     },
     {
-      "revision": 1,
+      "revision": 2,
       "outcomes": [
         "reading-speed",
         "comprehension"
@@ -2542,13 +2685,20 @@
           "change": "Initial extraction from secondary synthesis",
           "reason": "Registry bootstrap",
           "by": null
+        },
+        {
+          "revision": 2,
+          "date": "2026-12-13",
+          "change": "Identify the project judgment and its secondary provenance. Limit the conclusion to the studies reviewed.",
+          "reason": "The underlying bibliography is incomplete.",
+          "by": null
         }
       ],
       "id": "C-LH-003",
       "kind": "hypothesis",
       "title": "1.5→1.6 (or 1.4→1.6) line height improving comprehension or speed is not established",
-      "statement": "No comparable experiment at the relevant size and width shows that raising line height from 1.5 to 1.6, or from 1.4 to 1.6, improves comprehension or speed for 18px text. No reliable quantitative improvement established.",
-      "plain": "There is no proof that slightly more space between lines helps people read faster or understand more.",
+      "statement": "Among the studies reviewed, we found no direct test of whether increasing line height from 1.5 or 1.4 to 1.6 at 18px and comparable line lengths improves comprehension or speed. No reliable quantitative improvement established.",
+      "plain": "The studies we reviewed do not tell us whether switching from 1.5 to 1.6 helps people read faster or understand more.",
       "topics": [
         "line-height"
       ],
@@ -2558,10 +2708,11 @@
           "locator": "Executive finding 7; 'What remains unquantified' table; section C questions"
         }
       ],
-      "evidenceStrength": "not-established"
+      "evidenceStrength": "not-established",
+      "basis": "project-judgment"
     },
     {
-      "revision": 1,
+      "revision": 2,
       "outcomes": [
         "layout-geometry"
       ],
@@ -2588,6 +2739,13 @@
           "change": "Initial extraction from secondary synthesis",
           "reason": "Registry bootstrap",
           "by": null
+        },
+        {
+          "revision": 2,
+          "date": "2026-12-13",
+          "change": "Identify the project judgment and its secondary provenance.",
+          "reason": "The underlying bibliography is incomplete.",
+          "by": null
         }
       ],
       "id": "C-LH-004",
@@ -2605,7 +2763,8 @@
           "locator": "Section C, line-height table and following paragraph"
         }
       ],
-      "evidenceStrength": "not-applicable"
+      "evidenceStrength": "not-applicable",
+      "basis": "project-judgment"
     },
     {
       "revision": 1,
@@ -2815,7 +2974,7 @@
       "evidenceStrength": "moderate"
     },
     {
-      "revision": 1,
+      "revision": 2,
       "outcomes": [
         "reading-speed",
         "comprehension"
@@ -2850,6 +3009,13 @@
           "change": "Initial extraction from secondary synthesis",
           "reason": "Registry bootstrap",
           "by": null
+        },
+        {
+          "revision": 2,
+          "date": "2026-12-13",
+          "change": "Identify the project judgment and its secondary provenance.",
+          "reason": "The underlying bibliography is incomplete.",
+          "by": null
         }
       ],
       "id": "C-SIZE-002",
@@ -2866,7 +3032,8 @@
           "locator": "Section D.1, nominal body sizes"
         }
       ],
-      "evidenceStrength": "not-established"
+      "evidenceStrength": "not-established",
+      "basis": "project-judgment"
     },
     {
       "revision": 1,
@@ -3073,7 +3240,7 @@
       "evidenceStrength": "low"
     },
     {
-      "revision": 1,
+      "revision": 2,
       "outcomes": [
         "reading-speed",
         "preference",
@@ -3179,13 +3346,20 @@
           "change": "Initial extraction from secondary synthesis; verified against author PDF full text on 2026-11-12",
           "reason": "Registry bootstrap",
           "by": null
+        },
+        {
+          "revision": 2,
+          "date": "2026-12-13",
+          "change": "Describe within-test extremes.",
+          "reason": "A measured maximum need not recur on fresh text.",
+          "by": null
         }
       ],
       "id": "C-FONT-001",
       "kind": "empirical",
-      "title": "Wallace et al. 2022: the fastest font differs between individuals",
+      "title": "Wallace et al. 2022: fastest observed fonts varied across readers in one test",
       "statement": "In a crowdsourced study, 352 of 500 recruited adults each read with five of sixteen fonts set at perceptually normalised sizes. On average a participant's fastest font gave 314 WPM, slowest 232 WPM and preferred font 275 WPM; the authors report a 35% fastest-versus-slowest difference without a comprehension cost. The preferred font was the fastest only 20% of the time, which is chance level among five fonts.",
-      "plain": "Different people read fastest with different fonts, and the font someone likes best is often not the one they read fastest with.",
+      "plain": "People often preferred a different font from the one they read fastest in this test. Another passage could give a different result.",
       "topics": [
         "typeface",
         "personalization"
@@ -3203,7 +3377,7 @@
       "evidenceStrength": "moderate"
     },
     {
-      "revision": 1,
+      "revision": 2,
       "outcomes": [
         "reading-speed",
         "legibility"
@@ -3236,7 +3410,7 @@
         "comparator": "Times New Roman vs Arial",
         "estimates": [
           {
-            "measure": "Mean reading speed difference, Times minus Arial (from synthesis; not confirmed in the abstract)",
+            "measure": "Mean reading speed difference (MEAN-ALL RS, Table 3)",
             "value": 0.124,
             "unit": "WPM",
             "ci95": [
@@ -3246,15 +3420,6 @@
             "p": ".91",
             "effectSize": null,
             "missingReason": null
-          },
-          {
-            "measure": "Reading-speed parameters, Times vs Arial (abstract)",
-            "value": null,
-            "unit": null,
-            "ci95": null,
-            "p": "> 0.40 (all)",
-            "effectSize": null,
-            "missingReason": "Abstract reports only that all reading-speed p-values exceeded 0.40"
           }
         ],
         "missing": []
@@ -3263,7 +3428,7 @@
       "noReliableQuantitativeImprovement": false,
       "limitations": [
         "Printed charts, short standardised sentences: indirect evidence for long-form screen reading.",
-        "The point estimate and CI come from the synthesis; only the abstract was checked."
+        "There was no unmatched condition to estimate the effect of matching letter heights."
       ],
       "conflictsWith": [],
       "relatedClaims": [
@@ -3279,13 +3444,20 @@
           "change": "Initial extraction from secondary synthesis; design and null result verified against the published abstract on 2026-11-12",
           "reason": "Registry bootstrap",
           "by": null
+        },
+        {
+          "revision": 2,
+          "date": "2026-12-13",
+          "change": "Verify the chart comparison and remove the causal claim about matching.",
+          "reason": "Both charts used matched x-heights.",
+          "by": null
         }
       ],
       "id": "C-FONT-002",
       "kind": "empirical",
-      "title": "Rudnay et al. 2026: x-height-matched Times and Arial read equally on printed charts",
-      "statement": "Sixty-three German-speaking adults read standardised printed reading charts set in Times New Roman and in Arial with matched x-heights. Reading acuity and reading-speed measures did not differ between the fonts; the synthesis reports a Times-minus-Arial difference of 0.124 WPM (95% CI −1.980 to 2.246, p=.91). Matching size by x-height removed any serif/sans difference in this setting.",
-      "plain": "When letters were made the same height, a serif and a sans-serif font were read equally well.",
+      "title": "Rudnay et al. 2026: comparable reading speeds on matched printed charts",
+      "statement": "Sixty-three German-speaking adults read standardised printed reading charts set in Times New Roman and in Arial with matched x-heights. The study detected no significant difference in reading acuity or speed. The mean speed difference was 0.124 WPM (95% CI −1.980 to 2.246, p=.91).",
+      "plain": "People read the two printed charts at similar speeds. Both fonts had the same lowercase letter height.",
       "topics": [
         "typeface",
         "serif-vs-sans",
@@ -3294,7 +3466,7 @@
       "sources": [
         {
           "sourceId": "S-rudnay-2026",
-          "locator": "Abstract"
+          "locator": "Methods and Results, Table 3 (MEAN-ALL RS)"
         },
         {
           "sourceId": "S-synthesis-2026",
@@ -3304,7 +3476,7 @@
       "evidenceStrength": "moderate"
     },
     {
-      "revision": 1,
+      "revision": 2,
       "outcomes": [
         "reading-speed"
       ],
@@ -3323,18 +3495,18 @@
       "study": {
         "population": "Crowdsourced adult participants",
         "sampleSize": "252 retained",
-        "language": null,
+        "language": "English",
         "script": "Latin",
         "task": "Remote readability study; model trained to rank fonts by predicted reading speed",
         "device": "Participants' own devices (remote)",
-        "typography": "Eight fonts designed for digital reading; 16px per synthesis (not confirmed)",
+        "typography": "Eight fonts at 16px",
         "outcomes": [
           "reading-speed"
         ],
-        "comparator": "Model-recommended font vs fixed font defaults (Georgia, Arial per synthesis)",
+        "comparator": "Model recommendation vs fixed defaults including Georgia and Arial",
         "estimates": [
           {
-            "measure": "Cross-validated gain over Georgia (from synthesis; not confirmed)",
+            "measure": "Cross-validated gain over Georgia",
             "value": 14.4,
             "unit": "WPM",
             "ci95": null,
@@ -3343,7 +3515,7 @@
             "missingReason": null
           },
           {
-            "measure": "Cross-validated gain over Arial (from synthesis; not confirmed)",
+            "measure": "Cross-validated gain over Arial",
             "value": 14.8,
             "unit": "WPM",
             "ci95": null,
@@ -3358,17 +3530,15 @@
             "ci95": null,
             "p": null,
             "effectSize": null,
-            "missingReason": "Not reported in the synthesis; original full text not checked"
+            "missingReason": "Confidence intervals were not extracted in this check."
           }
         ],
-        "missing": [
-          "Language not reported in the synthesis or the landing page"
-        ]
+        "missing": []
       },
       "wcag": null,
       "noReliableQuantitativeImprovement": false,
       "limitations": [
-        "Apparent size not equalised across fonts (per synthesis).",
+        "The same nominal font size can produce different apparent sizes.",
         "Model-estimated gains within one dataset; not a longitudinal or production validation.",
         "Cannot rank current fonts such as Charter, Source Serif, Inter or platform system fonts."
       ],
@@ -3386,12 +3556,19 @@
           "change": "Initial extraction from secondary synthesis; participants, font count and 14-25 WPM range verified on the Adobe Research page on 2026-11-12",
           "reason": "Registry bootstrap",
           "by": null
+        },
+        {
+          "revision": 2,
+          "date": "2026-12-13",
+          "change": "Check the model evaluation against the full paper.",
+          "reason": "The previous record relied on the abstract for the model results.",
+          "by": null
         }
       ],
       "id": "C-FONT-003",
       "kind": "empirical",
       "title": "Cai et al. 2022: model-recommended fonts estimated 14–25 WPM faster than defaults",
-      "statement": "Using reading-speed data from 252 crowdsourced participants and eight fonts, a learning-to-rank model (FontMART) predicted which font would be fastest for each person; its recommendations were estimated at roughly 14–25 WPM faster than fixed default fonts without reported comprehension loss. The synthesis cites cross-validated gains of 14.4 WPM over Georgia and 14.8 WPM over Arial at 16px, notes that apparent size was not equalised, and stresses that this was not a long-term production validation.",
+      "statement": "Using reading-speed data from 252 crowdsourced participants and eight fonts, a learning-to-rank model (FontMART) predicted which font would be fastest for each person; its recommendations were estimated at roughly 14–25 WPM faster than fixed default fonts without reported comprehension loss. In participant-grouped 50-fold cross-validation, the estimated differences at 16px were +14.4 WPM over Georgia and +14.8 over Arial. Long-term use was not tested.",
       "plain": "A computer model could guess a faster font for each person in a test, but this has not been proven in everyday use.",
       "topics": [
         "typeface",
@@ -3400,7 +3577,7 @@
       "sources": [
         {
           "sourceId": "S-cai-2022",
-          "locator": "Abstract (Adobe Research page)"
+          "locator": "§§5–6, Fig. 6, limitations"
         },
         {
           "sourceId": "S-synthesis-2026",
@@ -3648,7 +3825,7 @@
       "evidenceStrength": "moderate"
     },
     {
-      "revision": 1,
+      "revision": 2,
       "outcomes": [
         "reading-speed",
         "recognition-accuracy"
@@ -3674,12 +3851,12 @@
         "script": "Latin",
         "task": "Reading unrelated sentences aloud from A4 paper, two sessions two weeks apart",
         "device": "Paper (A4 print)",
-        "typography": "Normal vs extra-large inter-letter spacing; normal text line spacing doubled to match",
+        "typography": "Letter spacing increased by 2.5 pt and three spaces separated words. Line spacing was matched in Experiment 2.",
         "outcomes": [
           "reading-speed",
           "recognition-accuracy"
         ],
-        "comparator": "Normal vs extra-large letter spacing",
+        "comparator": "Standard text vs combined letter and word spacing changes",
         "estimates": [
           {
             "measure": "Reading speed, spaced text, session 1",
@@ -3759,16 +3936,17 @@
       "wcag": null,
       "noReliableQuantitativeImprovement": false,
       "limitations": [
+        "The independent effect of letter spacing cannot be determined from this comparison.",
         "Oral reading of printed sentences, not silent screen reading.",
         "Small follow-up sample (20).",
         "Effect for readers without dyslexia not established here."
       ],
-      "conflictsWith": [
-        "C-SPACE-002"
-      ],
+      "conflictsWith": [],
       "relatedClaims": [
         "C-DYS-001",
-        "C-DYS-002"
+        "C-DYS-002",
+        "C-SPACE-002",
+        "C-SPACE-003"
       ],
       "status": "extracted",
       "history": [
@@ -3778,21 +3956,29 @@
           "change": "Initial extraction from secondary synthesis; verified against PMC full text on 2026-11-12",
           "reason": "Registry bootstrap",
           "by": null
+        },
+        {
+          "revision": 2,
+          "date": "2026-12-13",
+          "change": "Describe both spacing changes and link studies with different treatments.",
+          "reason": "The word gaps also changed in the spaced condition.",
+          "by": null
         }
       ],
       "id": "C-SPACE-001",
       "kind": "empirical",
-      "title": "Zorzi et al. 2012: extra-large letter spacing helped children with dyslexia read aloud",
-      "statement": "In a follow-up with 20 Italian children with dyslexia reading printed text aloud, with line spacing equalised between conditions, extra-large letter spacing increased speed (1.87 vs 1.64 syllables/s) and roughly halved errors (6 vs 11.8). The advantage held when the assignment was reversed two weeks later.",
-      "plain": "For some children with dyslexia, spreading letters further apart helped them read aloud faster and with fewer mistakes.",
+      "title": "Zorzi et al. 2012: wider letter and word spacing helped children read aloud",
+      "statement": "In a follow-up with 20 Italian children with dyslexia reading printed text aloud, with line spacing equalised between conditions, a layout with wider letter and word spacing increased speed (1.87 vs 1.64 syllables/s) and roughly halved errors (6 vs 11.8). The advantage held when the assignment was reversed two weeks later.",
+      "plain": "Some children with dyslexia read aloud faster and made fewer mistakes with wider gaps between both letters and words.",
       "topics": [
         "letter-spacing",
-        "dyslexia"
+        "dyslexia",
+        "word-spacing"
       ],
       "sources": [
         {
           "sourceId": "S-zorzi-2012",
-          "locator": "Experiment 2"
+          "locator": "Materials and Methods, Experiment 2"
         },
         {
           "sourceId": "S-synthesis-2026",
@@ -3802,7 +3988,7 @@
       "evidenceStrength": "low"
     },
     {
-      "revision": 1,
+      "revision": 2,
       "outcomes": [
         "reading-speed"
       ],
@@ -3870,11 +4056,11 @@
         "Oral reading by children; transfer to silent adult screen reading not established.",
         "Pooled across readers with and without dyslexia."
       ],
-      "conflictsWith": [
-        "C-SPACE-001"
-      ],
+      "conflictsWith": [],
       "relatedClaims": [
-        "C-DYS-001"
+        "C-DYS-001",
+        "C-SPACE-001",
+        "C-SPACE-003"
       ],
       "status": "extracted",
       "history": [
@@ -3884,12 +4070,19 @@
           "change": "Initial extraction from secondary synthesis; verified against Europe PMC full text on 2026-11-12",
           "reason": "Registry bootstrap",
           "by": null
+        },
+        {
+          "revision": 2,
+          "date": "2026-12-13",
+          "change": "Link different spacing manipulations as related findings.",
+          "reason": "The Zorzi comparison changed both gaps.",
+          "by": null
         }
       ],
       "id": "C-SPACE-002",
       "kind": "empirical",
       "title": "Galliussi et al. 2020: more letter spacing alone slowed reading",
-      "statement": "Among 128 Italian children (half with dyslexia) reading aloud, increasing letter spacing without increasing word spacing slowed reading (3.96 vs 4.10 syllables/s at default). Increasing both letter and word spacing restored default speed (4.11). Dyslexia-friendly letterforms had no effect.",
+      "statement": "Among 128 Italian children (half with dyslexia) reading aloud, increasing letter spacing without increasing word spacing slowed reading (3.96 vs 4.10 syllables/s at default). Increasing both letter and word spacing yielded a speed close to default (4.11), with no significant advantage. Dyslexia-friendly letterforms had no effect.",
       "plain": "Spreading letters apart without also widening the gaps between words made children read more slowly.",
       "topics": [
         "letter-spacing",
@@ -3998,7 +4191,7 @@
       "evidenceStrength": "moderate"
     },
     {
-      "revision": 1,
+      "revision": 2,
       "outcomes": [
         "eye-movements",
         "reading-speed",
@@ -4024,7 +4217,7 @@
         "script": "Latin",
         "task": "Silent reading of a 208-word passage with eye tracking; comprehension interview",
         "device": "Small handheld (POD condition; 12 page turns) vs larger tablet (PAD condition; 1 page turn)",
-        "typography": "Short lines on the small device vs longer lines on the larger device (other settings not extracted)",
+        "typography": "Short lines on the small device vs longer lines on the larger device (other settings not extracted). Normal and extra letter spacing were also compared.",
         "outcomes": [
           "eye-movements",
           "reading-speed",
@@ -4072,7 +4265,8 @@
       "conflictsWith": [],
       "relatedClaims": [
         "C-CPL-007",
-        "C-OUT-001"
+        "C-OUT-001",
+        "C-SPACE-003"
       ],
       "status": "extracted",
       "history": [
@@ -4082,22 +4276,30 @@
           "change": "Initial extraction from secondary synthesis; verified against Europe PMC full text on 2026-11-12",
           "reason": "Registry bootstrap",
           "by": null
+        },
+        {
+          "revision": 2,
+          "date": "2026-12-13",
+          "change": "Include the secondary spacing results.",
+          "reason": "A device comparison alone omits a relevant trade-off.",
+          "by": null
         }
       ],
       "id": "C-DYS-002",
       "kind": "empirical",
       "title": "Schneps et al. 2013: a narrow handheld display helped some students with dyslexia",
-      "statement": "Twenty-seven high-school students with dyslexia read on a small handheld device with short lines and on a larger tablet. A gaze-derived instantaneous reading rate was 27% higher on the small device, with fewer fixations and far fewer regressions. Device, line length and number of pages changed together, page transitions were excluded from the rate, and comprehension was at ceiling, so this is not a 27% end-to-end benefit and says nothing about ordinary readers.",
+      "statement": "Twenty-seven high-school students with dyslexia read on a small handheld device with short lines and on a larger tablet. A gaze-derived instantaneous reading rate was 27% higher on the small device, with fewer fixations and far fewer regressions. Device, line length and number of pages changed together, page transitions were excluded from the rate, and comprehension was at ceiling, so this is not a 27% end-to-end benefit and says nothing about ordinary readers. Wider letter spacing increased fixation counts without a general speed gain. Weaker readers showed better comprehension with wider spacing.",
       "plain": "Some students with dyslexia read more smoothly on a small screen with short lines. That does not mean everyone will read faster this way.",
       "topics": [
         "dyslexia",
         "line-length",
-        "devices"
+        "devices",
+        "letter-spacing"
       ],
       "sources": [
         {
           "sourceId": "S-schneps-2013",
-          "locator": "Methods; Results (RATE)"
+          "locator": "Results, Table 2 and Figures 7–8"
         },
         {
           "sourceId": "S-synthesis-2026",
@@ -4986,7 +5188,7 @@
       "evidenceStrength": "moderate"
     },
     {
-      "revision": 1,
+      "revision": 2,
       "outcomes": [
         "accessibility-conformance"
       ],
@@ -5021,13 +5223,20 @@
           "change": "Initial extraction from secondary synthesis; verified against https://www.w3.org/TR/wcag3/ on 2026-11-12 (WD 2026-09-10; no APCA mention; contrast measure TBD)",
           "reason": "Registry bootstrap",
           "by": null
+        },
+        {
+          "revision": 2,
+          "date": "2026-12-13",
+          "change": "Classify draft status as advisory.",
+          "reason": "A Working Draft cannot establish a WCAG requirement.",
+          "by": null
         }
       ],
       "id": "C-APCA-001",
-      "kind": "normative",
-      "title": "WCAG 3 is a Working Draft (10 Sep 2026); no contrast algorithm adopted; APCA not adopted",
+      "kind": "heuristic",
+      "title": "Contrast testing under WCAG 2.2 and the September 2026 WCAG 3 draft",
       "statement": "As checked on 12 November 2026, WCAG 3.0 is a W3C Working Draft dated 10 September 2026. Its text-contrast requirements contain a placeholder ('contrast measure to be determined') and an editor's note that the algorithm is yet to be decided. APCA is not mentioned anywhere in the draft. The draft states that WCAG 3 does not replace WCAG 2. APCA may be used as an extra diagnostic that accounts for polarity, size and weight, but it is not a WCAG contrast standard and does not replace WCAG 2.2 conformance testing.",
-      "plain": "The next version of the accessibility rules is still a draft and has not picked a new way to measure contrast. Keep using the current rules.",
+      "plain": "Use WCAG 2.2 for conformance testing. The September 2026 draft left its contrast measure undecided.",
       "topics": [
         "contrast",
         "accessibility",
@@ -5043,7 +5252,7 @@
           "locator": "Section D.2, 'APCA and WCAG 3'"
         }
       ],
-      "evidenceStrength": "normative"
+      "evidenceStrength": "not-applicable"
     },
     {
       "revision": 1,
@@ -6505,7 +6714,7 @@
       "evidenceStrength": "very-low"
     },
     {
-      "revision": 1,
+      "revision": 2,
       "outcomes": [
         "reading-speed",
         "eye-movements"
@@ -6552,12 +6761,12 @@
       "wcag": null,
       "noReliableQuantitativeImprovement": false,
       "limitations": [
-        "The 2026 EFL study reporting benefits was not identified.",
         "Only the 2025 abstract was verified."
       ],
       "conflictsWith": [],
       "relatedClaims": [
-        "C-OUT-001"
+        "C-OUT-001",
+        "C-NAV-008"
       ],
       "status": "extracted",
       "history": [
@@ -6567,12 +6776,19 @@
           "change": "Initial extraction from secondary synthesis; 2025 study verified against its published abstract on 2026-11-12",
           "reason": "Registry bootstrap",
           "by": null
+        },
+        {
+          "revision": 2,
+          "date": "2026-12-13",
+          "change": "Link the separate study of academic English.",
+          "reason": "The likely October 2026 match measures a different outcome in a different population.",
+          "by": null
         }
       ],
       "id": "C-NAV-007",
       "kind": "empirical",
       "title": "Partial-word bolding ('bionic reading') remains experimental",
-      "statement": "A 2025 eye-tracking experiment found that bolding the first half of each word did not help compared with bolding other parts of words and carried costs relative to ordinary unbolded text, with no subgroup benefiting. The synthesis also mentions an October 2026 study with English-as-a-foreign-language readers reporting benefits at abstract level; that study could not be identified or checked. The available evidence does not support promising faster reading.",
+      "statement": "A 2025 eye-tracking experiment found that bolding the first half of each word did not help compared with bolding other parts of words and carried costs relative to ordinary unbolded text, with no subgroup benefiting. This result does not establish a general speed benefit.",
       "plain": "Making the first half of each word bold did not help people read faster in a careful study, and may slow them down.",
       "topics": [
         "emphasis",
@@ -6645,7 +6861,7 @@
       "evidenceStrength": "not-applicable"
     },
     {
-      "revision": 1,
+      "revision": 2,
       "outcomes": [
         "reading-speed",
         "comprehension",
@@ -6682,6 +6898,13 @@
           "change": "Initial extraction from secondary synthesis",
           "reason": "Registry bootstrap",
           "by": null
+        },
+        {
+          "revision": 2,
+          "date": "2026-12-13",
+          "change": "Identify the project judgment and its secondary provenance.",
+          "reason": "The underlying bibliography is incomplete.",
+          "by": null
         }
       ],
       "id": "C-METH-002",
@@ -6699,10 +6922,11 @@
           "locator": "Section E, experimental structure, participants, outcomes, success criteria"
         }
       ],
-      "evidenceStrength": "not-applicable"
+      "evidenceStrength": "not-applicable",
+      "basis": "project-judgment"
     },
     {
-      "revision": 1,
+      "revision": 2,
       "outcomes": [
         "reading-speed",
         "comprehension"
@@ -6730,6 +6954,13 @@
           "change": "Initial extraction from secondary synthesis",
           "reason": "Registry bootstrap",
           "by": null
+        },
+        {
+          "revision": 2,
+          "date": "2026-12-13",
+          "change": "Identify the project judgment and its secondary provenance.",
+          "reason": "The underlying bibliography is incomplete.",
+          "by": null
         }
       ],
       "id": "C-METH-003",
@@ -6747,7 +6978,8 @@
           "locator": "Section E, statistical analysis and sample size; success criteria"
         }
       ],
-      "evidenceStrength": "not-applicable"
+      "evidenceStrength": "not-applicable",
+      "basis": "project-judgment"
     },
     {
       "revision": 1,
@@ -6804,6 +7036,241 @@
         }
       ],
       "evidenceStrength": "not-applicable"
+    },
+    {
+      "id": "C-SPACE-003",
+      "title": "Łuniewska et al. 2022: no detected reading benefit from wider letter spacing",
+      "statement": "In 70 children, the study found no significant difference in reading speed, accuracy or comprehension across three letter spacings in either group. Wider spacing shortened fixations in children with dyslexia.",
+      "plain": "Some children paused for less time on words, but the study found no clear improvement in reading speed, accuracy or understanding.",
+      "topics": [
+        "letter-spacing",
+        "dyslexia"
+      ],
+      "outcomes": [
+        "reading-speed",
+        "recognition-accuracy",
+        "comprehension",
+        "eye-movements"
+      ],
+      "limitations": [
+        "Short sentence reading by children. A null result cannot establish equivalence."
+      ],
+      "relatedClaims": [
+        "C-SPACE-001",
+        "C-SPACE-002",
+        "C-DYS-002"
+      ],
+      "revision": 1,
+      "kind": "empirical",
+      "scope": {
+        "scripts": [
+          "Latin"
+        ],
+        "contexts": [
+          "Sentence reading with eye tracking"
+        ],
+        "notApplicableTo": []
+      },
+      "sources": [
+        {
+          "sourceId": "S-luniewska-2022",
+          "locator": "Abstract"
+        }
+      ],
+      "study": {
+        "script": "Latin",
+        "outcomes": [
+          "reading-speed",
+          "recognition-accuracy",
+          "comprehension",
+          "eye-movements"
+        ],
+        "population": "Children aged 10–14 with and without dyslexia",
+        "sampleSize": "38 with dyslexia and 32 typical readers",
+        "language": null,
+        "device": null,
+        "task": "Sentence reading with eye tracking",
+        "typography": "Regular, +2.5 pt and −1.5 pt letter spacing",
+        "comparator": "Three spacing conditions within each group",
+        "estimates": [
+          {
+            "measure": "Speed, accuracy and comprehension differences",
+            "value": null,
+            "missingReason": "The abstract does not give a numerical effect estimate."
+          }
+        ],
+        "missing": [
+          "Language and display were not extracted from the abstract."
+        ]
+      },
+      "wcag": null,
+      "evidenceStrength": "low",
+      "noReliableQuantitativeImprovement": false,
+      "conflictsWith": [],
+      "status": "extracted",
+      "history": [
+        {
+          "revision": 1,
+          "date": "2026-12-13",
+          "change": "Initial extraction.",
+          "reason": "Adds a null result for reading performance alongside fixation changes.",
+          "by": null
+        }
+      ]
+    },
+    {
+      "id": "C-NAV-008",
+      "title": "Wang et al. 2026: partial bolding and comprehension in academic English",
+      "statement": "The authors report significantly better comprehension accuracy with Bionic Reading among learners of English as a foreign language. They also report shorter total fixation and regression path durations and fewer regressions out. The abstract does not establish an overall reading-speed gain.",
+      "plain": "English learners in this study answered more questions correctly when parts of words were bold. We do not know whether this helps other readers.",
+      "topics": [
+        "emphasis",
+        "bionic-reading",
+        "eye-movements"
+      ],
+      "outcomes": [
+        "comprehension",
+        "eye-movements"
+      ],
+      "limitations": [
+        "Publisher abstract only. Likely match to the October 2026 study in the summary, pending the original bibliography."
+      ],
+      "relatedClaims": [
+        "C-NAV-007"
+      ],
+      "revision": 1,
+      "kind": "empirical",
+      "scope": {
+        "scripts": [
+          "Latin"
+        ],
+        "contexts": [
+          "Academic reading with comprehension questions and a separate eye-tracking experiment"
+        ],
+        "notApplicableTo": []
+      },
+      "sources": [
+        {
+          "sourceId": "S-wang-chen-zheng-2026",
+          "locator": "Abstract"
+        }
+      ],
+      "study": {
+        "script": "Latin",
+        "outcomes": [
+          "comprehension",
+          "eye-movements"
+        ],
+        "population": "Learners of English as a foreign language at different proficiency levels",
+        "sampleSize": null,
+        "language": "English",
+        "device": null,
+        "task": "Academic reading with comprehension questions and a separate eye-tracking experiment",
+        "typography": "Bionic Reading",
+        "comparator": "Reading with and without partial bolding",
+        "estimates": [
+          {
+            "measure": "Comprehension accuracy difference",
+            "value": null,
+            "missingReason": "The abstract does not give a numerical effect estimate."
+          }
+        ],
+        "missing": [
+          "Sample size, device and detailed formatting are absent from the abstract."
+        ]
+      },
+      "wcag": null,
+      "evidenceStrength": "low",
+      "noReliableQuantitativeImprovement": false,
+      "conflictsWith": [],
+      "status": "extracted",
+      "history": [
+        {
+          "revision": 1,
+          "date": "2026-12-13",
+          "change": "Initial extraction.",
+          "reason": "The date, task and population match the secondary description. The original bibliography remains unavailable.",
+          "by": null
+        }
+      ]
+    },
+    {
+      "id": "C-CPL-009",
+      "title": "Atilgan et al. 2020: magnification and short lines on small displays",
+      "statement": "Estimated line lengths needed for 80% of maximum reading speed were 13 characters for normally sighted participants and eight for those with low vision. The experiment varied print size across three display formats.",
+      "plain": "When letters are very large on a small screen, too few can fit on a line for fluent reading. The limit varied by group.",
+      "topics": [
+        "line-length",
+        "low-vision",
+        "mobile"
+      ],
+      "outcomes": [
+        "reading-speed"
+      ],
+      "limitations": [
+        "This speed criterion does not define a minimum or an optimal line length for a website. Sustained comfort was not the endpoint."
+      ],
+      "relatedClaims": [
+        "C-CPL-007",
+        "C-WCAG-002"
+      ],
+      "revision": 1,
+      "kind": "empirical",
+      "scope": {
+        "scripts": [
+          "Latin"
+        ],
+        "contexts": [
+          "Reading speed at varying print sizes"
+        ],
+        "notApplicableTo": []
+      },
+      "sources": [
+        {
+          "sourceId": "S-atilgan-2020",
+          "locator": "Abstract"
+        }
+      ],
+      "study": {
+        "script": "Latin",
+        "outcomes": [
+          "reading-speed"
+        ],
+        "population": "Normally sighted participants and participants with low vision",
+        "sampleSize": "30 normally sighted and 10 with low vision",
+        "language": "English",
+        "device": "Laptop, tablet and phone formats",
+        "task": "Reading speed at varying print sizes",
+        "typography": "Print size and available characters per line varied",
+        "comparator": "Reading speed relative to maximum",
+        "estimates": [
+          {
+            "measure": "Estimated characters per line at 80% of maximum speed, normal vision",
+            "value": 13,
+            "unit": "characters per line"
+          },
+          {
+            "measure": "Estimated characters per line at 80% of maximum speed, low vision",
+            "value": 8,
+            "unit": "characters per line"
+          }
+        ],
+        "missing": []
+      },
+      "wcag": null,
+      "evidenceStrength": "low",
+      "noReliableQuantitativeImprovement": false,
+      "conflictsWith": [],
+      "status": "extracted",
+      "history": [
+        {
+          "revision": 1,
+          "date": "2026-12-13",
+          "change": "Initial extraction.",
+          "reason": "Tests display constraints with low-vision participants and multiple digital formats.",
+          "by": null
+        }
+      ]
     }
   ],
   "gaps": [
@@ -6815,26 +7282,9 @@
       ]
     },
     {
-      "id": "GAP-002",
-      "description": "Dyson & Haselgrove (2001) could not be verified: the publisher page was inaccessible and the synthesis's link for it actually points to Dyson & Kipping (1998). Sample size, comprehension result and p-value remain secondary.",
-      "affects": [
-        "S-dyson-haselgrove-2001",
-        "C-CPL-002"
-      ]
-    },
-    {
-      "id": "GAP-003",
-      "description": "The October 2026 study of partial-word bolding with English-as-a-foreign-language readers (reported by the synthesis at abstract level) could not be identified; no link or citation was given.",
-      "affects": [
-        "C-NAV-007"
-      ]
-    },
-    {
       "id": "GAP-004",
-      "description": "Numbers taken from the synthesis but not confirmed in the parts of the originals that were accessible: Rudnay 2026 (0.124 WPM, 95% CI -1.980 to 2.246, p=.91); Cai 2022 (14.4 / 14.8 WPM vs Georgia / Arial, 16px, unequalised apparent size); Haverkamp (n=145, 9.06 vs 7.86, p=.066); Krenca (74% vs 67%, p=.007, d=.30); Vatány (laptop, 16px, 1.5, 70-80 CPL); Dyson & Kipping (n=48 and 24); Minakata & Beier (no comprehension difference); Spear 2025 (preregistration).",
+      "description": "Numbers taken from the synthesis but not confirmed in the parts of the originals that were accessible: Haverkamp (n=145, 9.06 vs 7.86, p=.066); Krenca (74% vs 67%, p=.007, d=.30); Vatány (laptop, 16px, 1.5, 70-80 CPL); Dyson & Kipping (n=48 and 24); Minakata & Beier (no comprehension difference); Spear 2025 (preregistration).",
       "affects": [
-        "C-FONT-002",
-        "C-FONT-003",
         "C-NAV-001",
         "C-NAV-002",
         "C-NAV-003",

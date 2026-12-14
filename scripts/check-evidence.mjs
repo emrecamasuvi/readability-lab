@@ -1,5 +1,7 @@
 // Evidence registry integrity: schema, references, wording rules, and claims used by tools.
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { revisionErrors } from "./evidence-integrity.mjs";
+import { existsSync, readFileSync } from "node:fs";
 import * as core from "../packages/core/dist/index.js";
 
 const NRQI = "No reliable quantitative improvement established.";
@@ -28,17 +30,26 @@ for (const c of reg.claims) {
 }
 for (const s of reg.sources) {
   if (/utm_|chatgpt\.com/.test(s.url)) errors.push(`${s.id}: tracking or private link in URL`);
-  if (s.review.status !== "unverified-secondary" && !s.review.checkedOn) errors.push(`${s.id}: verified without checkedOn date`);
+  if (s.review.status.startsWith("verified-") && !s.review.checkedOn) errors.push(`${s.id}: verified without checkedOn date`);
 }
 const used = new Set([...core.RULES.flatMap((r) => r.claimIds), ...core.PRESETS.flatMap((p) => p.claimIds), ...core.QUESTIONS.flatMap((q) => q.claimIds)]);
-for (const id of used) if (!claimIds.has(id)) errors.push(`Tool references missing claim ${id}`);
+// Source archives lack Git history. An explicit CI base must always resolve.
+const base = process.env.EVIDENCE_BASE || (existsSync(new URL("../.git", import.meta.url)) ? "HEAD" : null);
+const previous = base && !/^0+$/.test(base)
+  ? core.EvidenceRegistry.parse(JSON.parse(execFileSync("git", ["show", `${base}:evidence/registry.json`], { encoding: "utf8" })))
+  : null;
+if (!previous) console.warn("No comparison base. Checking the current registry only.");
 // Claim IDs mentioned in UI and skill text must exist too.
 const texts = ["apps/extension/static/popup.html", "packages/controls/src/element.ts", "apps/workbench/src/exports.ts", "skills/readability-lab/SKILL.md", "examples/agent-run/REPORT.md", "examples/real-page/recipe.json", "apps/site/index.html", "README.md", "docs/measurement-method.md", "docs/ARCHITECTURE.md"];
 for (const f of texts) {
   const t = readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
-  for (const m of t.matchAll(/C-[A-Z0-9]+-\d{3}/g)) if (!claimIds.has(m[0])) errors.push(`${f}: unknown claim ${m[0]}`);
+  for (const m of t.matchAll(/C-[A-Z0-9]+-\d{3}/g)) {
+    if (!claimIds.has(m[0])) errors.push(`${f}: unknown claim ${m[0]}`);
+    if (f.startsWith("apps/")) used.add(m[0]);
+  }
 }
-const verified = reg.sources.filter((s) => s.review.status !== "unverified-secondary").length;
+errors.push(...revisionErrors(reg, previous, used));
+const verified = reg.sources.filter((s) => s.review.status.startsWith("verified-")).length;
 console.log(`Registry ${reg.registryVersion}: ${reg.sources.length} sources (${verified} verified against originals), ${reg.claims.length} claims, ${reg.gaps.length} gaps; ${used.size} claim ids used by tools.`);
 if (errors.length) {
   console.error(errors.map((e) => `✗ ${e}`).join("\n"));

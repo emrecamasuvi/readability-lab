@@ -9,6 +9,7 @@ export const ClaimId = z.string().regex(/^C-[A-Z0-9]+-\d{3}$/, "Claim ids look l
 export const SourceType = z.enum([
   "standard",
   "standard-guidance",
+  "working-draft",
   "journal-article",
   "conference-paper",
   "review",
@@ -121,6 +122,7 @@ export const Claim = z
     id: ClaimId,
     revision: z.number().int().positive(),
     kind: ClaimKind,
+    basis: z.literal("project-judgment").optional().describe("A project choice based on secondary material without a direct primary citation"),
     title: z.string(),
     statement: z.string().describe("Original summary written for this registry."),
     plain: z.string().describe("Plain-language version for everyday readers; no jargon."),

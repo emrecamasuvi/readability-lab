@@ -108,11 +108,13 @@ export function staleClaimReferences(recipe: Recipe): StaleReference[] {
 
 /** Atlas entry points shared by the workbench atlas, docs and the MCP server. */
 export const QUESTIONS: { id: string; question: string; claimIds: string[]; query?: ClaimQuery }[] = [
-  { id: "cpl-65", question: "What do we know about 65 characters per line?", claimIds: ["C-BASE-001", "C-CPL-001", "C-CPL-002", "C-CPL-003", "C-CPL-004", "C-CPL-005", "C-CPL-006", "C-CPL-007"] },
+  { id: "cpl-65", question: "What do we know about 65 characters per line?", claimIds: ["C-BASE-001", "C-CPL-001", "C-CPL-002", "C-CPL-003", "C-CPL-004", "C-CPL-005", "C-CPL-006", "C-CPL-007", "C-CPL-009"] },
   { id: "lh-16-vs-15", question: "Is 1.6 line height better than 1.5?", claimIds: ["C-LH-003", "C-LH-001", "C-LH-002", "C-LH-004", "C-BASE-003"] },
   { id: "dark-mode", question: "Why might dark-mode preference differ from performance?", claimIds: ["C-THEME-001", "C-THEME-002", "C-THEME-003", "C-THEME-005", "C-THEME-006", "C-OUT-002"] },
   { id: "outcomes", question: "Which findings concern comprehension, speed, recognition, or comfort?", claimIds: [], query: { outcomes: ["comprehension", "reading-speed", "recognition-accuracy", "comfort"] } },
   { id: "kinds", question: "Which recommendations are requirements, heuristics, or experiments?", claimIds: [], query: {} },
+  { id: "spacing", question: "Does wider letter spacing help readers with dyslexia?", claimIds: ["C-SPACE-001", "C-SPACE-002", "C-SPACE-003", "C-DYS-002"] },
+  { id: "bolding", question: "Does bolding parts of words help?", claimIds: ["C-NAV-007", "C-NAV-008"] },
   { id: "fonts", question: "Is there a best font for reading?", claimIds: ["C-FONT-001", "C-FONT-002", "C-FONT-003", "C-FONT-004", "C-DYS-001"] },
   { id: "contrast", question: "Is AA contrast enough, and does more contrast help?", claimIds: ["C-CONTRAST-001", "C-CONTRAST-002", "C-CONTRAST-003", "C-CONTRAST-004", "C-APCA-001"] },
 ];

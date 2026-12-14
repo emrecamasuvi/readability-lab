@@ -90,6 +90,7 @@
           "enum": [
             "standard",
             "standard-guidance",
+            "working-draft",
             "journal-article",
             "conference-paper",
             "review",
@@ -270,6 +271,11 @@
             "heuristic",
             "hypothesis"
           ]
+        },
+        "basis": {
+          "description": "A project choice based on secondary material without a direct primary citation",
+          "type": "string",
+          "const": "project-judgment"
         },
         "title": {
           "type": "string"

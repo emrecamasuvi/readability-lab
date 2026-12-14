@@ -1,5 +1,15 @@
 # Evidence registry changelog
 
+## 2026.12.0 — 2026-12-13
+
+43 sources, 72 claims and nine open gaps. This targeted update revises 21 claims. It does not confer independent review on the empirical claims.
+
+- Correct the combined spacing intervention in C-SPACE-001. Link the distinct manipulations in C-SPACE-002 and add C-SPACE-003. Record the spacing results in C-DYS-002.
+- Clarify font selection, printed chart comparisons and model validation in C-FONT-001 through C-FONT-003, and the two eye-movement contrasts in C-LH-002.
+- Close GAP-002 using the Dyson and Haselgrove paper. Close the search in GAP-003 with a likely match recorded separately as C-NAV-008. The private bibliography remains unavailable under GAP-001. Narrow GAP-004 to the remaining unchecked figures.
+- Add C-CPL-009 for magnification and display constraints. The speed criterion does not define a product threshold.
+- Label ten secondary-only judgments, narrow C-LH-003 to reviewed studies, and distinguish informative guidance and draft status from adopted standards.
+
 ## 2026.11.0 — 2026-11-12
 
 Initial bootstrap of `evidence/registry.json`.

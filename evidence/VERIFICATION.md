@@ -1,6 +1,22 @@
 # Verification log
 
-All checks were made on 2026-11-12 by `registry-bootstrap-agent`. The tools used
+## Targeted update · 2026-12-13
+
+We followed references in the original extraction, checked DOI metadata against Crossref and searched for the missing study by month, population and task. We prioritized results that could change a default, a claim of benefit or a user-facing comparison. We included null results, contrary findings and indirect print evidence with its medium identified. We excluded unsupported effect estimates, duplicate accounts of the same experiment as independent replications, and practitioner advice from empirical claims. This targeted search cannot establish that no other studies exist.
+
+| Check | Primary record and result |
+|---|---|
+| Spacing | [Zorzi, Methods and Experiment 2](https://pmc.ncbi.nlm.nih.gov/articles/PMC3396504/) changed both letter and word spacing. [Galliussi](https://doi.org/10.1007/s11881-020-00194-x) separated those changes. [Łuniewska, abstract](https://doi.org/10.1016/j.learninstruc.2021.101576) reported no significant accuracy, comprehension or speed difference. [Schneps, Table 2 and Figures 7–8](https://doi.org/10.1371/journal.pone.0071161) separates fixations from subgroup comprehension. |
+| Line length | [Dyson and Haselgrove, §§3.3 and 4.1](https://doi.org/10.1006/ijhc.2001.0458) confirmed the sample and two pairwise comparisons. [Atilgan, abstract](https://pmc.ncbi.nlm.nih.gov/articles/PMC7720185/) reports a speed criterion for two vision groups. |
+| Fonts | [Rudnay, Table 3](https://doi.org/10.1007/s44402-026-00199-w) and [Cai, §§5–6 and Figure 6](https://jeffhuang.com/papers/PersonalizedFont_DIS22.pdf) confirm the estimates previously marked secondary. Neither study establishes a stable personal winner. |
+| Partial bolding | [Wang, Chen and Zheng](https://doi.org/10.1002/jcal.70354), publisher abstract via Crossref, 9 October 2026. The date, task and population match. We cannot verify the private bibliography. No general speed gain was extracted. |
+| Standards | Only the [WCAG 2.2 Recommendation](https://www.w3.org/TR/WCAG22/) has normative verification status. [Understanding documents](https://www.w3.org/WAI/WCAG22/Understanding/intro) are informative. C-APCA-001 describes the [dated Working Draft](https://www.w3.org/TR/2026/WD-wcag-3.0-20260910/). |
+
+For each future extraction record the search date, reason for inclusion, source locator, population, device, intervention, comparator, outcome, estimate or missing reason, and transfer limits. Link related studies and explain different treatments. Request an independent check before promoting an extraction to reviewed status. Run `pnpm evidence:check` after building core. Local checks compare with HEAD. CI checks the pull request base or previous push SHA. An archive without Git history checks current integrity only.
+
+## Original verification · 2026-11-12
+
+The following checks were made on 2026-11-12 by `registry-bootstrap-agent`. The tools used
 were WebFetch (an HTML/PDF fetch with a model-generated summary), `curl` with
 `pdftotext`, the Crossref REST API (`api.crossref.org/works/<doi>`) and the
 Europe PMC REST API (search and `fullTextXML`).
