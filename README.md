@@ -49,7 +49,7 @@ npm install --save-dev @camasuvi/readability-lab-cli
 npx @camasuvi/readability-lab-cli check https://example.com --out reports/demo
 ```
 
-The first run downloads the Chromium build that matches the CLI (about 110 MB); set `RLAB_SKIP_BROWSER_DOWNLOAD=1` to turn that off, or run `rlab install-browser --with-deps` in CI. Open `reports/demo/report.html` in a browser, or add `--share-link` to print a `/view/` link. Inside a project, `npm run` scripts can call `rlab` directly.
+The first run downloads the Chromium build that matches the CLI (about 110 MB); set `RLAB_SKIP_BROWSER_DOWNLOAD=1` to turn that off, or run `rlab install-browser --with-deps` in CI. Then open `reports/demo/report.html` in a browser. Inside a project, `npm run` scripts can call `rlab` directly.
 
 - **Global install:** `npm install -g @camasuvi/readability-lab-cli`, then `rlab check …` from any folder.
 - **No install:** `npx -y @camasuvi/readability-lab-cli check …` downloads the CLI on first use.

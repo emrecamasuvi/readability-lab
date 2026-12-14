@@ -575,7 +575,7 @@ details[open] p { animation: ink .26s var(--ease) }
     <div class="section-copy">
       <div class="index"><span>Quick start</span></div>
       <h2 id="start-title">Check a page.<br> <span>Keep the report.</span></h2>
-      <p>Run the <a href="https://www.npmjs.com/package/@camasuvi/readability-lab-cli">published CLI</a> with Node 24, from a project, from anywhere, or without installing it. Replace the example URL with your own. The first run downloads Chromium (about 110&nbsp;MB). Open <code>reports/demo/report.html</code> in a browser, or the share link it prints; the summary travels in the link and nothing is uploaded.</p>
+      <p>Run the <a href="https://www.npmjs.com/package/@camasuvi/readability-lab-cli">published CLI</a> with Node 24, from a project, from anywhere, or without installing it. Replace the example URL with your own. The first run downloads Chromium (about 110&nbsp;MB). Then open <code>reports/demo/report.html</code> in a browser.</p>
       <p>For the latest changes, use the <a href="https://github.com/emrecamasuvi/readability-lab#quickstart-from-source">source build</a> with pnpm 10.</p>
     </div>
       <div class="galley" id="start-modes">
@@ -589,18 +589,18 @@ details[open] p { animation: ink .26s var(--ease) }
           <h3 class="mode-title" hidden>In a project</h3>
           <p class="mode-note">A dev dependency pins the version, so CI runs the same checks.</p>
           <div class="slug"><span class="step">Step 1 · install</span><code id="cmd-project-install">npm install --save-dev @camasuvi/readability-lab-cli</code><span class="copy"><button type="button" class="copy-button" command="--copy" commandfor="cmd-project-install">Copy<span class="sr"> command: npm install --save-dev @camasuvi/readability-lab-cli</span></button><span class="tip" role="status"></span></span></div>
-          <div class="slug"><span class="step">Step 2 · inspect</span><code id="cmd-project-inspect">npx @camasuvi/readability-lab-cli check https://example.com --out reports/demo --share-link</code><span class="copy"><button type="button" class="copy-button" command="--copy" commandfor="cmd-project-inspect">Copy<span class="sr"> command: npx @camasuvi/readability-lab-cli check https://example.com --out reports/demo --share-link</span></button><span class="tip" role="status"></span></span></div>
+          <div class="slug"><span class="step">Step 2 · inspect</span><code id="cmd-project-inspect">npx @camasuvi/readability-lab-cli check https://example.com --out reports/demo</code><span class="copy"><button type="button" class="copy-button" command="--copy" commandfor="cmd-project-inspect">Copy<span class="sr"> command: npx @camasuvi/readability-lab-cli check https://example.com --out reports/demo</span></button><span class="tip" role="status"></span></span></div>
         </div>
         <div role="tabpanel" id="panel-global" aria-labelledby="mode-global" hidden="until-found">
           <h3 class="mode-title" hidden>Global</h3>
           <p class="mode-note">Puts <code>rlab</code> on your path for every folder.</p>
           <div class="slug"><span class="step">Step 1 · install</span><code id="cmd-global-install">npm install -g @camasuvi/readability-lab-cli</code><span class="copy"><button type="button" class="copy-button" command="--copy" commandfor="cmd-global-install">Copy<span class="sr"> command: npm install -g @camasuvi/readability-lab-cli</span></button><span class="tip" role="status"></span></span></div>
-          <div class="slug"><span class="step">Step 2 · inspect</span><code id="cmd-global-inspect">rlab check https://example.com --out reports/demo --share-link</code><span class="copy"><button type="button" class="copy-button" command="--copy" commandfor="cmd-global-inspect">Copy<span class="sr"> command: rlab check https://example.com --out reports/demo --share-link</span></button><span class="tip" role="status"></span></span></div>
+          <div class="slug"><span class="step">Step 2 · inspect</span><code id="cmd-global-inspect">rlab check https://example.com --out reports/demo</code><span class="copy"><button type="button" class="copy-button" command="--copy" commandfor="cmd-global-inspect">Copy<span class="sr"> command: rlab check https://example.com --out reports/demo</span></button><span class="tip" role="status"></span></span></div>
         </div>
         <div role="tabpanel" id="panel-npx" aria-labelledby="mode-npx" hidden="until-found">
           <h3 class="mode-title" hidden>No install</h3>
           <p class="mode-note">Nothing to install. npm fetches the CLI on first use and caches it.</p>
-          <div class="slug"><span class="step">Step 1 · inspect</span><code id="cmd-npx-inspect">npx -y @camasuvi/readability-lab-cli check https://example.com --out reports/demo --share-link</code><span class="copy"><button type="button" class="copy-button" command="--copy" commandfor="cmd-npx-inspect">Copy<span class="sr"> command: npx -y @camasuvi/readability-lab-cli check https://example.com --out reports/demo --share-link</span></button><span class="tip" role="status"></span></span></div>
+          <div class="slug"><span class="step">Step 1 · inspect</span><code id="cmd-npx-inspect">npx -y @camasuvi/readability-lab-cli check https://example.com --out reports/demo</code><span class="copy"><button type="button" class="copy-button" command="--copy" commandfor="cmd-npx-inspect">Copy<span class="sr"> command: npx -y @camasuvi/readability-lab-cli check https://example.com --out reports/demo</span></button><span class="tip" role="status"></span></span></div>
         </div>
       </div>
 

@@ -19,8 +19,6 @@ const VIEW_CSS = `
 .report .target-line { color: var(--ink); margin-top: 14px }
 .report .meta { font: 500 1rem/1.5 var(--sign); color: var(--body); margin-top: 10px }
 .report .note { margin-top: 16px; padding-left: 14px; border-left: 3px solid var(--line) }
-.report .copy-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 22px }
-.report .copy-status { font: 500 1rem/1.4 var(--sign); color: var(--ink) }
 .report .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 12px; margin-top: 8px }
 .report .stat { background: var(--stage); border-radius: 10px; padding: 14px 16px; border: 1px solid var(--line) }
 .report .stat dt { font: 500 1rem/1.35 var(--sign); color: var(--body) }
@@ -60,8 +58,6 @@ const VIEW_CSS = `
 .report .swatch { display: inline-block; width: .85em; height: .85em; border-radius: 3px; background: var(--c); border: 1px solid var(--line); vertical-align: -.1em; margin-right: 6px }
 .report details { border-block: 1px solid var(--line); margin-top: 20px; padding-block: 10px }
 .report summary { font: 500 1.0625rem/1.4 var(--sign); color: var(--ink); padding-block: 4px }
-.report .check-row { display: flex; align-items: center; gap: 10px; margin-top: 18px; font: 500 1rem/1.45 var(--sign); color: var(--ink); max-width: 50ch }
-.report .check-row input { width: 20px; height: 20px; flex: none }
 .report .dropzone { margin-top: 16px; padding: 24px; border: 2px dashed var(--line); border-radius: 12px; background: var(--stage); display: flex; flex-direction: column; align-items: flex-start; gap: 12px }
 .report .dropzone.over { border-color: var(--ink) }
 .report .dropzone:has(.file-input:focus-visible) label.pill { outline: 3px solid var(--ink); outline-offset: 4px }
@@ -80,7 +76,7 @@ export function viewPage({ siteStyle, script }) {
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
-<title>Shared report · Readability Lab</title>
+<title>Report viewer · Readability Lab</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%23111113'/%3E%3Cpath d='M5 9h5v22H5zm8 0h5v22h-5zm7 1 5-2 9 21-5 2z' fill='white'/%3E%3C/svg%3E">
 ${siteStyle}
 <style>${VIEW_CSS}</style>
@@ -90,7 +86,7 @@ ${siteStyle}
   <noscript>
     <section class="panel">
       <a href="../" class="back-link">← Readability Lab</a>
-      <h1>Shared report <span>viewer.</span></h1>
+      <h1>Report <span>viewer.</span></h1>
       <p>This viewer decodes the report summary locally in your browser and requires JavaScript. Run <code>rlab inspect &lt;url&gt; --out reports/demo</code> and open <code>report.html</code> instead.</p>
     </section>
   </noscript>

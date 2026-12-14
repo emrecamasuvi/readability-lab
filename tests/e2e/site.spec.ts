@@ -1,12 +1,11 @@
 // Website (production build): strict hash-based CSP + Trusted Types, copy buttons, X-ray, stress test.
-import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { deflateRawSync } from "node:zlib";
 import { expect, test } from "@playwright/test";
-import { inspectPage, inspectUrl, nodeZlibCodec } from "../../packages/cli/dist/index.js";
-import { buildReport, buildShareSummary, encodeReportShare, encodeShareSummary, gate, toBase64Url, type Observation, type Scenario } from "../../packages/core/dist/index.js";
+import { inspectPage, inspectUrl } from "../../packages/cli/dist/index.js";
+import { buildReport, buildShareSummary, encodeReportShare, encodeShareSummary, gate, toBase64Url, webStreamCodec, type Observation, type Scenario } from "../../packages/core/dist/index.js";
 
 const SITE = "http://localhost:4330/";
 const VIEW = `${SITE}view/`;
@@ -35,7 +34,7 @@ test("runs under its strict CSP and Trusted Types without violations", async ({ 
 test("copy buttons copy their command and announce the result", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto(SITE);
-  const command = "npx @camasuvi/readability-lab-cli check https://example.com --out reports/demo --share-link";
+  const command = "npx @camasuvi/readability-lab-cli check https://example.com --out reports/demo";
   const button = page.getByRole("button", { name: `Copy command: ${command}` });
   await button.click();
   await expect(button.locator("xpath=following-sibling::*[@role='status']")).toHaveText(/Copied/);
@@ -86,18 +85,18 @@ test("quick start switches between project, global and one-off commands", async 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(SITE);
   const tabs = page.getByRole("tablist", { name: "Where to run the CLI" });
-  await expect(page.locator("#cmd-project-inspect")).toHaveText("npx @camasuvi/readability-lab-cli check https://example.com --out reports/demo --share-link");
+  await expect(page.locator("#cmd-project-inspect")).toHaveText("npx @camasuvi/readability-lab-cli check https://example.com --out reports/demo");
   // The CLI downloads Chromium on first run, so no route lists a separate browser step.
   await expect(page.locator(".slug .step", { hasText: "browser" })).toHaveCount(0);
   await expect(page.locator("#cmd-global-inspect")).toBeHidden();
   await tabs.getByRole("tab", { name: "Global" }).click();
   await expect(tabs.getByRole("tab", { name: "Global" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.locator("#cmd-global-inspect")).toHaveText("rlab check https://example.com --out reports/demo --share-link");
+  await expect(page.locator("#cmd-global-inspect")).toHaveText("rlab check https://example.com --out reports/demo");
   await expect(page.locator("#cmd-project-inspect")).toBeHidden();
   // Selection follows focus: arrow keys move to the next tab and show its panel.
   await page.keyboard.press("ArrowRight");
   await expect(tabs.getByRole("tab", { name: "No install" })).toBeFocused();
-  await expect(page.locator("#cmd-npx-inspect")).toHaveText("npx -y @camasuvi/readability-lab-cli check https://example.com --out reports/demo --share-link");
+  await expect(page.locator("#cmd-npx-inspect")).toHaveText("npx -y @camasuvi/readability-lab-cli check https://example.com --out reports/demo");
   await expect(page.locator("#cmd-global-inspect")).toBeHidden();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
@@ -282,13 +281,13 @@ function makeViewerReport() {
 }
 
 test.describe("report summary #hash viewer (/view/)", () => {
-  test("renders a real CLI share link under strict CSP + Trusted Types with zero extra requests", async ({ page }) => {
+  test("renders a share link under strict CSP + Trusted Types with zero extra requests", async ({ page }) => {
     const dir = mkdtempSync(join(tmpdir(), "rl-view-cli-"));
     const report = makeViewerReport();
     const file = join(dir, "report.json");
     writeFileSync(file, JSON.stringify(report));
     try {
-      const url = execFileSync("node", ["packages/cli/bin/rlab.mjs", "share", file, "--base-url", VIEW], { stdio: "pipe" }).toString().trim();
+      const url = `${VIEW}#${await encodeReportShare(report, { codec: webStreamCodec() })}`;
       const problems: string[] = [];
       const extraRequests: string[] = [];
       page.on("console", (m) => { if (m.type() === "error" || /Content Security Policy|TrustedHTML|Trusted Type/i.test(m.text())) problems.push(m.text()); });
@@ -318,7 +317,7 @@ test.describe("report summary #hash viewer (/view/)", () => {
     summary.tg.u = "javascript:alert(1)";
     summary.a[0]!.x = '<img src=x onerror="alert(1)">';
     summary.a[0]!.i = ["C-CPL-001"];
-    const frag = await encodeShareSummary(summary, nodeZlibCodec());
+    const frag = await encodeShareSummary(summary, webStreamCodec());
     await page.goto(`${VIEW}#${frag}`);
     await expect(page.locator("main.report")).toHaveAttribute("data-state", "rendered");
     expect(await page.locator('a[href^="javascript:"]').count()).toBe(0);
@@ -346,12 +345,10 @@ test.describe("report summary #hash viewer (/view/)", () => {
     try {
       await page.locator("#report-file-input").setInputFiles(file);
       await expect(page.locator("main.report")).toHaveAttribute("data-state", "rendered");
-      expect(page.url()).toContain("#v1.");
-      // Privacy checkbox is checked by default: text samples omitted.
-      await expect(page.locator("main.report")).not.toContainText("Caption note");
-      await page.getByRole("button", { name: "Copy share link" }).click();
-      await expect(page.locator('.copy-status[role="status"]')).toHaveText(/Copied/);
-      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(page.url());
+      // A local file renders in place: no summary in the address bar and no link to copy.
+      expect(page.url()).not.toContain("#v1.");
+      await expect(page.getByRole("button", { name: /share link/i })).toHaveCount(0);
+      await expect(page.locator("main.report")).toContainText("nothing was uploaded");
 
       // Drag and drop on a fresh empty page.
       await page.goto(VIEW);
@@ -370,7 +367,7 @@ test.describe("report summary #hash viewer (/view/)", () => {
 
   test("stays responsive with keyboard-scrollable table in light and dark mode across 1440/390/320px", async ({ page }) => {
     const report = makeViewerReport();
-    const frag = await encodeReportShare(report, { gate: gate(report.findings, undefined, "2026-12-14"), codec: nodeZlibCodec() });
+    const frag = await encodeReportShare(report, { gate: gate(report.findings, undefined, "2026-12-14"), codec: webStreamCodec() });
     for (const colorScheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme });
       for (const width of [1440, 390, 320]) {
@@ -390,7 +387,7 @@ test.describe("report summary #hash viewer (/view/)", () => {
 
   test("dogfoods Readability Lab's own accessibility and typography checks on /view/ in light and dark mode", async () => {
     const report = makeViewerReport();
-    const frag = await encodeReportShare(report, { gate: gate(report.findings, undefined, "2026-12-14"), codec: nodeZlibCodec() });
+    const frag = await encodeReportShare(report, { gate: gate(report.findings, undefined, "2026-12-14"), codec: webStreamCodec() });
     for (const colorScheme of ["light", "dark"] as const) {
       const { report: dogfood, operationalErrors } = await inspectUrl({
         target: `${VIEW}#${frag}`,

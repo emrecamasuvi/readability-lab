@@ -1,8 +1,3 @@
-import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import { deflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import {
@@ -22,10 +17,7 @@ import {
   type Report,
   type Scenario,
 } from "../../packages/core/src/index.js";
-import { nodeZlibCodec } from "../../packages/cli/src/share.js";
 
-const here = fileURLToPath(new URL(".", import.meta.url));
-const cliBin = resolve(here, "../../packages/cli/bin/rlab.mjs");
 
 const scen = (id: string, kind: Scenario["kind"]): Scenario => ({
   id,
@@ -79,16 +71,13 @@ function hasKey(obj: unknown, key: string): boolean {
 }
 
 describe("share summary codec", () => {
-  it("round-trips a report summary under 3000 chars and matches Web Streams / Node zlib codecs interchangeably", async () => {
+  it("round-trips a report summary under 3000 chars", async () => {
     const r = sampleReport();
     const g = gate(r.findings, undefined, "2026-12-14");
     const built = buildShareSummary(r, { gate: g });
     const fragWeb = await encodeReportShare(r, { gate: g, codec: webStreamCodec() });
-    const fragNode = await encodeReportShare(r, { gate: g, codec: nodeZlibCodec() });
     expect(fragWeb.length).toBeLessThanOrEqual(3000);
-    expect(fragNode.length).toBeLessThanOrEqual(3000);
-    expect(await decodeReportShare(fragWeb, nodeZlibCodec())).toEqual(built);
-    expect(await decodeReportShare(fragNode, webStreamCodec())).toEqual(built);
+    expect(await decodeReportShare(fragWeb, webStreamCodec())).toEqual(built);
     expect(shareUrl(fragWeb)).toBe(`${DEFAULT_VIEWER_URL}#${fragWeb}`);
   });
 
@@ -140,7 +129,7 @@ describe("share summary codec", () => {
       scenarios: [scen("baseline", "baseline")],
       observations,
     });
-    const frag = await encodeReportShare(repetitive, { codec: nodeZlibCodec() });
+    const frag = await encodeReportShare(repetitive, { codec: webStreamCodec() });
     expect(frag.length).toBeLessThanOrEqual(MAX_FRAGMENT);
     const decoded = await decodeReportShare(frag, webStreamCodec());
     expect(decoded.n.R).toBe(350);
@@ -191,7 +180,7 @@ describe("share summary codec", () => {
       scenarios: [scen("baseline", "baseline")],
       observations,
     });
-    const frag = await encodeReportShare(huge, { codec: nodeZlibCodec(), maxFragment: 1600 });
+    const frag = await encodeReportShare(huge, { codec: webStreamCodec(), maxFragment: 1600 });
     expect(frag.length).toBeLessThanOrEqual(1600);
     const decoded = await decodeReportShare(frag, webStreamCodec());
     expect(decoded.n.F).toBe(300);
@@ -230,29 +219,4 @@ describe("share summary codec", () => {
     expect(decoded.a[0]!.i).toEqual(["C-CONTRAST-001"]);
   });
 
-  it("CLI rlab share outputs a valid URL, supports --json, and rejects bad --base-url", () => {
-    const dir = mkdtempSync(join(tmpdir(), "rl-share-"));
-    const file = join(dir, "report.json");
-    writeFileSync(file, JSON.stringify(sampleReport()));
-    try {
-      const out = execFileSync("node", [cliBin, "share", file], { stdio: "pipe" }).toString().trim();
-      expect(out.split("\n")).toHaveLength(1);
-      expect(out.startsWith(`${DEFAULT_VIEWER_URL}#v1.`)).toBe(true);
-
-      const j = JSON.parse(execFileSync("node", [cliBin, "share", file, "--gate", "--json"], { stdio: "pipe" }).toString()) as { url: string; fragmentChars: number; urlChars: number; truncated: boolean; redacted: string[] };
-      expect(j.fragmentChars).toBeGreaterThan(20);
-      expect(j.urlChars).toBe(j.url.length);
-      expect(j.redacted).toEqual(["query"]);
-
-      let badCode = 0;
-      try {
-        execFileSync("node", [cliBin, "share", file, "--base-url", "http://evil.example/"], { stdio: "pipe" });
-      } catch (e) {
-        badCode = (e as { status: number }).status;
-      }
-      expect(badCode).toBe(2);
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
-  });
 });

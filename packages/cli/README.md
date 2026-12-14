@@ -12,8 +12,7 @@ On first CLI run, `rlab` automatically downloads the matching Playwright Chromiu
 Installed globally (`npm install -g`), the command is `rlab`. Without installing, run `npx -y @camasuvi/readability-lab-cli`. Add `--selector <css>` to measure one region of the page.
 
 - `rlab inspect <url|file>` measures the reading region and writes `report.json`, `report.md` and `report.html`.
-- `rlab check <url|file>` also runs WCAG 1.4.12 text spacing, 1.4.10 reflow at 320 CSS px and a 200% zoom approximation, then applies your policy. Add `--share-link` to print a client-side `#hash` summary URL.
-- `rlab share <report.json>` encodes a saved report into a zero-server `#hash` summary link (`https://camasuvi.net/readability/view/#v1.…`). Text samples and URL query strings are stripped by default; pass `--include-text` to include them.
+- `rlab check <url|file>` also runs WCAG 1.4.12 text spacing, 1.4.10 reflow at 320 CSS px and a 200% zoom approximation, then applies your policy.
 - `rlab install-browser [--browser chromium|firefox|webkit] [--with-deps]` downloads the matching Playwright browser explicitly.
 - `rlab compare <before.json> <after.json>` says what changed and whether the two runs are comparable.
 - `rlab recipe css|tokens|spec|validate <recipe.json>`, `rlab claims`, `rlab claim <ID>`.

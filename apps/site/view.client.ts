@@ -162,21 +162,6 @@ function renderAaaTable(rows: ShareAaaRow[]): HTMLElement {
   return h("div", { class: "table-wrap", role: "region", tabindex: "0", "aria-labelledby": capId }, table);
 }
 
-function copyButton(getText: () => string, label = "Copy share link"): HTMLElement {
-  const status = h("span", { class: "copy-status", role: "status", "aria-live": "polite" });
-  const btn = h("button", { type: "button", class: "pill primary" }, label);
-  btn.addEventListener("click", async () => {
-    const val = getText();
-    try {
-      await navigator.clipboard.writeText(val);
-      status.textContent = "Copied link";
-    } catch {
-      status.textContent = "Copy failed — copy the address bar instead.";
-    }
-  });
-  return h("div", { class: "copy-row" }, btn, status);
-}
-
 function isReportJson(raw: unknown): raw is Report {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return false;
   const r = raw as Record<string, unknown>;
@@ -199,14 +184,11 @@ function renderEmptyPanel(main: HTMLElement, heading = "Open a report.json local
     h(
       "p",
       null,
-      "Drop a saved report.json file below or choose one from disk to view its summary and generate a zero-server share link. The file is read locally in your browser and never uploaded.",
+      "Drop a report.json saved by rlab below, or choose one from disk, to view its summary. The file is read locally in your browser and never uploaded.",
     ),
   );
 
   const errBox = h("p", { class: "upload-error", role: "alert" });
-  const privId = "share-privacy-opt";
-  const privInput = h("input", { id: privId, type: "checkbox", checked: true }) as HTMLInputElement;
-  const privLabel = h("label", { class: "check-row", for: privId }, privInput, "Remove text samples, page title, and URL query strings from the share link");
 
   const fileId = "report-file-input";
   const fileInput = h("input", { id: fileId, type: "file", accept: ".json,application/json", class: "file-input" }) as HTMLInputElement;
@@ -237,13 +219,16 @@ function renderEmptyPanel(main: HTMLElement, heading = "Open a report.json local
       return;
     }
     try {
-      const frag = await encodeReportShare(parsed, { privacy: privInput.checked });
-      history.replaceState(null, "", `#${frag}`);
-      await renderFromHash(main, true);
+      // Round-trip through the share codec in memory so a local file gets the same validation and
+      // size limits as a link, but never write it to the address bar: no long URL to copy by mistake.
+      const summary = await decodeReportShare(await encodeReportShare(parsed, { privacy: false }));
+      renderSeq++;
+      if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+      renderSummary(main, summary, true, "file");
     } catch (e) {
       if (e instanceof ShareDecodeError) errBox.textContent = e.message;
       else if (e instanceof TypeError) errBox.textContent = "That report.json has invalid or incomplete fields.";
-      else errBox.textContent = "Could not encode a share link in this browser.";
+      else errBox.textContent = "Could not read that report in this browser.";
     }
   }
 
@@ -259,7 +244,7 @@ function renderEmptyPanel(main: HTMLElement, heading = "Open a report.json local
     void handleFile(ev.dataTransfer?.files?.[0]);
   });
 
-  panel.append(privLabel, dropZone, errBox);
+  panel.append(dropZone, errBox);
   return panel;
 }
 
@@ -425,14 +410,15 @@ function renderExamSheet(s: ShareSummaryV1): HTMLElement {
   );
 }
 
-function renderSummary(main: HTMLElement, s: ShareSummaryV1, focusHeading: boolean): void {
+function renderSummary(main: HTMLElement, s: ShareSummaryV1, focusHeading: boolean, source: "link" | "file" = "link"): void {
   main.replaceChildren();
-  const titleText = s.tg.ti ? `${s.tg.ti} · Shared report · Readability Lab` : "Shared report · Readability Lab";
+  const kind = source === "file" ? "Report" : "Shared report";
+  const titleText = s.tg.ti ? `${s.tg.ti} · ${kind} · Readability Lab` : `${kind} · Readability Lab`;
   document.title = titleText;
 
   // 1. Header panel
   const v = verdictText(s);
-  const h1 = h("h1", { tabindex: "-1" }, "Shared report ", h("span", null, "summary."));
+  const h1 = h("h1", { tabindex: "-1" }, `${kind} `, h("span", null, "summary."));
   const targetLine = h("p", { class: "target-line" }, h("strong", null, "Target: "));
   const httpHref = safeHttpUrl(s.tg.u);
   if (httpHref) {
@@ -462,9 +448,10 @@ function renderSummary(main: HTMLElement, s: ShareSummaryV1, focusHeading: boole
     h(
       "p",
       { class: "note" },
-      "Unsigned summary: this page displays whatever the link's creator encoded in the URL; it is not verified by Readability Lab. Automated checks describe only what was tested, not complete accessibility conformance.",
+      source === "file"
+        ? "Read from your local report.json; nothing was uploaded. Automated checks describe only what was tested, not complete accessibility conformance."
+        : "Unsigned summary: this page displays whatever the link's creator encoded in the URL; it is not verified by Readability Lab. Automated checks describe only what was tested, not complete accessibility conformance.",
     ),
-    copyButton(() => location.href, "Copy share link"),
   );
   main.append(header);
 
@@ -627,17 +614,17 @@ async function renderFromHash(main: HTMLElement, focusHeading = false): Promise<
   const token = ++renderSeq;
   const hash = location.hash;
   if (!hash || hash === "#") {
-    document.title = "Shared report · Readability Lab";
+    document.title = "Report viewer · Readability Lab";
     main.replaceChildren(
       h(
         "header",
         { class: "panel" },
         h("a", { href: "../", class: "back-link" }, "← Readability Lab"),
-        h("h1", null, "Shared report ", h("span", null, "viewer.")),
+        h("h1", null, "Report ", h("span", null, "viewer.")),
         h(
           "p",
           null,
-          "Readability Lab share links carry a compressed report summary in the # fragment of the URL. Nothing is uploaded to a server; decoding runs completely in your browser.",
+          "Open a report.json from rlab to read its summary here. Everything runs in your browser; nothing is uploaded. For the full report, open the report.html that rlab wrote next to it.",
         ),
       ),
       renderEmptyPanel(main),
