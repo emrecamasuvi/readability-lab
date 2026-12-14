@@ -302,8 +302,9 @@ test.describe("report summary #hash viewer (/view/)", () => {
       await expect(page.locator("main.report")).toContainText("Unsigned summary");
       await expect(page.locator("main.report")).toContainText("64 ch");
       await expect(page.locator("main.report")).toContainText("Contrast 3.1:1 is below 4.5:1");
-      await expect(page.locator("main.report table tbody tr")).toHaveCount(1);
-      await expect(page.locator("main.report table thead th").first()).toHaveText("Colours");
+      await expect(page.locator("main.report .sheet-table tbody tr").first()).toContainText("1.4.3");
+      await expect(page.locator("main.report .review table tbody tr")).toHaveCount(1);
+      await expect(page.locator("main.report .review table thead th").first()).toHaveText("Colours");
       expect(problems).toEqual([]);
       expect(extraRequests).toEqual([]);
     } finally {
@@ -378,7 +379,7 @@ test.describe("report summary #hash viewer (/view/)", () => {
         expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
       }
       await page.setViewportSize({ width: 320, height: 860 });
-      const wrap = page.locator(".table-wrap");
+      const wrap = page.locator("main.report .review .table-wrap");
       await wrap.focus();
       await expect(wrap).toBeFocused();
       await page.keyboard.press("ArrowRight");

@@ -24,19 +24,35 @@ const VIEW_CSS = `
 .report .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 12px; margin-top: 8px }
 .report .stat { background: var(--stage); border-radius: 10px; padding: 14px 16px; border: 1px solid var(--line) }
 .report .stat dt { font: 500 1rem/1.35 var(--sign); color: var(--body) }
-.report .stat dd { margin-top: 6px; font: 600 1.35rem/1.25 var(--sign); color: var(--ink); font-variant-numeric: tabular-nums; max-width: none }
+.report .stat dd { margin-top: 6px; font: 600 1.35rem/1.25 var(--figure); letter-spacing: -.008em; color: var(--ink); font-variant-numeric: lining-nums proportional-nums; max-width: none }
+@media (prefers-color-scheme: dark) {
+  .report .stat dd { font-weight: 500; letter-spacing: 0 }
+}
 .report .stat .sub { display: block; margin-top: 4px; font: 400 1rem/1.4 var(--sign); color: var(--body) }
 .report .finding { padding: 18px 0; border-top: 1px solid var(--line) }
 .report .finding:first-of-type { border-top: 0; padding-top: 6px }
 .report .finding .meta { margin-top: 0; margin-bottom: 6px }
 .report .excerpt, .report .selector, .report .claims { margin-top: 8px }
-.report .table-wrap { overflow: auto; max-inline-size: 100%; max-block-size: min(500px, 80vh); margin-top: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel) }
+.report .table-wrap { overflow: auto; max-inline-size: 100%; max-block-size: 520px; margin-top: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel) }
+.report .sheet { margin: 4px 0 24px }
+.report .sheet .table-wrap { margin-top: 0; border-radius: 4px; border-inline: 0; border-block: 3px double var(--line); background: var(--panel) }
+.report .sheet-table { min-width: 28rem }
+.report .sheet-table .code-col { color: var(--body); width: 5.5rem }
+.report .sheet-table .mark-col { text-align: right; width: 4.5rem }
+.report .mark { display: inline-block; min-width: 2.4em; text-align: center; font: 600 1rem/1.3 var(--mono); padding: 2px 8px; border-radius: 4px; color: var(--ink); background: var(--stage); border: 1px solid var(--line) }
+.report .mark.pass { background: var(--highlight); color: #17150f; border-color: transparent }
+.report .mark.approx { background: var(--stage); color: var(--ink); border: 1.5px dashed var(--line) }
+.report .mark.rev { background: var(--stage); color: var(--ink); text-decoration: underline 2px var(--cite); text-underline-offset: .2em }
+.report .mark.adv { background: transparent; color: var(--body); border: 1px solid var(--line) }
+.report .mark.fail { background: var(--stage); color: var(--ink); text-decoration: underline wavy 2px var(--pencil); text-underline-offset: .2em; text-decoration-skip-ink: none }
+.report .mark.mute { background: transparent; color: var(--body); border-color: transparent }
+.report .sheet-legend { margin-top: 10px; font: 500 1rem/1.5 var(--sign); color: var(--body); max-width: 50ch }
 .report table { width: 100%; min-width: 34rem; border-collapse: separate; border-spacing: 0; font-size: 1rem; line-height: 1.5; color: var(--ink) }
 .report caption { text-align: left; font: 500 1rem/1.4 var(--sign); padding: 12px 14px; color: var(--ink); border-bottom: 1px solid var(--line) }
 .report thead { position: sticky; inset-block-start: 0; z-index: 2 }
 .report thead th { text-align: left; font: 600 1rem/1.4 var(--sign); padding: 10px 14px; background: var(--stage); border-bottom: 1px solid var(--line); color: var(--ink); white-space: nowrap }
 .report tbody th, .report tbody td { text-align: left; font-weight: 400; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--ink) }
-.report tbody td.num { white-space: nowrap; font-variant-numeric: tabular-nums }
+.report tbody td.num { white-space: nowrap; font-family: var(--mono); font-size: .92em; font-variant-numeric: lining-nums tabular-nums }
 .report tbody th { position: sticky; inset-inline-start: 0; z-index: 1; background: var(--panel) }
 .report tbody tr:last-child th, .report tbody tr:last-child td { border-bottom: 0 }
 .report .swatch { display: inline-block; width: .85em; height: .85em; border-radius: 3px; background: var(--c); border: 1px solid var(--line); vertical-align: -.1em; margin-right: 6px }

@@ -284,6 +284,147 @@ function errorMessageFor(err: unknown): string {
   return "Could not decode this share link.";
 }
 
+interface SheetRow {
+  code: string;
+  name: string;
+  note: string;
+  mark: string;
+  cls: string;
+  markLabel: string;
+}
+
+function buildExamSheet(s: ShareSummaryV1): SheetRow[] {
+  const passTrunc = !!s.fl.trunc?.includes("p");
+  const hasPass = (rule: string) => !!s.p?.some(([r]) => r === rule);
+  const hasFail = (rule: string) => s.a.some((f) => f.r === rule && f.k === "F");
+  const hasReview = (rule: string) => s.a.some((f) => f.r === rule && f.k === "R");
+  const hasAdv = (rule: string) => !!s.h?.some((f) => f.r === rule);
+  const unrun = (fallback = "Not run"): Pick<SheetRow, "mark" | "cls" | "markLabel" | "note"> =>
+    passTrunc
+      ? { mark: "·", cls: "mark mute", markLabel: "Omitted", note: "Summary shortened" }
+      : { mark: "—", cls: "mark mute", markLabel: "Not run", note: fallback };
+
+  const rows: SheetRow[] = [];
+
+  // 1.4.3 Contrast
+  if (s.vd.st === "error") {
+    rows.push({ code: "1.4.3", name: "Text contrast (AA)", ...unrun("Inspection incomplete") });
+  } else if (hasFail("contrast-aa")) {
+    rows.push({ code: "1.4.3", name: "Text contrast (AA)", note: "Below AA minimum on measured text", mark: "F", cls: "mark fail", markLabel: "Failed" });
+  } else if (hasReview("contrast-aa")) {
+    const note = hasPass("contrast-aa") ? "Measured pairs pass AA · manual check needed" : "Manual contrast check needed";
+    rows.push({ code: "1.4.3", name: "Text contrast (AA)", note, mark: "R", cls: "mark rev", markLabel: "Needs review" });
+  } else if (hasPass("contrast-aa")) {
+    rows.push({ code: "1.4.3", name: "Text contrast (AA)", note: s.m.minC !== null ? `Min ${s.m.minC.toFixed(2)}:1 across measured pairs` : "Measured pairs meet AA", mark: "P", cls: "mark pass", markLabel: "Passed" });
+  } else {
+    rows.push({ code: "1.4.3", name: "Text contrast (AA)", ...unrun("Not measured") });
+  }
+
+  // 1.4.12 Text spacing
+  if (hasFail("text-spacing")) {
+    rows.push({ code: "1.4.12", name: "Text spacing", note: "Text clipped under spacing overrides", mark: "F", cls: "mark fail", markLabel: "Failed" });
+  } else if (hasReview("text-spacing")) {
+    rows.push({ code: "1.4.12", name: "Text spacing", note: "Needs review under spacing overrides", mark: "R", cls: "mark rev", markLabel: "Needs review" });
+  } else if (hasPass("text-spacing")) {
+    rows.push({ code: "1.4.12", name: "Text spacing", note: "No content loss detected", mark: "P", cls: "mark pass", markLabel: "Passed" });
+  } else {
+    rows.push({ code: "1.4.12", name: "Text spacing", ...unrun() });
+  }
+
+  // 1.4.10 Reflow 320px
+  if (hasFail("reflow")) {
+    rows.push({ code: "1.4.10", name: "Reflow at 320 px", note: "Forces horizontal scrolling", mark: "F", cls: "mark fail", markLabel: "Failed" });
+  } else if (hasReview("reflow")) {
+    rows.push({ code: "1.4.10", name: "Reflow at 320 px", note: "Needs review at 320 px", mark: "R", cls: "mark rev", markLabel: "Needs review" });
+  } else if (hasPass("reflow")) {
+    rows.push({ code: "1.4.10", name: "Reflow at 320 px", note: "No content loss or horizontal scroll", mark: "P", cls: "mark pass", markLabel: "Passed" });
+  } else {
+    rows.push({ code: "1.4.10", name: "Reflow at 320 px", ...unrun() });
+  }
+
+  // 1.4.4 200% zoom
+  if (hasFail("zoom-200")) {
+    rows.push({ code: "1.4.4", name: "200% page zoom", note: "Content loss detected (approx)", mark: "F", cls: "mark fail", markLabel: "Failed" });
+  } else if (hasReview("zoom-200")) {
+    rows.push({ code: "1.4.4", name: "200% page zoom", note: "Needs manual zoom check", mark: "R", cls: "mark rev", markLabel: "Needs review" });
+  } else if (hasPass("zoom-200")) {
+    rows.push({ code: "1.4.4", name: "200% page zoom", note: "No loss detected (approx)", mark: "P*", cls: "mark approx", markLabel: "Passed (approximation)" });
+  } else {
+    rows.push({ code: "1.4.4", name: "200% page zoom", ...unrun() });
+  }
+
+  // Line length
+  if (s.m.cpl === null) {
+    rows.push({ code: "CPL", name: "Line length", ...unrun("Not measured") });
+  } else if (hasReview("cpl-range")) {
+    rows.push({ code: "CPL", name: "Line length", note: `${s.m.cpl} ch median · mixed layout`, mark: "R", cls: "mark rev", markLabel: "Needs review" });
+  } else if (hasAdv("cpl-range")) {
+    rows.push({ code: "CPL", name: "Line length", note: `${s.m.cpl} ch median · outside 50–75 starting range`, mark: "~", cls: "mark adv", markLabel: "Advisory" });
+  } else {
+    rows.push({ code: "CPL", name: "Line length", note: `${s.m.cpl} ch median · within starting range`, mark: "P", cls: "mark pass", markLabel: "Within starting range" });
+  }
+
+  // Body typography
+  if (s.m.fpx === null && s.m.lh === null) {
+    rows.push({ code: "TYPE", name: "Body size & leading", ...unrun("Not measured") });
+  } else if (hasAdv("font-size-range") || hasAdv("line-height-range")) {
+    rows.push({ code: "TYPE", name: "Body size & leading", note: `${s.m.fpx ?? "?"} px · ${s.m.lh ?? "?"} leading · optional polish`, mark: "~", cls: "mark adv", markLabel: "Advisory" });
+  } else {
+    rows.push({ code: "TYPE", name: "Body size & leading", note: `${s.m.fpx ?? "?"} px · ${s.m.lh ?? "?"} leading`, mark: "P", cls: "mark pass", markLabel: "Within starting range" });
+  }
+
+  // Optional 1.4.6 AAA contrast
+  if (s.aaa?.length) {
+    rows.push({ code: "1.4.6", name: "Enhanced contrast (AAA)", note: `${plural(s.aaa.length, "pair")} below AAA · all pass AA`, mark: "~", cls: "mark adv", markLabel: "Advisory" });
+  } else if (s.m.minC !== null && s.m.minC >= 7 && !hasFail("contrast-aa")) {
+    rows.push({ code: "1.4.6", name: "Enhanced contrast (AAA)", note: `Min ${s.m.minC.toFixed(2)}:1 meets 7:1`, mark: "P", cls: "mark pass", markLabel: "Meets AAA" });
+  }
+
+  return rows;
+}
+
+function renderExamSheet(s: ShareSummaryV1): HTMLElement {
+  const rows = buildExamSheet(s);
+  const capId = "sheet-caption";
+  const tbody = h("tbody");
+  for (const row of rows) {
+    tbody.append(
+      h(
+        "tr",
+        null,
+        h("td", { class: "num code-col" }, h("code", null, row.code)),
+        h("th", { scope: "row" }, row.name),
+        h("td", null, row.note),
+        h("td", { class: "num mark-col" }, h("span", { class: row.cls, title: row.markLabel }, row.mark)),
+      ),
+    );
+  }
+  const table = h(
+    "table",
+    { class: "sheet-table" },
+    h("caption", { id: capId }, "Examination sheet — check-by-check marks (not a composite score)"),
+    h(
+      "thead",
+      null,
+      h(
+        "tr",
+        null,
+        h("th", { scope: "col" }, "Code"),
+        h("th", { scope: "col" }, "Check"),
+        h("th", { scope: "col" }, "Notes"),
+        h("th", { scope: "col" }, "Mark"),
+      ),
+    ),
+    tbody,
+  );
+  return h(
+    "div",
+    { class: "sheet" },
+    h("div", { class: "table-wrap", role: "region", tabindex: "0", "aria-labelledby": capId }, table),
+    h("p", { class: "sheet-legend" }, "Marks: P passed · P* passed (approx) · R human review · ~ optional advisory · F failed · — not run"),
+  );
+}
+
 function renderSummary(main: HTMLElement, s: ShareSummaryV1, focusHeading: boolean): void {
   main.replaceChildren();
   const titleText = s.tg.ti ? `${s.tg.ti} · Shared report · Readability Lab` : "Shared report · Readability Lab";
@@ -357,7 +498,8 @@ function renderSummary(main: HTMLElement, s: ShareSummaryV1, focusHeading: boole
       "section",
       { class: "panel", "aria-labelledby": "measured-h" },
       h("div", { class: "index" }, h("span", null, "Measured")),
-      h("h2", { id: "measured-h" }, "Baseline ", h("span", null, "measurements.")),
+      h("h2", { id: "measured-h" }, "Examination ", h("span", null, "sheet.")),
+      renderExamSheet(s),
       stats,
     ),
   );
