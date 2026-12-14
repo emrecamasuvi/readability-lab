@@ -17,7 +17,10 @@
 - Detect gradient- and image-filled text (`background-clip: text`) and transparent text fills conservatively without false AA passes on layered `background-clip` lists.
 - Detect mixed multi-column layouts on auto-detected regions (`cpl-range`) instead of advising wider columns on card layouts, and keep transitions to `needs-review` as unverified in `compareReports`.
 
-**Verified:** build, typecheck, 72 unit tests, 108 Chromium tests, evidence and package checks, Firefox extension lint (0 errors, 4 warnings), all on macOS arm64 with Node 24.13.1. **Approximate:** 200% zoom, font availability. **Untested:** Firefox and WebKit runtime, Safari, screen readers, reading performance with participants.
+- Add `rlab share <report.json> [--gate] [--policy <file>] [--include-text] [--base-url <url>] [--json]` and `--share-link` on `inspect`/`check` to encode zero-server `#v1.…` summary links for `/view/`.
+- Add a static, zero-server `#hash` report summary viewer (`/view/`) matching the website editorial design, enforcing `connect-src 'none'` + Trusted Types, supporting local `report.json` upload/drag-drop, and passing Readability Lab's own accessibility and typography checks.
+
+**Verified:** build, typecheck, 80 unit tests, 113 Chromium tests, evidence and package checks, Firefox extension lint (0 errors, 4 warnings), all on macOS arm64 with Node 24.13.1. **Approximate:** 200% zoom, font availability. **Untested:** Firefox and WebKit runtime, Safari, screen readers, reading performance with participants.
 
 ## 0.2.0 — 2026-12-14
 

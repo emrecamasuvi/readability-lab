@@ -33,6 +33,7 @@ import {
 import { OperationalError, UsageError } from "./errors.js";
 
 export { OperationalError, UsageError } from "./errors.js";
+export { nodeZlibCodec, validateShareBaseUrl } from "./share.js";
 export {
   BROWSERS,
   installArgs,

@@ -4,6 +4,7 @@ export * from "./stats.js";
 export * from "./presentation.js";
 export * from "./rules.js";
 export * from "./report.js";
+export * from "./share.js";
 export * from "./experiments.js";
 export * from "./version.js";
 export * from "./registry/index.js";

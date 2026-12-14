@@ -1,6 +1,8 @@
+import { groupAaa, type AaaRow } from "./aaa.js";
+import { contrastThresholds } from "./color.js";
+import { KIND_LABELS, KIND_ORDER, plural } from "./labels.js";
 import { claimRevisions, getClaim, getRegistry, sourcesForClaims } from "./registry/index.js";
 import { evaluate, getRule, METRICS, sampleMembers, selectorHash, visibleTextChange, type GateResult } from "./rules.js";
-import { contrastThresholds } from "./color.js";
 import type { Recipe, RuleException, TypographySettings } from "./schemas/presentation.js";
 import {
   Policy as PolicySchema,
@@ -13,6 +15,9 @@ import {
   type Scenario,
 } from "./schemas/report.js";
 import { NRQI } from "./version.js";
+
+export { groupAaa, type AaaRow } from "./aaa.js";
+export { KIND_LABELS, KIND_ORDER, plural } from "./labels.js";
 
 export const ALWAYS_NOT_PERFORMED: { check: string; reason: string }[] = [
   { check: "Assistive technology (screen readers, voice control)", reason: "Not automated by this tool." },
@@ -45,10 +50,6 @@ export interface BuildReportInput {
   exceptions?: RuleException[];
   artifacts?: Report["artifacts"];
   uncertainty?: string[];
-}
-
-export function plural(n: number, one: string, many = `${one}s`): string {
-  return `${n} ${n === 1 ? one : many}`;
 }
 
 export function operationalErrors(r: Pick<Report, "observations">): string[] {
@@ -411,18 +412,6 @@ export function compareReports(before: Report, after: Report): ReportComparison 
 /* Rendering                                                            */
 /* ------------------------------------------------------------------ */
 
-export const KIND_LABELS: Record<FindingKind, string> = {
-  "accessibility-failure": "Accessibility failure (check performed)",
-  "needs-review": "Needs review",
-  "heuristic-deviation": "Heuristic deviation (advisory; not an A/AA failure)",
-  "experiment-idea": "Experiment idea",
-  preference: "Preference",
-  "unsupported-check": "Unsupported check",
-  pass: "Pass",
-};
-
-const KIND_ORDER: FindingKind[] = ["accessibility-failure", "needs-review", "heuristic-deviation", "unsupported-check", "preference", "experiment-idea", "pass"];
-
 const esc = (s: unknown) => String(s ?? "").replace(/\|/g, "\\|").replace(/\n/g, " ");
 
 function fmtValue(v: Observation["value"], unit: string | null): string {
@@ -435,56 +424,6 @@ function fmtValue(v: Observation["value"], unit: string | null): string {
 const oneLine = (s: string) => s.replace(/[\u0000-\u001f\u007f\u0085\u2028\u2029]+/g, " ").trim();
 /** Page-controlled text sample safe inside a Markdown code span (backticks cannot close it). */
 const mdSample = (s: string) => oneLine(s).slice(0, 80).replace(/`/g, "'");
-
-interface AaaRow {
-  textSample: string | null;
-  fg: string;
-  bg: string;
-  ratio: string;
-  target: string;
-  elements: number;
-  selector: string;
-}
-
-function groupAaa(findings: Finding[], observations: Observation[], policy: Report["policy"]): AaaRow[] {
-  const byId = new Map(observations.map((o) => [o.id, o]));
-  const rows = new Map<string, AaaRow>();
-  for (const f of findings) {
-    const obs = f.observationIds.length ? byId.get(f.observationIds[0]!) : undefined;
-    const d = (obs?.details ?? {}) as { fg?: string; bg?: string; large?: boolean; elementCount?: number };
-    const fg = d.fg ?? "?";
-    const bg = d.bg ?? "?";
-    const ratioNum = typeof obs?.value === "number" ? obs.value : null;
-    const ratio = ratioNum !== null ? `${ratioNum.toFixed(2)}:1` : /Contrast ([\d.]+:1)/.exec(f.title)?.[1] ?? "?";
-    let target = "";
-    if (policy && obs) {
-      const th = contrastThresholds(!!d.large);
-      const t = Math.max(th.AA, Math.round(policy.contrastTarget * (d.large ? 4.5 / 7 : 1) * 100) / 100);
-      const goal = policy.conformanceTarget === "AAA" && ratioNum !== null && ratioNum < th.AAA ? th.AAA : t;
-      target = `${goal}:1`;
-    } else {
-      target = /not ([\d.]+:1)/.exec(f.title)?.[1] ?? "";
-    }
-    const count = Number(d.elementCount ?? 1) || 1;
-    const key = `${fg}|${bg}|${ratio}|${target}`;
-    const prev = rows.get(key);
-    if (prev) {
-      prev.elements += count;
-      if (!prev.textSample && (f.element?.textSample ?? obs?.element?.textSample)) prev.textSample = f.element?.textSample ?? obs?.element?.textSample ?? null;
-    } else {
-      rows.set(key, {
-        textSample: f.element?.textSample ?? obs?.element?.textSample ?? null,
-        fg,
-        bg,
-        ratio,
-        target,
-        elements: count,
-        selector: f.element?.selector ?? obs?.element?.selector ?? "",
-      });
-    }
-  }
-  return [...rows.values()];
-}
 
 function renderFindingBullets(L: string[], fs: Finding[], regionSelector: string | null): void {
   for (const f of fs) {

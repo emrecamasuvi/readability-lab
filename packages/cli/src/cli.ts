@@ -4,7 +4,10 @@ import { parseArgs } from "node:util";
 import {
   comparisonToMarkdown,
   compareReports,
+  decodeReportShare,
+  DEFAULT_VIEWER_URL,
   dependentsOfClaim,
+  encodeReportShare,
   gate,
   getClaim,
   getRegistry,
@@ -21,12 +24,13 @@ import {
   Report,
   reportToMarkdown,
   searchClaims,
+  shareUrl,
   staleClaimReferences,
   VERSION,
   designSpec,
   type ClaimKind,
 } from "@camasuvi/readability-lab-core";
-import { ALL_SCENARIOS, BROWSERS, UsageError, installBrowser, inspectUrl, loadJson, parseViewport, type BrowserKind, type ScenarioKind } from "./index.js";
+import { ALL_SCENARIOS, BROWSERS, UsageError, installBrowser, inspectUrl, loadJson, nodeZlibCodec, parseViewport, validateShareBaseUrl, type BrowserKind, type ScenarioKind } from "./index.js";
 
 const INSPECT_OPTIONS = `Inspect/check options:
   --selector, -s <css>      Reading region (recommended). Without it, the region is auto-detected.
@@ -44,6 +48,9 @@ const INSPECT_OPTIONS = `Inspect/check options:
   --wait-for <css>          Wait for a selector (dynamic content)
   --wait-ms <n>             Extra wait after load
   --allow-http-errors       Inspect the document even if the server answers 4xx/5xx (default: exit 3)
+  --share-link              Print a client-side #hash summary URL (nothing uploaded; strips text samples/titles unless --include-text)
+  --include-text            Keep text samples, page title, and URL query strings inside --share-link
+  --base-url <url>          Viewer base URL for --share-link (default: ${DEFAULT_VIEWER_URL})
   --json                    Print the JSON report to stdout`;
 
 const HELP = `rlab ${VERSION} — Readability Lab command line
@@ -51,6 +58,7 @@ const HELP = `rlab ${VERSION} — Readability Lab command line
 Usage:
   rlab inspect <url|file> [options]     Measure a reading region in a real browser and write a report
   rlab check <url|file> [options]       Inspect + apply project policy; exit 1 on policy failure (CI)
+  rlab share <report.json> [options]    Encode a report into a zero-server #hash summary link
   rlab install-browser [options]        Download the matching Playwright browser (chromium headless shell by default)
   rlab compare <before.json> <after.json> [--out file.md]
   rlab recipe css|tokens|spec|validate <recipe.json> [--scope sel]
@@ -68,6 +76,7 @@ Automated checks cover only what the report lists under "performed". They are no
 const COMMAND_HELP: Record<string, string> = {
   inspect: `Usage: rlab inspect <url|file> [options]\n\nMeasure a reading region in a real browser and write a report.\n\n${INSPECT_OPTIONS}`,
   check: `Usage: rlab check <url|file> [options]\n\nInspect a page, apply project policy, and exit 1 on policy failure (CI).\n\n${INSPECT_OPTIONS}`,
+  share: `Usage: rlab share <report.json> [--gate] [--policy <file>] [--include-text] [--base-url <url>] [--json]\n\nEncode a saved report.json into a client-side #hash summary link (no network upload).\nText samples, page title, and URL query strings are stripped by default; pass --include-text to keep them.\n\nOptions:\n  --gate             Evaluate the report's policy gate and include its verdict\n  --policy <file>    Evaluate with an explicit policy file (implies --gate)\n  --include-text     Keep element text samples, page title, and URL query strings in the fragment\n  --base-url <url>   Viewer base URL (default: ${DEFAULT_VIEWER_URL})\n  --json             Print { url, fragmentChars, urlChars, truncated, redacted } as JSON`,
   "install-browser": `Usage: rlab install-browser [chromium|firefox|webkit] [options]\n\nDownload the browser build matching this CLI's Playwright version.\n\nOptions:\n  --browser <b>   chromium (default, headless shell) | firefox | webkit\n  --with-deps     Also install OS system dependencies (Linux, may need sudo)`,
   compare: `Usage: rlab compare <before.json> <after.json> [--out file.md] [--json]\n\nCompare two report.json files and separate resolved, introduced, untested and unverified findings.`,
   recipe: `Usage: rlab recipe css|tokens|spec|validate <recipe.json> [--scope sel] [--important]\n\nExport a publisher recipe to CSS, design tokens or a spec, or validate claim references.`,
@@ -114,10 +123,15 @@ async function inspectCommand(args: string[], isCheck: boolean): Promise<number>
       json: { type: "boolean" },
       "color-scheme": { type: "string" },
       "allow-http-errors": { type: "boolean" },
+      "share-link": { type: "boolean" },
+      "include-text": { type: "boolean" },
+      "base-url": { type: "string" },
     },
   });
   const target = positionals[0];
   if (!target) throw new UsageError("Missing <url|file>.");
+  if (values["include-text"] && !values["share-link"]) throw new UsageError("--include-text can only be used with --share-link.");
+  const shareBaseUrl = values["base-url"] ? validateShareBaseUrl(values["base-url"]) : DEFAULT_VIEWER_URL;
   if (values["color-scheme"] && !["light", "dark"].includes(values["color-scheme"])) throw new UsageError(`Unknown color scheme "${values["color-scheme"]}". Use light or dark.`);
   if (values["wait-ms"] && !(Number.isFinite(Number(values["wait-ms"])) && Number(values["wait-ms"]) >= 0)) throw new UsageError(`--wait-ms needs a number of milliseconds, got "${values["wait-ms"]}".`);
   const policy = values.policy ? Policy.parse(loadJson(values.policy)) : undefined;
@@ -171,6 +185,16 @@ async function inspectCommand(args: string[], isCheck: boolean): Promise<number>
         console.log(`Policy: ${g.status.toUpperCase()} (${g.failing.length} failing, ${plural(g.warnings.length, "warning")}, ${g.excepted.length} excepted${g.expiredExceptions.length ? `, ${plural(g.expiredExceptions.length, "expired exception")}` : ""})`);
       }
     }
+  }
+  if (values["share-link"]) {
+    const frag = await encodeReportShare(report, {
+      privacy: !values["include-text"],
+      gate: isCheck ? g : undefined,
+      codec: nodeZlibCodec(),
+    });
+    const url = shareUrl(frag, shareBaseUrl);
+    if (values.json) process.stderr.write(`Share: ${url}\n`);
+    else console.log(`Share: ${url}`);
   }
   if (operationalErrors.length) {
     console.error(`Inspection could not run as requested:\n${operationalErrors.map((e) => `  - ${e}`).join("\n")}`);
@@ -260,6 +284,36 @@ function claimCommand(args: string[]): number {
   return 0;
 }
 
+async function shareCommand(args: string[]): Promise<number> {
+  const { values, positionals } = parseArgs({
+    args,
+    allowPositionals: true,
+    options: {
+      gate: { type: "boolean" },
+      policy: { type: "string" },
+      "include-text": { type: "boolean" },
+      "base-url": { type: "string" },
+      json: { type: "boolean" },
+    },
+  });
+  const file = positionals[0];
+  if (!file) throw new UsageError("Usage: rlab share <report.json> [--gate] [--policy <file>] [--include-text] [--base-url <url>] [--json]");
+  const baseUrl = values["base-url"] ? validateShareBaseUrl(values["base-url"]) : DEFAULT_VIEWER_URL;
+  const report = Report.parse(loadJson(file));
+  const explicitPolicy = values.policy ? Policy.parse(loadJson(values.policy)) : undefined;
+  const g = values.gate || explicitPolicy ? gate(report.findings, explicitPolicy ?? report.policy ?? undefined, today()) : undefined;
+  const codec = nodeZlibCodec();
+  const frag = await encodeReportShare(report, { privacy: !values["include-text"], gate: g, codec });
+  const url = shareUrl(frag, baseUrl);
+  if (values.json) {
+    const decoded = await decodeReportShare(frag, codec);
+    process.stdout.write(JSON.stringify({ url, fragmentChars: frag.length, urlChars: url.length, truncated: !!decoded.fl.trunc?.length, redacted: decoded.fl.red ?? [] }, null, 2) + "\n");
+  } else {
+    process.stdout.write(`${url}\n`);
+  }
+  return 0;
+}
+
 async function installBrowserCommand(args: string[]): Promise<number> {
   const { values, positionals } = parseArgs({
     args,
@@ -287,6 +341,8 @@ export async function main(argv: string[]): Promise<number> {
       return inspectCommand(rest, false);
     case "check":
       return inspectCommand(rest, true);
+    case "share":
+      return shareCommand(rest);
     case "install-browser":
       return installBrowserCommand(rest);
     case "compare":

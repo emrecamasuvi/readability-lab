@@ -1,53 +1,99 @@
-// Production build: minifies the inline CSS and JS of index.html, pins them with CSP hashes
-// (no 'unsafe-inline'), enforces Trusted Types, and copies assets to dist/.
+// Production build: minifies inline CSS and JS per page, pins each page with its own <meta> CSP
+// hashes (no 'unsafe-inline'), enforces Trusted Types, emits a single union CSP in _headers, and
+// copies assets to dist/ and dist-deploy/readability/.
 import { createHash } from "node:crypto";
-import { transform } from "esbuild";
+import { build, transform } from "esbuild";
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 
 import { evidencePage } from "./evidence.mjs";
+import { viewPage } from "./view.mjs";
 
 const reg = JSON.parse(readFileSync("../../evidence/registry.json", "utf8"));
 const values = {
-  registry: reg.registryVersion, claims: reg.claims.length, sources: reg.sources.length,
+  registry: reg.registryVersion,
+  claims: reg.claims.length,
+  sources: reg.sources.length,
   gaps: reg.gaps.length,
   // Quick-start install commands name the browser build the published CLI drives.
   playwright: JSON.parse(readFileSync("../../packages/cli/package.json", "utf8")).dependencies.playwright,
 };
-const html = readFileSync("index.html", "utf8").replace(/{{(\w+)}}/g, (_, key) => {
+
+const sha = (code) => `'sha256-${createHash("sha256").update(code, "utf8").digest("base64")}'`;
+
+function cspFor({ style, script, connectSrc = "'self'" }) {
+  const dirs = [
+    "default-src 'none'",
+    "img-src 'self' data:",
+    `connect-src ${connectSrc}`,
+    `style-src ${style.join(" ")}`,
+    `script-src ${script.length ? script.join(" ") : "'none'"}`,
+    "base-uri 'none'",
+    "form-action 'none'",
+    "object-src 'none'",
+    "require-trusted-types-for 'script'",
+    "trusted-types 'none'",
+  ];
+  return dirs;
+}
+
+async function pin(rawHtml, { connectSrc = "'self'" } = {}) {
+  let out = rawHtml;
+  const style = [];
+  const script = [];
+  for (const m of rawHtml.matchAll(/<style>([\s\S]*?)<\/style>/g)) {
+    const code = (await transform(m[1], { loader: "css", minify: true, target: ["chrome110", "firefox115", "safari16"] })).code.trim();
+    style.push(sha(code));
+    out = out.replace(m[0], () => `<style>${code}</style>`);
+  }
+  for (const m of rawHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
+    const code = (await transform(m[1], { loader: "js", minify: true, target: "es2022" })).code.trim();
+    script.push(sha(code));
+    out = out.replace(m[0], () => `<script>${code}</script>`);
+  }
+  out = out.replace(/\n\s*\n/g, "\n");
+  const csp = cspFor({ style, script, connectSrc });
+  out = out.replace(
+    '<meta name="color-scheme" content="light dark">',
+    `<meta name="color-scheme" content="light dark">\n<meta http-equiv="Content-Security-Policy" content="${csp.join("; ")}">`,
+  );
+  return { out, style, script, csp };
+}
+
+// 1. Main page
+const indexRaw = readFileSync("index.html", "utf8").replace(/{{(\w+)}}/g, (_, key) => {
   if (!/^[0-9.]+$/.test(String(values[key]))) throw Error(`Invalid site value: ${key}`);
   return values[key];
 });
-let out = html;
-const hashes = { style: [], script: [] };
-const sha = (code) => `'sha256-${createHash("sha256").update(code, "utf8").digest("base64")}'`;
-for (const m of html.matchAll(/<style>([\s\S]*?)<\/style>/g)) {
-  const code = (await transform(m[1], { loader: "css", minify: true, target: ["chrome110", "firefox115", "safari16"] })).code.trim();
-  hashes.style.push(sha(code));
-  out = out.replace(m[0], `<style>${code}</style>`);
-}
-for (const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
-  const code = (await transform(m[1], { loader: "js", minify: true, target: "es2022" })).code.trim();
-  hashes.script.push(sha(code));
-  out = out.replace(m[0], `<script>${code}</script>`);
-}
-out = out.replace(/\n\s*\n/g, "\n");
+const indexPinned = await pin(indexRaw);
+const siteStyleTag = indexPinned.out.match(/<style>.*?<\/style>/s)[0];
 
-const csp = [
-  "default-src 'none'",
-  "img-src 'self' data:",
-  "connect-src 'self'",
-  `style-src ${hashes.style.join(" ")}`,
-  `script-src ${hashes.script.join(" ")}`,
-  "base-uri 'none'",
-  "form-action 'none'",
-  "object-src 'none'",
-  "require-trusted-types-for 'script'",
-  "trusted-types 'none'",
-];
-// Hosts that read _headers get the full policy; the meta tag covers everything except frame-ancestors.
-// `base` is the URL path the site is served under ("" at a domain root, "/readability" on a shared domain).
-// HSTS covers only this host: on a shared domain the site must not set policy for its subdomains.
-const SECURITY = `  Content-Security-Policy: ${[...csp, "frame-ancestors 'none'"].join("; ")}
+// 2. Evidence index (reuses main site stylesheet; no script, no fetches)
+const evidenceCsp = cspFor({ style: [indexPinned.style[0]], script: [], connectSrc: "'none'" });
+const evidenceHtml = evidencePage(reg, evidenceCsp.join("; "), siteStyleTag);
+
+// 3. Report summary viewer (/view/): bundle browser-only decoder + DOM renderer (no zod, no HTML sinks)
+const viewBundle = await build({
+  entryPoints: ["view.client.ts"],
+  bundle: true,
+  write: false,
+  format: "iife",
+  minify: true,
+  target: "es2022",
+});
+const viewScript = viewBundle.outputFiles[0].text.trim();
+const FORBIDDEN_SINKS = [/\bzod\b/, /\binnerHTML\b/, /\bouterHTML\b/, /\binsertAdjacentHTML\b/, /\bdocument\.write\b/, /\bsrcdoc\b/];
+for (const re of FORBIDDEN_SINKS) {
+  if (re.test(viewScript)) throw Error(`Viewer bundle failed safety check: matched ${re}`);
+}
+const viewPinned = await pin(viewPage({ siteStyle: siteStyleTag, script: viewScript }), { connectSrc: "'none'" });
+
+// Union of all page hashes for the single _headers CSP (Cloudflare comma-joins multiple matching rules,
+// which enforces BOTH policies simultaneously; one union header + per-page <meta> keeps each page tight).
+const unionStyle = [...new Set([...indexPinned.style, ...viewPinned.style])];
+const unionScript = [...new Set([...indexPinned.script, ...viewPinned.script])];
+const headerCsp = [...cspFor({ style: unionStyle, script: unionScript }), "frame-ancestors 'none'"].join("; ");
+
+const SECURITY = `  Content-Security-Policy: ${headerCsp}
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
@@ -56,30 +102,38 @@ const SECURITY = `  Content-Security-Policy: ${[...csp, "frame-ancestors 'none'"
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Resource-Policy: same-origin
 `;
-// The bare sub-path ("/readability") answers with a redirect to "/readability/": it gets the security headers too.
+
 const headersFor = (base) => `# Generated by apps/site/build.mjs — do not edit by hand.
 ${base ? `${base}\n${SECURITY}` : ""}${base}/*
 ${SECURITY}${base}/
   Cache-Control: no-cache
+${base}/evidence/
+  Cache-Control: no-cache
+${base}/view/
+  Cache-Control: no-cache
 ${base}/assets/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 `;
-out = out.replace('<meta name="color-scheme" content="light dark">', `<meta name="color-scheme" content="light dark">\n<meta http-equiv="Content-Security-Policy" content="${csp.join("; ")}">`);
 
 /** Write the site into `dir`, nested under `base` when it is served from a sub-path. */
 function emit(dir, base = "") {
   const root = `${dir}${base}`;
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(root, { recursive: true });
-  writeFileSync(`${root}/index.html`, out);
+  writeFileSync(`${root}/index.html`, indexPinned.out);
   mkdirSync(`${root}/evidence`, { recursive: true });
-  writeFileSync(`${root}/evidence/index.html`, evidencePage(reg, csp.join("; "), out.match(/<style>.*?<\/style>/s)[0]));
+  writeFileSync(`${root}/evidence/index.html`, evidenceHtml);
+  mkdirSync(`${root}/view`, { recursive: true });
+  writeFileSync(`${root}/view/index.html`, viewPinned.out);
   writeFileSync(`${dir}/_headers`, headersFor(base));
   cpSync("assets", `${root}/assets`, { recursive: true });
   // Crawlers read robots.txt only at the origin root, so a copy under a sub-path would do nothing.
   if (!base) cpSync("robots.txt", `${root}/robots.txt`);
 }
+
 emit("dist");
 // The deployed copy lives at https://camasuvi.net/readability/ (see wrangler.jsonc).
 emit("dist-deploy", "/readability");
-console.log(`site: ${html.length} → ${out.length} bytes (index.html), CSP pinned to ${hashes.style.length} style + ${hashes.script.length} script hash(es)`);
+console.log(
+  `site: ${indexRaw.length} → ${indexPinned.out.length} bytes (index.html), view: ${viewPinned.out.length} bytes, CSP pinned to ${unionStyle.length} style + ${unionScript.length} script hash(es)`,
+);

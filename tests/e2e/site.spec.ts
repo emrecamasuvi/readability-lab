@@ -1,9 +1,15 @@
 // Website (production build): strict hash-based CSP + Trusted Types, copy buttons, X-ray, stress test.
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { deflateRawSync } from "node:zlib";
 import { expect, test } from "@playwright/test";
-import { inspectPage } from "../../packages/cli/dist/index.js";
+import { inspectPage, inspectUrl, nodeZlibCodec } from "../../packages/cli/dist/index.js";
+import { buildReport, buildShareSummary, encodeReportShare, encodeShareSummary, gate, toBase64Url, type Observation, type Scenario } from "../../packages/core/dist/index.js";
 
 const SITE = "http://localhost:4330/";
+const VIEW = `${SITE}view/`;
 
 test("runs under its strict CSP and Trusted Types without violations", async ({ page }) => {
   const problems: string[] = [];
@@ -239,3 +245,184 @@ for (const colorScheme of ["light", "dark"] as const) {
     await fits();
   });
 }
+
+function makeViewerReport() {
+  const scen = (id: string, kind: Scenario["kind"]): Scenario => ({ id, label: id, kind, fidelity: "real-browser", description: id, viewport: { width: 1280, height: 800, deviceScaleFactor: 1 }, appliedCss: null });
+  const obs = (o: Partial<Observation> & Pick<Observation, "metric" | "value">): Observation => ({
+    id: `${o.scenarioId ?? "baseline"}:${o.metric}:${Math.random().toString(36).slice(2)}`,
+    unit: null,
+    status: "measured",
+    method: "test",
+    scenarioId: "baseline",
+    element: null,
+    distribution: null,
+    unknownReason: null,
+    details: {},
+    ...o,
+  });
+  return buildReport({
+    target: { url: "https://example.com/essay?utm=1", title: "Essay on Screen Reading", regionSelector: "article", regionMethod: "explicit-selector" },
+    environment: { tool: "readability-lab-cli", toolVersion: "0.3.0", browser: "chromium", browserVersion: "158", viewport: { width: 1280, height: 800, deviceScaleFactor: 1 }, colorScheme: "light", fontsStatus: "loaded", loadState: "networkidle" },
+    scenarios: [scen("baseline", "baseline"), scen("text-spacing", "text-spacing"), scen("reflow-320", "reflow-320")],
+    observations: [
+      obs({ metric: "scenario.completed", value: true, scenarioId: "baseline" }),
+      obs({ metric: "scenario.completed", value: true, scenarioId: "text-spacing" }),
+      obs({ metric: "scenario.overridesNotApplied", value: 0, scenarioId: "text-spacing" }),
+      obs({ metric: "scenario.completed", value: true, scenarioId: "reflow-320" }),
+      obs({ metric: "overflow.pageHorizontal", value: false, scenarioId: "reflow-320" }),
+      obs({ metric: "layout.cpl", value: 64, element: { selector: "article", box: null, textSample: "Opening paragraph", matchedSelectors: [] }, distribution: { count: 48, min: 52, p10: 57, median: 64, mean: 63.5, p90: 71, max: 74, histogram: [] } }),
+      obs({ metric: "text.fontSizePx", value: 18 }),
+      obs({ metric: "text.lineHeightRatio", value: 1.55 }),
+      obs({ metric: "contrast.sample", value: 3.1, element: { selector: ".caption", box: null, textSample: "Caption note", matchedSelectors: [] }, details: { fg: "#949494", bg: "#ffffff", large: false, elementCount: 2, layersVerified: true } }),
+      obs({ metric: "contrast.sample", value: 5.4, element: { selector: ".kicker", box: null, textSample: "Kicker text", matchedSelectors: [] }, details: { fg: "#666666", bg: "#ffffff", large: false, elementCount: 6, layersVerified: true } }),
+      obs({ metric: "contrast.sample", value: 14.2, element: { selector: "article p", box: null, textSample: "Body copy", matchedSelectors: [] }, details: { fg: "#1b1b1b", bg: "#ffffff", large: false, elementCount: 20, layersVerified: true } }),
+    ],
+  });
+}
+
+test.describe("report summary #hash viewer (/view/)", () => {
+  test("renders a real CLI share link under strict CSP + Trusted Types with zero extra requests", async ({ page }) => {
+    const dir = mkdtempSync(join(tmpdir(), "rl-view-cli-"));
+    const report = makeViewerReport();
+    const file = join(dir, "report.json");
+    writeFileSync(file, JSON.stringify(report));
+    try {
+      const url = execFileSync("node", ["packages/cli/bin/rlab.mjs", "share", file, "--base-url", VIEW], { stdio: "pipe" }).toString().trim();
+      const problems: string[] = [];
+      const extraRequests: string[] = [];
+      page.on("console", (m) => { if (m.type() === "error" || /Content Security Policy|TrustedHTML|Trusted Type/i.test(m.text())) problems.push(m.text()); });
+      page.on("pageerror", (e) => problems.push(String(e)));
+      page.on("request", (req) => {
+        if (!req.url().startsWith(VIEW)) extraRequests.push(req.url());
+      });
+      await page.goto(url);
+      await expect(page.locator("main.report")).toHaveAttribute("data-state", "rendered");
+      await expect(page.locator("main.report")).toContainText("https://example.com/essay");
+      await expect(page.locator("main.report")).not.toContainText("Essay on Screen Reading");
+      await expect(page.locator("main.report")).toContainText("Unsigned summary");
+      await expect(page.locator("main.report")).toContainText("64 ch");
+      await expect(page.locator("main.report")).toContainText("Contrast 3.1:1 is below 4.5:1");
+      await expect(page.locator("main.report table tbody tr")).toHaveCount(1);
+      await expect(page.locator("main.report table thead th").first()).toHaveText("Colours");
+      expect(problems).toEqual([]);
+      expect(extraRequests).toEqual([]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("neutralizes hostile URLs/markup and links claim IDs to the evidence index", async ({ page }) => {
+    const summary = buildShareSummary(makeViewerReport(), { privacy: false });
+    summary.tg.u = "javascript:alert(1)";
+    summary.a[0]!.x = '<img src=x onerror="alert(1)">';
+    summary.a[0]!.i = ["C-CPL-001"];
+    const frag = await encodeShareSummary(summary, nodeZlibCodec());
+    await page.goto(`${VIEW}#${frag}`);
+    await expect(page.locator("main.report")).toHaveAttribute("data-state", "rendered");
+    expect(await page.locator('a[href^="javascript:"]').count()).toBe(0);
+    expect(await page.locator("main.report img").count()).toBe(0);
+    await expect(page.locator("main.report")).toContainText('<img src=x onerror="alert(1)">');
+    const claimLink = page.locator('a[href="../evidence/#C-CPL-001"]');
+    await expect(claimLink).toBeVisible();
+    await claimLink.click();
+    await expect(page.locator("#C-CPL-001")).toBeInViewport();
+  });
+
+  test("shows alert errors on corrupt/unsupported/bomb hashes and supports local report.json upload + drag-drop", async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    const bomb = `v1.${toBase64Url(new Uint8Array(deflateRawSync(Buffer.alloc(1024 * 1024))))}`;
+    for (const bad of ["#v1.!!!", "#v9.abc", `#${bomb}`]) {
+      await page.goto(`${VIEW}${bad}`);
+      await expect(page.locator('main.report [role="alert"]').first()).toBeVisible();
+    }
+    await page.goto(VIEW);
+    await expect(page.locator("main.report")).toHaveAttribute("data-state", "empty");
+
+    const dir = mkdtempSync(join(tmpdir(), "rl-view-up-"));
+    const file = join(dir, "report.json");
+    writeFileSync(file, JSON.stringify(makeViewerReport()));
+    try {
+      await page.locator("#report-file-input").setInputFiles(file);
+      await expect(page.locator("main.report")).toHaveAttribute("data-state", "rendered");
+      expect(page.url()).toContain("#v1.");
+      // Privacy checkbox is checked by default: text samples omitted.
+      await expect(page.locator("main.report")).not.toContainText("Caption note");
+      await page.getByRole("button", { name: "Copy share link" }).click();
+      await expect(page.locator('.copy-status[role="status"]')).toHaveText(/Copied/);
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(page.url());
+
+      // Drag and drop on a fresh empty page.
+      await page.goto(VIEW);
+      await expect(page.locator("main.report")).toHaveAttribute("data-state", "empty");
+      const jsonText = readFileSync(file, "utf8");
+      await page.evaluate((payload) => {
+        const dt = new DataTransfer();
+        dt.items.add(new File([payload], "report.json", { type: "application/json" }));
+        document.querySelector(".dropzone")!.dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true }));
+      }, jsonText);
+      await expect(page.locator("main.report")).toHaveAttribute("data-state", "rendered");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("stays responsive with keyboard-scrollable table in light and dark mode across 1440/390/320px", async ({ page }) => {
+    const report = makeViewerReport();
+    const frag = await encodeReportShare(report, { gate: gate(report.findings, undefined, "2026-12-14"), codec: nodeZlibCodec() });
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme });
+      for (const width of [1440, 390, 320]) {
+        await page.setViewportSize({ width, height: 860 });
+        await page.goto(`${VIEW}#${frag}`);
+        await expect(page.locator("main.report")).toHaveAttribute("data-state", "rendered");
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+      }
+      await page.setViewportSize({ width: 320, height: 860 });
+      const wrap = page.locator(".table-wrap");
+      await wrap.focus();
+      await expect(wrap).toBeFocused();
+      await page.keyboard.press("ArrowRight");
+      await expect.poll(() => wrap.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+    }
+  });
+
+  test("dogfoods Readability Lab's own accessibility and typography checks on /view/ in light and dark mode", async () => {
+    const report = makeViewerReport();
+    const frag = await encodeReportShare(report, { gate: gate(report.findings, undefined, "2026-12-14"), codec: nodeZlibCodec() });
+    for (const colorScheme of ["light", "dark"] as const) {
+      const { report: dogfood, operationalErrors } = await inspectUrl({
+        target: `${VIEW}#${frag}`,
+        selector: "main.report",
+        scenarios: ["text-spacing", "reflow-320", "zoom-200"],
+        colorScheme,
+        waitFor: 'main.report[data-state="rendered"]',
+      });
+      expect(operationalErrors).toEqual([]);
+      expect(dogfood.findings.filter((f) => f.kind === "accessibility-failure"), `${colorScheme} a11y failures`).toEqual([]);
+      expect(
+        dogfood.findings.filter((f) => f.kind === "needs-review" && ["reflow", "text-spacing", "clipping"].includes(f.ruleId)),
+        `${colorScheme} reflow/spacing/clipping review`,
+      ).toEqual([]);
+      const obsVal = (m: string) => dogfood.observations.find((o) => o.metric === m && o.scenarioId === "baseline")?.value as number;
+      expect(obsVal("layout.cpl"), `${colorScheme} CPL`).toBeGreaterThanOrEqual(50);
+      expect(obsVal("layout.cpl"), `${colorScheme} CPL`).toBeLessThanOrEqual(75);
+      expect(obsVal("text.fontSizePx"), `${colorScheme} fontSizePx`).toBeGreaterThanOrEqual(16);
+      expect(obsVal("text.lineHeightRatio"), `${colorScheme} lineHeightRatio`).toBeGreaterThanOrEqual(1.4);
+      expect(obsVal("text.lineHeightRatio"), `${colorScheme} lineHeightRatio`).toBeLessThanOrEqual(1.7);
+      const ratios = dogfood.observations
+        .filter((o) => o.metric === "contrast.sample" && o.scenarioId === "baseline" && o.status === "measured" && typeof o.value === "number")
+        .map((o) => o.value as number);
+      expect(Math.min(...ratios), `${colorScheme} min contrast`).toBeGreaterThanOrEqual(4.5);
+    }
+    // Also dogfood the empty state.
+    const { report: emptyRep, operationalErrors: emptyErr } = await inspectUrl({
+      target: VIEW,
+      selector: "main.report",
+      scenarios: ["text-spacing", "reflow-320", "zoom-200"],
+      waitFor: 'main.report[data-state="empty"]',
+    });
+    expect(emptyErr).toEqual([]);
+    expect(emptyRep.findings.filter((f) => f.kind === "accessibility-failure")).toEqual([]);
+    expect(emptyRep.findings.filter((f) => f.kind === "needs-review" && ["reflow", "text-spacing", "clipping"].includes(f.ruleId))).toEqual([]);
+  });
+});
