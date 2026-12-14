@@ -1,6 +1,6 @@
 {
   "name": "@camasuvi/readability-lab-cli",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "Inspect, compare and verify reading presentation on real pages (rlab CLI + Playwright library).",
   "license": "Apache-2.0",
   "type": "module",

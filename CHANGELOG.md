@@ -1,5 +1,22 @@
 # Changelog
 
+## cli 0.4.2 · mcp 0.4.2 — 2026-12-14
+
+**Report wording and accuracy** (`report.md` and `report.html`)
+- The contrast pass line counts what it covers: "167 text elements in 13 colour pairs meet 1.4.3 AA" instead of "18 measured text colour pair(s)".
+- Manual contrast checks (gradient or transparent text fill, unresolved background) state the AA minimum that applies, for example "it needs at least 3:1 (WCAG 1.4.3 AA for large-scale text)".
+- The mixed-layout line-length finding suggests a concrete `--selector` example.
+- Baseline contrast samples show "gradient fill" instead of `rgba(0, 0, 0, 0) on ?`, and a Result column ("AA pass", "AA pass (large text)", "below 4.5:1 AA", "check manually") replaces the bare measurement status.
+- x-height is listed under measurements, and the report no longer says it is unmeasured when it was measured. Coverage no longer repeats "approximation".
+- Collapsed experiment ideas list their titles instead of asking for another run.
+- Text samples longer than 80 characters are cut at a word and end with "…", so a cut is visible.
+- A contrast sample whose painted layers were not verified reads "check manually" rather than "AA pass".
+
+**Report design** (`report.html`)
+- Every section uses the same `§ NN` folio; blue stays reserved for citations. The advisory section is labelled "Optional", and the WARN badge uses a dotted red-pencil underline.
+
+**Verified:** build, typecheck, 82 unit tests, 113 Chromium tests, evidence and package checks, all on macOS arm64 with Node 24.13.1; the regenerated esasway.com `report.html` passes `rlab check --scenarios all` in light and dark. **Untested:** Firefox and WebKit runtime, Safari, screen readers.
+
 ## cli 0.4.1 · mcp 0.4.1 · controls 0.4.1 — 2026-12-14
 
 **Packaging**
