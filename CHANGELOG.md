@@ -1,5 +1,14 @@
 # Changelog
 
+## cli 0.4.1 · mcp 0.4.1 · controls 0.4.1 — 2026-12-14
+
+**Packaging**
+- Publish only `@camasuvi/readability-lab-cli`, `@camasuvi/readability-lab-mcp` and `@camasuvi/readability-lab-controls`, versioned independently. `@camasuvi/readability-lab-core` and `@camasuvi/readability-lab-inspector` remain internal workspace packages bundled into these three; their standalone npm packages stopped at `0.4.0` and are deprecated.
+- Published packages no longer declare workspace runtime dependencies. `cli` and `controls` ship self-contained type declarations under `dist/_internal/` and re-export the public core/inspector types they reference; `controls` declares `zod` directly for its shipped declarations.
+- Each package injects its own version at build time (`__RL_VERSION__`, plus `__RL_MCP_VERSION__` for the MCP server handshake while bundled reports carry the CLI version). Generated CSS headers from `toCss` omit the version string.
+
+**Verified:** build, typecheck, 81 unit tests, 113 Chromium tests, evidence and package checks, strict consumer TypeScript checks on packed `cli` and `controls` tarballs, Firefox extension lint (0 errors, 4 warnings), all on macOS arm64 with Node 24.13.1. **Approximate:** 200% zoom, font availability. **Untested:** Firefox and WebKit runtime, Safari, screen readers.
+
 ## 0.4.0 — 2026-12-14
 
 **Breaking: share links removed from the CLI**

@@ -2,7 +2,7 @@
 
 DOM-free foundation shared by every [Readability Lab](https://github.com/emrecamasuvi/readability-lab) interface: formats, presentation logic, WCAG contrast maths, rules, reports and the evidence registry.
 
-Internal workspace package; no longer published separately (last npm release 0.4.0). Bundled into `@camasuvi/readability-lab-cli`, `-mcp` and `-controls`.
+Internal workspace package; no longer published separately (last npm release 0.4.0, deprecated). Bundled into `@camasuvi/readability-lab-cli`, `-mcp` and `-controls`.
 
 - **Formats** (Zod; [JSON Schemas](https://github.com/emrecamasuvi/readability-lab/tree/main/schemas)): `Profile`, `Recipe`, `Report`, `Policy`, `Observation`, `Finding`, `Claim`, `Source`, `EvidenceRegistry`, `PreferenceSession`, `PerformanceExperiment`.
 - **Presentation:**

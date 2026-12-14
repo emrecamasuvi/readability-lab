@@ -60,7 +60,7 @@ The first run downloads the Chromium build that matches the CLI (about 110 MB); 
 | [`@camasuvi/readability-lab-mcp`](https://www.npmjs.com/package/@camasuvi/readability-lab-mcp) | MCP server for agents: `npx -y @camasuvi/readability-lab-mcp` |
 | [`@camasuvi/readability-lab-controls`](https://www.npmjs.com/package/@camasuvi/readability-lab-controls) | `<rl-reading-controls>` element for your site |
 
-`core` and `inspector` are internal workspace packages bundled into these three; their separate npm releases stop after 0.4.0.
+`core` and `inspector` are internal workspace packages bundled into these three; their separate npm releases stopped at 0.4.0 and are deprecated.
 
 ## Quickstart (from source)
 
