@@ -35,7 +35,7 @@ test("runs under its strict CSP and Trusted Types without violations", async ({ 
 test("copy buttons copy their command and announce the result", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto(SITE);
-  const command = "npx @camasuvi/readability-lab-cli check https://example.com --out reports/demo";
+  const command = "npx @camasuvi/readability-lab-cli check https://example.com --out reports/demo --share-link";
   const button = page.getByRole("button", { name: `Copy command: ${command}` });
   await button.click();
   await expect(button.locator("xpath=following-sibling::*[@role='status']")).toHaveText(/Copied/);
@@ -86,17 +86,18 @@ test("quick start switches between project, global and one-off commands", async 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(SITE);
   const tabs = page.getByRole("tablist", { name: "Where to run the CLI" });
-  const pinned = JSON.parse(readFileSync("packages/cli/package.json", "utf8")).dependencies.playwright;
-  await expect(page.locator("#cmd-project-browser")).toHaveText(`npx -y playwright@${pinned} install chromium`);
+  await expect(page.locator("#cmd-project-inspect")).toHaveText("npx @camasuvi/readability-lab-cli check https://example.com --out reports/demo --share-link");
+  // The CLI downloads Chromium on first run, so no route lists a separate browser step.
+  await expect(page.locator(".slug .step", { hasText: "browser" })).toHaveCount(0);
   await expect(page.locator("#cmd-global-inspect")).toBeHidden();
   await tabs.getByRole("tab", { name: "Global" }).click();
   await expect(tabs.getByRole("tab", { name: "Global" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.locator("#cmd-global-inspect")).toHaveText("rlab check https://example.com --out reports/demo");
+  await expect(page.locator("#cmd-global-inspect")).toHaveText("rlab check https://example.com --out reports/demo --share-link");
   await expect(page.locator("#cmd-project-inspect")).toBeHidden();
   // Selection follows focus: arrow keys move to the next tab and show its panel.
   await page.keyboard.press("ArrowRight");
   await expect(tabs.getByRole("tab", { name: "No install" })).toBeFocused();
-  await expect(page.locator("#cmd-npx-inspect")).toContainText("npx -y @camasuvi/readability-lab-cli check");
+  await expect(page.locator("#cmd-npx-inspect")).toHaveText("npx -y @camasuvi/readability-lab-cli check https://example.com --out reports/demo --share-link");
   await expect(page.locator("#cmd-global-inspect")).toBeHidden();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });

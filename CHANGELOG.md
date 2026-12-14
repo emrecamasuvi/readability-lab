@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.1 — 2026-12-14
+
+**CLI**
+- After `inspect` and `check`, print the path of `report.html` first, the web page version of the report, then `report.md`.
+
+**Website and docs**
+- Quick start: drop the separate browser install step (the CLI downloads Chromium on first run since 0.3.0), point to `report.html`, and add `--share-link` so each route prints a `/view/` link.
+- README: the npm quick start drops the manual Playwright step and points to `report.html` and `--share-link`; `pnpm start` no longer suggests installing Chromium by hand.
+
+**Verified:** build, typecheck, 81 unit tests, 113 Chromium tests, evidence and package checks, Firefox extension lint (0 errors, 4 warnings), all on macOS arm64 with Node 24.13.1. **Untested:** Firefox and WebKit runtime, Safari, screen readers.
+
 ## 0.3.0 — 2026-12-14
 
 **CLI**

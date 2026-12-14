@@ -1,7 +1,7 @@
 {
   "name": "readability-lab",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Make reading on the web adjustable, inspectable, and reproducible.",
   "type": "module",
   "license": "Apache-2.0",

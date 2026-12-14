@@ -14,8 +14,6 @@ const values = {
   claims: reg.claims.length,
   sources: reg.sources.length,
   gaps: reg.gaps.length,
-  // Quick-start install commands name the browser build the published CLI drives.
-  playwright: JSON.parse(readFileSync("../../packages/cli/package.json", "utf8")).dependencies.playwright,
 };
 
 const sha = (code) => `'sha256-${createHash("sha256").update(code, "utf8").digest("base64")}'`;

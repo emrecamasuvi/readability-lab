@@ -240,4 +240,6 @@ test("0.3.0 CLI regressions: auto-download offline, >64KB piped JSON, and incomp
   expect(md).toContain("**Verdict:** **ERROR**");
   expect(md).not.toContain("**WARN**");
   expect(missing.stderr.match(/matched no element/g)?.length).toBe(1);
+  // The web page report is listed first, then the Markdown copy.
+  expect(missing.stdout).toContain(`Report: ${resolve(errOut, "report.html")}\nMarkdown: ${resolve(errOut, "report.md")}`);
 });

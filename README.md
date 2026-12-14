@@ -15,7 +15,7 @@ Choose real content → inspect its presentation → compare alternatives → sa
 
 > No universal optimal typography configuration has been established. Readability Lab does not compute a readability score and does not promise speed, comprehension or comfort gains. It measures what renders, separates accessibility failures from heuristics and preferences, and links every recommendation to a versioned evidence registry.
 
-## What's in the box (v0.2.0)
+## What's in the box
 
 | Part | What it does | Where |
 |---|---|---|
@@ -46,13 +46,10 @@ Check a page from any project, without cloning this repository:
 npm install --save-dev @camasuvi/readability-lab-cli
 ```
 ```sh
-npx -y playwright@1.65.0 install chromium
-```
-```sh
 npx @camasuvi/readability-lab-cli check https://example.com --out reports/demo
 ```
 
-The browser build must match the CLI's Playwright version, so the install command names it. If your project already depends on another Playwright version, run it outside the project. Inside a project, `npm run` scripts can call `rlab` directly.
+The first run downloads the Chromium build that matches the CLI (about 110 MB); set `RLAB_SKIP_BROWSER_DOWNLOAD=1` to turn that off, or run `rlab install-browser --with-deps` in CI. Open `reports/demo/report.html` in a browser, or add `--share-link` to print a `/view/` link. Inside a project, `npm run` scripts can call `rlab` directly.
 
 - **Global install:** `npm install -g @camasuvi/readability-lab-cli`, then `rlab check …` from any folder.
 - **No install:** `npx -y @camasuvi/readability-lab-cli check …` downloads the CLI on first use.
@@ -100,7 +97,7 @@ node packages/cli/bin/rlab.mjs check fixtures/broken-clipping.html --out reports
 pnpm -C apps/workbench dev
 ```
 
-The first writes `reports/demo/report.md`. The `check` command exits with code 1 here because that fixture is deliberately broken. The second starts the workbench; open the URL it prints.
+The first writes `reports/demo/report.html` (open it in a browser), plus `report.md` and `report.json`. The `check` command exits with code 1 here because that fixture is deliberately broken. The second starts the workbench; open the URL it prints.
 
 **Inspect a page** (local files, dev servers and public URLs):
 

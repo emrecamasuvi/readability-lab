@@ -8,7 +8,7 @@ The inspector now distinguishes incomplete measurement from a confirmed pass. Th
 
 ## Published release
 
-Release snapshot from 2026-12-14 (0.3.0), macOS (arm64), Node 24.13.1, pnpm 10.29.3, Playwright 1.65.0.
+Release snapshot from 2026-12-14 (0.3.1), macOS (arm64), Node 24.13.1, pnpm 10.29.3, Playwright 1.65.0.
 
 The table records the published release. Run `pnpm verify` and `pnpm -C apps/extension lint:firefox` separately for the current checkout.
 

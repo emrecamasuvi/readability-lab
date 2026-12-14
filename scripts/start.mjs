@@ -4,7 +4,6 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { createRequire } from "node:module";
 import { serve } from "./serve.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -70,12 +69,6 @@ const rows = [
 ];
 const width = Math.max(...rows.map(([k]) => k.length));
 console.log(`\nReadability Lab is running:\n\n${rows.map(([k, v]) => `  ${k.padEnd(width)}  ${v}`).join("\n")}\n`);
-try {
-  const { chromium } = createRequire(join(root, "package.json"))("@playwright/test");
-  if (!existsSync(chromium.executablePath())) throw new Error("missing");
-} catch {
-  console.log("  (The CLI needs a browser once: npx playwright install chromium)\n");
-}
 console.log("Press Ctrl+C to stop.");
 // Stop cleanly however the launcher is ended (Ctrl+C, kill, closed terminal).
 for (const sig of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(sig, () => process.exit(0));

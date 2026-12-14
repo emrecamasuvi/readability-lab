@@ -177,7 +177,7 @@ async function inspectCommand(args: string[], isCheck: boolean): Promise<number>
     console.log(`Median CPL: ${cpl?.value ?? "unknown"}${cpl?.distribution ? ` (p10 ${cpl.distribution.p10}, p90 ${cpl.distribution.p90}, ${cpl.distribution.count} lines)` : ""}`);
     console.log(`Findings: ${Object.entries(counts).map(([k, v]) => `${k} ${v}`).join(", ") || "none"}`);
     for (const f of report.findings.filter((x) => x.kind === "accessibility-failure" || x.kind === "needs-review")) console.log(`  [${f.kind}] ${f.title}${f.element ? ` — ${f.element.selector}` : ""}`);
-    if (out) console.log(`Report: ${resolve(out, "report.md")}`);
+    if (out) console.log(`Report: ${resolve(out, "report.html")}\nMarkdown: ${resolve(out, "report.md")}`);
     if (isCheck) {
       if (operationalErrors.length) {
         console.log("Policy: ERROR (not evaluated — inspection incomplete)");
