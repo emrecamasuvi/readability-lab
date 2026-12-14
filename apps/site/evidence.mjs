@@ -10,9 +10,16 @@ const reviewLabels = {
 export function evidencePage(registry, csp, style) {
   const sources = new Map(registry.sources.map((s) => [s.id, s]));
   const claims = new Map(registry.claims.map((c) => [c.id, c]));
-  function connections(label, ids) {
+  // Same rule as `conflictResolvers` in core (a unit test keeps them aligned): the active
+  // non-empirical claims that cite both sides of a conflict.
+  const resolvers = (a, b) => registry.claims.filter((c) => c.kind !== "empirical" && c.status !== "withdrawn" && c.status !== "superseded" && c.relatedClaims.includes(a) && c.relatedClaims.includes(b));
+  function connections(label, ids, from = null) {
     if (!ids.length) return "";
-    const items = ids.map((id) => `<li><a href="#${escape(id)}">${escape(claims.get(id).title)}</a></li>`);
+    const items = ids.map((id) => {
+      const weighed = from ? resolvers(from, id) : [];
+      const note = weighed.length ? ` <span class="dim">· weighed in ${weighed.map((r) => `<a href="#${escape(r.id)}">${escape(r.title)}</a>`).join(", ")}</span>` : "";
+      return `<li><a href="#${escape(id)}">${escape(claims.get(id).title)}</a>${note}</li>`;
+    });
     return `<div class="crosslinks"><h3>${label}</h3><ul>${items.join("")}</ul></div>`;
   }
   function citation({ sourceId, locator }) {
@@ -54,7 +61,7 @@ export function evidencePage(registry, csp, style) {
       ${c.study ? `<p>${[c.study.population,c.study.sampleSize,c.study.device,c.study.comparator].filter(Boolean).map(escape).join(" · ")}</p>` : ""}
       <ul>${c.sources.map(citation).join("")}</ul>
     </details>
-    ${connections("Conflicting results", c.conflictsWith)}
+    ${connections("Conflicting results", c.conflictsWith, c.id)}
     ${connections("Related findings", c.relatedClaims)}
     <div class="record-nav">
       <a href="#${topic.anchor}">↑ ${topic.title}</a>

@@ -1,5 +1,18 @@
 # Evidence registry changelog
 
+## 2026.12.1 — 2026-12-14
+
+43 sources, 72 claims and nine open gaps. An overlap audit, checked by two independent reviewers, revises 28 claims. No new sources or claims. This does not confer independent review on the empirical claims.
+
+- Apply one conflict policy (see VERIFICATION.md). The line-length studies now record every disagreement: C-CPL-001 with C-CPL-004 on speed, and C-CPL-002 with C-CPL-003 on comprehension, beside the existing C-CPL-001 and C-CPL-002 conflict. C-CPL-006 and C-BASE-004 weigh all four.
+- The polarity conflicts between C-THEME-005 and C-THEME-001 or C-THEME-002 are now related: low-vision readers who read faster in negative polarity are a different population, not a contradiction.
+- Correct extractions: the C-CPL-003 design (six then three line lengths, crossed with paging and scrolling); the C-SPACE-001 first-session spacing match; the C-SPACE-002 dyslexia-only speeds, null accuracy result, smaller spacing dose and letterform interaction; the C-THEME-001 mode figures, which are phone settings, not stated preferences. C-SPACE-003 records that its word-spacing condition is unconfirmed.
+- Correct user-facing text: participant ages in the Rello 2016 claims, the C-NAV-003 summary, and the WCAG 2.1.1 and 2.2.2 wording in C-WCAG-005 and C-WCAG-008.
+- Correct topic tags: C-NAV-006 kept line spacing at 1.5, C-FONT-005 varied weight and width within one family, C-CPL-009 varied print size, and C-CPL-003 and C-NAV-002 compared scrolling with paging. Retitle C-NAV-007 after its study.
+- Link related studies: line length (C-CPL-009, C-DYS-002), typeface speed (C-FONT-002, C-DYS-001), and C-BASE-001 with C-CONTRAST-003.
+- Tools: `cpl-range` cites C-CPL-003; the line-height atlas question includes C-LH-005; presets cite C-PARA-001 and C-ALIGN-001 for the paragraph gap and alignment they set, and Compact cites C-SIZE-002.
+- Every surface that shows a conflict also names the claim that weighs it: the atlas, evidence site, `rlab claim` and MCP `rl_claim`. `pnpm evidence:check` fails when a conflict has no resolving claim, when a rule, preset or atlas question cites one side without a resolver, when a conflict joins non-empirical claims or claims with no common outcome, or when links or titles are ambiguous.
+
 ## 2026.12.0 — 2026-12-13
 
 43 sources, 72 claims and nine open gaps. This targeted update revises 21 claims. It does not confer independent review on the empirical claims.

@@ -6,6 +6,7 @@ import * as z from "zod";
 import {
   compareReports,
   comparisonToMarkdown,
+  conflictsOf,
   dependentsOfClaim,
   designSpec,
   gate,
@@ -182,14 +183,14 @@ export function createServer(options: ServerOptions = { roots: [process.cwd()], 
     "rl_claim",
     {
       title: "Get one claim with sources and dependents",
-      description: "Full claim: statement, study extraction (missing statistics stay missing), limitations, conflicts, sources with verification status, and the rules/presets that depend on it.",
+      description: "Full claim: statement, study extraction (missing statistics stay missing), limitations, conflicts with the claims that weigh them, sources with verification status, and the rules/presets that depend on it.",
       inputSchema: { id: z.string() },
       annotations: { readOnlyHint: true },
     },
     async ({ id }) => {
       const c = getClaim(id);
       if (!c) return text(`No claim ${id}.`);
-      return text(JSON.stringify({ claim: c, sources: c.sources.map((s) => ({ ...s, source: getSource(s.sourceId) })), dependents: dependentsOfClaim(id) }, null, 2));
+      return text(JSON.stringify({ claim: c, sources: c.sources.map((s) => ({ ...s, source: getSource(s.sourceId) })), conflicts: conflictsOf(id), dependents: dependentsOfClaim(id) }, null, 2));
     },
   );
 

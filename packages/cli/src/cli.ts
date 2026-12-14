@@ -4,6 +4,7 @@ import { parseArgs } from "node:util";
 import {
   comparisonToMarkdown,
   compareReports,
+  conflictsOf,
   dependentsOfClaim,
   gate,
   getClaim,
@@ -249,7 +250,7 @@ function claimCommand(args: string[]): number {
   }
   console.log(`${c.id} (revision ${c.revision}, ${c.kind}${c.basis ? ", project judgment" : ""}, evidence strength: ${c.evidenceStrength}, status: ${c.status})\n${c.title}\n\n${c.statement}\n\nIn plain words: ${c.plain}`);
   if (c.limitations.length) console.log(`\nLimitations:\n${c.limitations.map((l) => `  - ${l}`).join("\n")}`);
-  if (c.conflictsWith.length) console.log(`\nConflicts with: ${c.conflictsWith.join(", ")}`);
+  if (c.conflictsWith.length) console.log(`\nConflicts with: ${conflictsOf(c.id).map((x) => `${x.claimId}${x.resolvedBy.length ? ` (weighed in ${x.resolvedBy.join(", ")})` : ""}`).join(", ")}`);
   if (c.relatedClaims.length) console.log(`\nRelated claims: ${c.relatedClaims.join(", ")}`);
   console.log(`\nSources:`);
   for (const s of c.sources) {

@@ -147,7 +147,7 @@ export const Claim = z
       .default(false)
       .describe("True when the registry explicitly records that no reliable quantitative improvement is established."),
     limitations: z.array(z.string()).default([]),
-    conflictsWith: z.array(ClaimId).default([]),
+    conflictsWith: z.array(ClaimId).default([]).describe("Claims reporting different results (an effect in one, none or the opposite in the other) for a comparable manipulation, outcome and population. Record on both claims. Differences explained by population, dose, task or outcome belong in relatedClaims. Each conflict needs a heuristic or hypothesis claim citing both sides."),
     relatedClaims: z.array(ClaimId).default([]),
     status: z.enum(["draft", "extracted", "reviewed", "superseded", "withdrawn"]),
     history: z.array(ClaimRevision).min(1),

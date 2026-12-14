@@ -61,6 +61,21 @@ export function claimRevisions(ids: Iterable<string>): Record<string, number> {
   return out;
 }
 
+/**
+ * Where the registry weighs a recorded conflict: active non-empirical claims (heuristic,
+ * hypothesis or normative) that cite both sides. Every surface that shows one side of a
+ * conflict must show one of these too, so a disagreement never reaches readers unresolved.
+ */
+export function conflictResolvers(a: string, b: string, claims: Claim[] = getRegistry().claims): Claim[] {
+  return claims.filter((c) => c.kind !== "empirical" && c.status !== "withdrawn" && c.status !== "superseded" && c.relatedClaims.includes(a) && c.relatedClaims.includes(b));
+}
+
+/** Each conflict of a claim with the claims that resolve it. */
+export function conflictsOf(claimId: string, claims: Claim[] = getRegistry().claims): { claimId: string; resolvedBy: string[] }[] {
+  const c = claims.find((x) => x.id === claimId);
+  return (c?.conflictsWith ?? []).map((id) => ({ claimId: id, resolvedBy: conflictResolvers(claimId, id, claims).map((r) => r.id) }));
+}
+
 export interface Dependents {
   claimId: string;
   rules: string[];
@@ -109,7 +124,7 @@ export function staleClaimReferences(recipe: Recipe): StaleReference[] {
 /** Atlas entry points shared by the workbench atlas, docs and the MCP server. */
 export const QUESTIONS: { id: string; question: string; claimIds: string[]; query?: ClaimQuery }[] = [
   { id: "cpl-65", question: "What do we know about 65 characters per line?", claimIds: ["C-BASE-001", "C-CPL-001", "C-CPL-002", "C-CPL-003", "C-CPL-004", "C-CPL-005", "C-CPL-006", "C-CPL-007", "C-CPL-009"] },
-  { id: "lh-16-vs-15", question: "Is 1.6 line height better than 1.5?", claimIds: ["C-LH-003", "C-LH-001", "C-LH-002", "C-LH-004", "C-BASE-003"] },
+  { id: "lh-16-vs-15", question: "Is 1.6 line height better than 1.5?", claimIds: ["C-LH-003", "C-LH-001", "C-LH-002", "C-LH-005", "C-LH-004", "C-BASE-003"] },
   { id: "dark-mode", question: "Why might dark-mode preference differ from performance?", claimIds: ["C-THEME-001", "C-THEME-002", "C-THEME-003", "C-THEME-005", "C-THEME-006", "C-OUT-002"] },
   { id: "outcomes", question: "Which findings concern comprehension, speed, recognition, or comfort?", claimIds: [], query: { outcomes: ["comprehension", "reading-speed", "recognition-accuracy", "comfort"] } },
   { id: "kinds", question: "Which recommendations are requirements, heuristics, or experiments?", claimIds: [], query: {} },

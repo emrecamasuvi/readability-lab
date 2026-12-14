@@ -55,7 +55,7 @@ export const PRESETS: readonly Preset[] = [
     name: "Larger Text",
     summary: "20px text, about 60 characters per line, 1.6 line height.",
     settings: { fontSizePx: 20, lineHeight: 1.6, measure: { value: 60, unit: "cpl" }, paragraphGapEm: 0.75, fontWeight: 400, letterSpacingEm: 0, wordSpacingEm: 0, textAlign: "start" },
-    claimIds: ["C-BASE-003", "C-SIZE-002", "C-LH-003", "C-BASE-004"],
+    claimIds: ["C-BASE-003", "C-SIZE-002", "C-LH-003", "C-BASE-004", "C-PARA-001", "C-ALIGN-001"],
     caveat: `${PRESET_CAVEAT} Fewer characters at a larger size need not mean a narrower column.`,
   },
   {
@@ -63,7 +63,7 @@ export const PRESETS: readonly Preset[] = [
     name: "Compact",
     summary: "16px text, about 70 characters per line, 1.4 line height.",
     settings: { fontSizePx: 16, lineHeight: 1.4, measure: { value: 70, unit: "cpl" }, paragraphGapEm: 0.5, fontWeight: 400, letterSpacingEm: 0, wordSpacingEm: 0, textAlign: "start" },
-    claimIds: ["C-BASE-002", "C-LH-004", "C-BASE-004"],
+    claimIds: ["C-BASE-002", "C-SIZE-002", "C-LH-004", "C-BASE-004", "C-PARA-001", "C-ALIGN-001"],
     caveat: `${PRESET_CAVEAT} More text fits on screen; the trade-off is smaller text and tighter lines.`,
   },
 ];

@@ -1,6 +1,6 @@
 {
-  "registryVersion": "2026.12.0",
-  "checkedOn": "2026-12-13",
+  "registryVersion": "2026.12.1",
+  "checkedOn": "2026-12-14",
   "synthesis": {
     "title": "Evidence-based typography for sustained digital reading",
     "note": "The initial summary linked about 30 of 44 references. The full bibliography remains unavailable. Subsequent checks and additions are logged in evidence/VERIFICATION.md. Source access and claim review are tracked separately."
@@ -1175,7 +1175,7 @@
   ],
   "claims": [
     {
-      "revision": 1,
+      "revision": 2,
       "outcomes": [
         "reading-speed",
         "comprehension",
@@ -1213,7 +1213,8 @@
         "C-CPL-006",
         "C-LH-003",
         "C-SIZE-002",
-        "C-WEIGHT-001"
+        "C-WEIGHT-001",
+        "C-CONTRAST-003"
       ],
       "status": "extracted",
       "history": [
@@ -1222,6 +1223,13 @@
           "date": "2026-11-12",
           "change": "Initial extraction from secondary synthesis",
           "reason": "Registry bootstrap",
+          "by": null
+        },
+        {
+          "revision": 2,
+          "date": "2026-12-14",
+          "change": "Link C-CONTRAST-003.",
+          "reason": "The baseline recommends at least 7:1 and already links the not-established claims for its other values.",
           "by": null
         }
       ],
@@ -1394,7 +1402,7 @@
       "basis": "project-judgment"
     },
     {
-      "revision": 1,
+      "revision": 2,
       "outcomes": [
         "reading-speed",
         "comprehension",
@@ -1421,7 +1429,9 @@
         "C-FONT-001",
         "C-FONT-004",
         "C-CPL-001",
-        "C-CPL-002"
+        "C-CPL-002",
+        "C-CPL-003",
+        "C-CPL-004"
       ],
       "status": "extracted",
       "history": [
@@ -1430,6 +1440,13 @@
           "date": "2026-11-12",
           "change": "Initial extraction from secondary synthesis",
           "reason": "Registry bootstrap",
+          "by": null
+        },
+        {
+          "revision": 2,
+          "date": "2026-12-14",
+          "change": "Cite C-CPL-003 and C-CPL-004.",
+          "reason": "These claims weigh the line-length studies that disagree, so they must cite every side of those conflicts.",
           "by": null
         }
       ],
@@ -1601,7 +1618,7 @@
       "basis": "project-judgment"
     },
     {
-      "revision": 1,
+      "revision": 2,
       "outcomes": [
         "reading-speed",
         "comprehension",
@@ -1723,11 +1740,11 @@
         "Long-line advantage may depend on task instructions and scrolling behaviour."
       ],
       "conflictsWith": [
-        "C-CPL-002"
+        "C-CPL-002",
+        "C-CPL-004"
       ],
       "relatedClaims": [
         "C-CPL-003",
-        "C-CPL-004",
         "C-OUT-002"
       ],
       "status": "extracted",
@@ -1737,6 +1754,13 @@
           "date": "2026-11-12",
           "change": "Initial extraction from secondary synthesis; verified against Crossref abstract and Usability News 7.2 full text on 2026-11-12",
           "reason": "Registry bootstrap",
+          "by": null
+        },
+        {
+          "revision": 2,
+          "date": "2026-12-14",
+          "change": "Record the conflict with C-CPL-004.",
+          "reason": "Conflict policy: different results (an effect in one, none or the opposite in the other) for a comparable manipulation, outcome and population. 95 CPL read fastest here; Bernard et al. found no reading-time difference across 45–132 CPL for adults on screen.",
           "by": null
         }
       ],
@@ -1765,7 +1789,7 @@
       "evidenceStrength": "low"
     },
     {
-      "revision": 2,
+      "revision": 3,
       "outcomes": [
         "comprehension",
         "reading-speed"
@@ -1826,10 +1850,10 @@
         "Moderate sample (36) and short screen-reading tasks."
       ],
       "conflictsWith": [
-        "C-CPL-001"
+        "C-CPL-001",
+        "C-CPL-003"
       ],
       "relatedClaims": [
-        "C-CPL-003",
         "C-CPL-004"
       ],
       "status": "extracted",
@@ -1846,6 +1870,13 @@
           "date": "2026-12-13",
           "change": "Verify participants, directions and significance in the original.",
           "reason": "The initial summary linked the wrong paper.",
+          "by": null
+        },
+        {
+          "revision": 3,
+          "date": "2026-12-14",
+          "change": "Record the conflict with C-CPL-003.",
+          "reason": "Conflict policy: different results (an effect in one, none or the opposite in the other) for a comparable manipulation, outcome and population. Comprehension was higher at 55 than 100 CPL here but similar across line lengths in Dyson & Kipping 1998.",
           "by": null
         }
       ],
@@ -1870,7 +1901,7 @@
       "evidenceStrength": "low"
     },
     {
-      "revision": 1,
+      "revision": 2,
       "outcomes": [
         "reading-speed",
         "comprehension",
@@ -1932,13 +1963,15 @@
       "noReliableQuantitativeImprovement": false,
       "limitations": [
         "1998 displays and short tasks.",
-        "Only the abstract was verified."
+        "Experiment design from an independent full-text review; the registry source record remains at abstract level."
       ],
-      "conflictsWith": [],
+      "conflictsWith": [
+        "C-CPL-002"
+      ],
       "relatedClaims": [
         "C-CPL-001",
-        "C-CPL-002",
-        "C-OUT-002"
+        "C-OUT-002",
+        "C-CPL-004"
       ],
       "status": "extracted",
       "history": [
@@ -1948,16 +1981,24 @@
           "change": "Initial extraction from secondary synthesis; verified against Visible Language abstract on 2026-11-12",
           "reason": "Registry bootstrap",
           "by": null
+        },
+        {
+          "revision": 2,
+          "date": "2026-12-14",
+          "change": "Correct the design, record the conflict with C-CPL-002, link C-CPL-004 and tag pagination.",
+          "reason": "An independent full-text review found six line lengths in Experiment 1 and three in Experiment 2, both crossed with paging versus scrolling. Conflict policy: different results (an effect in one, none or the opposite in the other) for a comparable manipulation, outcome and population.",
+          "by": null
         }
       ],
       "id": "C-CPL-003",
       "kind": "empirical",
       "title": "Dyson & Kipping 1998: long lines faster, but 55 CPL felt easiest",
-      "statement": "Readers read 100-character lines faster than 25-character lines, with similar comprehension, yet rated 55 CPL as easiest and 100 CPL as hardest. How readers moved through the text (scrolling patterns) also affected reading rate.",
+      "statement": "Across two experiments (six line lengths from 25 to 100 characters in the first, three in the second, each crossed with paging versus scrolling), readers read 100-character lines faster than 25-character lines, with the second experiment showing the advantage when scrolling, and comprehension was similar across line lengths. Readers nevertheless rated 55 CPL as easiest and 100 CPL as hardest.",
       "plain": "People read long lines faster in this study but felt that medium lines were easier. How text feels and how fast you read are not the same thing.",
       "topics": [
         "line-length",
-        "outcome-separation"
+        "outcome-separation",
+        "pagination"
       ],
       "sources": [
         {
@@ -1972,7 +2013,7 @@
       "evidenceStrength": "low"
     },
     {
-      "revision": 1,
+      "revision": 2,
       "outcomes": [
         "reading-speed",
         "preference"
@@ -2069,9 +2110,10 @@
         "Size in points; 2002-era display.",
         "Year: the linked article is Usability News 4.2 (2002), whereas the synthesis cites 2003."
       ],
-      "conflictsWith": [],
+      "conflictsWith": [
+        "C-CPL-001"
+      ],
       "relatedClaims": [
-        "C-CPL-001",
         "C-CPL-002",
         "C-OUT-002"
       ],
@@ -2082,6 +2124,13 @@
           "date": "2026-11-12",
           "change": "Initial extraction from secondary synthesis; verified against Usability News 4.2 full text on 2026-11-12; year corrected to 2002",
           "reason": "Registry bootstrap",
+          "by": null
+        },
+        {
+          "revision": 2,
+          "date": "2026-12-14",
+          "change": "Record the conflict with C-CPL-001.",
+          "reason": "Conflict policy: different results (an effect in one, none or the opposite in the other) for a comparable manipulation, outcome and population. Its null speed result sits against the 95 CPL speed advantage in C-CPL-001.",
           "by": null
         }
       ],
@@ -2167,7 +2216,7 @@
       "evidenceStrength": "low"
     },
     {
-      "revision": 2,
+      "revision": 3,
       "outcomes": [
         "reading-speed",
         "comprehension"
@@ -2191,7 +2240,9 @@
         "C-CPL-001",
         "C-CPL-002",
         "C-CPL-005",
-        "C-BASE-001"
+        "C-BASE-001",
+        "C-CPL-003",
+        "C-CPL-004"
       ],
       "status": "extracted",
       "history": [
@@ -2207,6 +2258,13 @@
           "date": "2026-12-13",
           "change": "Identify the project judgment and its secondary provenance.",
           "reason": "The underlying bibliography is incomplete.",
+          "by": null
+        },
+        {
+          "revision": 3,
+          "date": "2026-12-14",
+          "change": "Cite C-CPL-003 and C-CPL-004.",
+          "reason": "These claims weigh the line-length studies that disagree, so they must cite every side of those conflicts.",
           "by": null
         }
       ],
@@ -2358,7 +2416,7 @@
       "basis": "project-judgment"
     },
     {
-      "revision": 1,
+      "revision": 2,
       "outcomes": [
         "eye-movements"
       ],
@@ -2376,7 +2434,7 @@
         ]
       },
       "study": {
-        "population": "Adult web readers (details not extracted)",
+        "population": "Web readers aged 14–54",
         "sampleSize": "104 recruited; 93 analysed for eye tracking",
         "language": "Not confirmed (rating-scale labels in the paper's figures appear in Spanish)",
         "script": "Latin",
@@ -2461,6 +2519,13 @@
           "date": "2026-11-12",
           "change": "Initial extraction from secondary synthesis; verified against author PDF full text on 2026-11-12",
           "reason": "Registry bootstrap",
+          "by": null
+        },
+        {
+          "revision": 2,
+          "date": "2026-12-14",
+          "change": "Give the participants' age range.",
+          "reason": "The Rello, Pielot & Marcos 2016 paper reports participants aged 14–54, not adults only.",
           "by": null
         }
       ],
@@ -2767,7 +2832,7 @@
       "basis": "project-judgment"
     },
     {
-      "revision": 1,
+      "revision": 2,
       "outcomes": [
         "comprehension"
       ],
@@ -2785,7 +2850,7 @@
         ]
       },
       "study": {
-        "population": "Adult web readers (details not extracted)",
+        "population": "Web readers aged 14–54",
         "sampleSize": "104 recruited; 93 analysed",
         "language": "Not confirmed (rating-scale labels in the paper's figures appear in Spanish)",
         "script": "Latin",
@@ -2857,6 +2922,13 @@
           "date": "2026-11-12",
           "change": "Added during verification of the original paper (not in the secondary synthesis)",
           "reason": "Registry bootstrap",
+          "by": null
+        },
+        {
+          "revision": 2,
+          "date": "2026-12-14",
+          "change": "Give the participants' age range.",
+          "reason": "The Rello, Pielot & Marcos 2016 paper reports participants aged 14–54, not adults only.",
           "by": null
         }
       ],
@@ -3036,7 +3108,7 @@
       "basis": "project-judgment"
     },
     {
-      "revision": 1,
+      "revision": 2,
       "outcomes": [
         "eye-movements"
       ],
@@ -3054,7 +3126,7 @@
         ]
       },
       "study": {
-        "population": "Adult web readers (details not extracted)",
+        "population": "Web readers aged 14–54",
         "sampleSize": "104 recruited; 93 analysed",
         "language": "Not confirmed (rating-scale labels in the paper's figures appear in Spanish)",
         "script": "Latin",
@@ -3126,6 +3198,13 @@
           "change": "Initial extraction from secondary synthesis; verified against author PDF full text on 2026-11-12",
           "reason": "Registry bootstrap",
           "by": null
+        },
+        {
+          "revision": 2,
+          "date": "2026-12-14",
+          "change": "Give the participants' age range.",
+          "reason": "The Rello, Pielot & Marcos 2016 paper reports participants aged 14–54, not adults only.",
+          "by": null
         }
       ],
       "id": "C-SIZE-003",
@@ -3150,7 +3229,7 @@
       "evidenceStrength": "low"
     },
     {
-      "revision": 1,
+      "revision": 2,
       "outcomes": [
         "comprehension"
       ],
@@ -3168,7 +3247,7 @@
         ]
       },
       "study": {
-        "population": "Adult web readers (details not extracted)",
+        "population": "Web readers aged 14–54",
         "sampleSize": "104 recruited; 93 analysed",
         "language": "Not confirmed (rating-scale labels in the paper's figures appear in Spanish)",
         "script": "Latin",
@@ -3219,6 +3298,13 @@
           "date": "2026-11-12",
           "change": "Added during verification of the original paper (not in the secondary synthesis)",
           "reason": "Registry bootstrap",
+          "by": null
+        },
+        {
+          "revision": 2,
+          "date": "2026-12-14",
+          "change": "Give the participants' age range.",
+          "reason": "The Rello, Pielot & Marcos 2016 paper reports participants aged 14–54, not adults only.",
           "by": null
         }
       ],
@@ -3377,7 +3463,7 @@
       "evidenceStrength": "moderate"
     },
     {
-      "revision": 2,
+      "revision": 3,
       "outcomes": [
         "reading-speed",
         "legibility"
@@ -3434,7 +3520,9 @@
       "relatedClaims": [
         "C-FONT-004",
         "C-SIZE-001",
-        "C-OUT-003"
+        "C-OUT-003",
+        "C-FONT-001",
+        "C-FONT-003"
       ],
       "status": "extracted",
       "history": [
@@ -3450,6 +3538,13 @@
           "date": "2026-12-13",
           "change": "Verify the chart comparison and remove the causal claim about matching.",
           "reason": "Both charts used matched x-heights.",
+          "by": null
+        },
+        {
+          "revision": 3,
+          "date": "2026-12-14",
+          "change": "Link C-FONT-001 and C-FONT-003.",
+          "reason": "All three compare reading speed across typefaces.",
           "by": null
         }
       ],
@@ -3648,7 +3743,7 @@
       "evidenceStrength": "not-established"
     },
     {
-      "revision": 1,
+      "revision": 2,
       "outcomes": [
         "recognition-accuracy",
         "eye-movements",
@@ -3732,6 +3827,13 @@
           "change": "Initial extraction from secondary synthesis; verified against Beier & Oderkerk full text and Minakata & Beier abstract on 2026-11-12",
           "reason": "Registry bootstrap",
           "by": null
+        },
+        {
+          "revision": 2,
+          "date": "2026-12-14",
+          "change": "Remove the typeface topic.",
+          "reason": "Both experiments varied weight or width within one family, not typeface choice.",
+          "by": null
         }
       ],
       "id": "C-FONT-005",
@@ -3740,7 +3842,6 @@
       "statement": "In two single-letter recognition experiments (21 and 15 participants), very thin and extremely heavy weights reduced recognition at every tested size, and extra boldness helped only at small visual angles. In a separate eye-tracking study of continuous reading (25 adults), four widths of Univers changed eye-movement patterns, with the ultra-condensed width producing fewer but longer fixations, yet reading speed did not differ. Together these support checking the full rendered result rather than assuming a weight or width effect on passage reading.",
       "plain": "Very thin or very heavy letters are harder to recognise. Narrower letters change how the eyes move, but did not change reading speed in one study.",
       "topics": [
-        "typeface",
         "weight",
         "letter-width",
         "legibility"
@@ -3825,7 +3926,7 @@
       "evidenceStrength": "moderate"
     },
     {
-      "revision": 2,
+      "revision": 3,
       "outcomes": [
         "reading-speed",
         "recognition-accuracy"
@@ -3939,7 +4040,8 @@
         "The independent effect of letter spacing cannot be determined from this comparison.",
         "Oral reading of printed sentences, not silent screen reading.",
         "Small follow-up sample (20).",
-        "Effect for readers without dyslexia not established here."
+        "Effect for readers without dyslexia not established here.",
+        "Line spacing was matched only in the first session of the follow-up."
       ],
       "conflictsWith": [],
       "relatedClaims": [
@@ -3963,12 +4065,19 @@
           "change": "Describe both spacing changes and link studies with different treatments.",
           "reason": "The word gaps also changed in the spaced condition.",
           "by": null
+        },
+        {
+          "revision": 3,
+          "date": "2026-12-14",
+          "change": "State that line spacing was matched in the first session only.",
+          "reason": "Zorzi et al. matched line spacing in Experiment 2's first session; their Figure 3 separates the second session.",
+          "by": null
         }
       ],
       "id": "C-SPACE-001",
       "kind": "empirical",
       "title": "Zorzi et al. 2012: wider letter and word spacing helped children read aloud",
-      "statement": "In a follow-up with 20 Italian children with dyslexia reading printed text aloud, with line spacing equalised between conditions, a layout with wider letter and word spacing increased speed (1.87 vs 1.64 syllables/s) and roughly halved errors (6 vs 11.8). The advantage held when the assignment was reversed two weeks later.",
+      "statement": "In a follow-up with 20 Italian children with dyslexia reading printed text aloud, with line spacing equalised between conditions in the first session, a layout with wider letter and word spacing increased speed (1.87 vs 1.64 syllables/s) and roughly halved errors (6 vs 11.8). The advantage held when the assignment was reversed two weeks later.",
       "plain": "Some children with dyslexia read aloud faster and made fewer mistakes with wider gaps between both letters and words.",
       "topics": [
         "letter-spacing",
@@ -3988,9 +4097,10 @@
       "evidenceStrength": "low"
     },
     {
-      "revision": 2,
+      "revision": 3,
       "outcomes": [
-        "reading-speed"
+        "reading-speed",
+        "recognition-accuracy"
       ],
       "scope": {
         "scripts": [
@@ -4014,7 +4124,8 @@
         "device": null,
         "typography": "Letterform (with vs without dyslexia-friendly features) x inter-letter spacing (standard vs increased) x inter-word spacing (standard vs increased)",
         "outcomes": [
-          "reading-speed"
+          "reading-speed",
+          "recognition-accuracy"
         ],
         "comparator": "Default spacing vs increased letter spacing only vs increased letter + word spacing",
         "estimates": [
@@ -4044,6 +4155,33 @@
             "p": null,
             "effectSize": null,
             "missingReason": null
+          },
+          {
+            "measure": "Reading speed, readers with dyslexia, default spacing",
+            "value": 3.22,
+            "unit": "syllables/s",
+            "ci95": null,
+            "p": null,
+            "effectSize": null,
+            "missingReason": null
+          },
+          {
+            "measure": "Reading speed, readers with dyslexia, increased letter spacing only",
+            "value": 3.04,
+            "unit": "syllables/s",
+            "ci95": null,
+            "p": null,
+            "effectSize": null,
+            "missingReason": null
+          },
+          {
+            "measure": "Reading speed, readers with dyslexia, increased letter and word spacing",
+            "value": 3.23,
+            "unit": "syllables/s",
+            "ci95": null,
+            "p": null,
+            "effectSize": null,
+            "missingReason": null
           }
         ],
         "missing": [
@@ -4054,7 +4192,7 @@
       "noReliableQuantitativeImprovement": false,
       "limitations": [
         "Oral reading by children; transfer to silent adult screen reading not established.",
-        "Pooled across readers with and without dyslexia."
+        "Smaller spacing increases than Zorzi et al. 2012, in older and faster readers."
       ],
       "conflictsWith": [],
       "relatedClaims": [
@@ -4077,17 +4215,25 @@
           "change": "Link different spacing manipulations as related findings.",
           "reason": "The Zorzi comparison changed both gaps.",
           "by": null
+        },
+        {
+          "revision": 3,
+          "date": "2026-12-14",
+          "change": "Add the dyslexia-only and accuracy results, the spacing dose and the letterform interaction.",
+          "reason": "Full text (PMC7188700): the combined condition gave no advantage overall or for readers with dyslexia, accuracy did not change, spacing increases were about 2.5 times smaller than Zorzi's, and letterform interacted with word spacing in the dyslexia group. Linked to C-SPACE-001 as related because the doses differ.",
+          "by": null
         }
       ],
       "id": "C-SPACE-002",
       "kind": "empirical",
       "title": "Galliussi et al. 2020: more letter spacing alone slowed reading",
-      "statement": "Among 128 Italian children (half with dyslexia) reading aloud, increasing letter spacing without increasing word spacing slowed reading (3.96 vs 4.10 syllables/s at default). Increasing both letter and word spacing yielded a speed close to default (4.11), with no significant advantage. Dyslexia-friendly letterforms had no effect.",
+      "statement": "Among 128 Italian children (half with dyslexia) reading aloud, increasing letter spacing without increasing word spacing slowed reading (3.96 vs 4.10 syllables/s at default). Increasing both letter spacing (+0.98 pt) and word spacing (+3.78 pt) gave a speed close to default (4.11; 3.23 vs 3.22 syllables/s for readers with dyslexia) and no accuracy gain. These increases were about 2.5 times smaller than in Zorzi et al. 2012. Dyslexia-friendly letterforms had no overall effect, though letterform interacted with word spacing for readers with dyslexia.",
       "plain": "Spreading letters apart without also widening the gaps between words made children read more slowly.",
       "topics": [
         "letter-spacing",
         "word-spacing",
-        "dyslexia"
+        "dyslexia",
+        "typeface"
       ],
       "sources": [
         {
@@ -4102,7 +4248,7 @@
       "evidenceStrength": "moderate"
     },
     {
-      "revision": 1,
+      "revision": 2,
       "outcomes": [
         "reading-speed",
         "recognition-accuracy",
@@ -4157,7 +4303,11 @@
       "relatedClaims": [
         "C-SPACE-001",
         "C-SPACE-002",
-        "C-OUT-002"
+        "C-OUT-002",
+        "C-FONT-001",
+        "C-FONT-002",
+        "C-FONT-003",
+        "C-FONT-004"
       ],
       "status": "extracted",
       "history": [
@@ -4166,6 +4316,13 @@
           "date": "2026-11-12",
           "change": "Initial extraction from secondary synthesis; verified against Europe PMC full text on 2026-11-12; second-sample composition clarified",
           "reason": "Registry bootstrap",
+          "by": null
+        },
+        {
+          "revision": 2,
+          "date": "2026-12-14",
+          "change": "Link the typeface speed studies and C-FONT-004.",
+          "reason": "A specialised font showing no advantage belongs with the other typeface comparisons.",
           "by": null
         }
       ],
@@ -4191,7 +4348,7 @@
       "evidenceStrength": "moderate"
     },
     {
-      "revision": 2,
+      "revision": 3,
       "outcomes": [
         "eye-movements",
         "reading-speed",
@@ -4266,7 +4423,12 @@
       "relatedClaims": [
         "C-CPL-007",
         "C-OUT-001",
-        "C-SPACE-003"
+        "C-SPACE-003",
+        "C-CPL-001",
+        "C-CPL-002",
+        "C-CPL-003",
+        "C-CPL-004",
+        "C-SPACE-002"
       ],
       "status": "extracted",
       "history": [
@@ -4282,6 +4444,13 @@
           "date": "2026-12-13",
           "change": "Include the secondary spacing results.",
           "reason": "A device comparison alone omits a relevant trade-off.",
+          "by": null
+        },
+        {
+          "revision": 3,
+          "date": "2026-12-14",
+          "change": "Link the line-length studies and C-SPACE-002.",
+          "reason": "Its short-line and letter-spacing results sit beside those studies' results.",
           "by": null
         }
       ],
@@ -4544,7 +4713,7 @@
       "evidenceStrength": "normative"
     },
     {
-      "revision": 1,
+      "revision": 2,
       "outcomes": [
         "reading-speed",
         "preference"
@@ -4595,7 +4764,7 @@
             "missingReason": null
           },
           {
-            "measure": "Respondents preferring light mode",
+            "measure": "Respondents using light mode on their phone",
             "value": 34,
             "unit": "%",
             "ci95": null,
@@ -4604,7 +4773,7 @@
             "missingReason": null
           },
           {
-            "measure": "Respondents preferring dark mode",
+            "measure": "Respondents using dark mode on their phone",
             "value": 36,
             "unit": "%",
             "ci95": null,
@@ -4640,13 +4809,12 @@
         "Small effect size.",
         "14px text on phones; not long-form sustained reading."
       ],
-      "conflictsWith": [
-        "C-THEME-005"
-      ],
+      "conflictsWith": [],
       "relatedClaims": [
         "C-THEME-002",
         "C-THEME-006",
-        "C-OUT-002"
+        "C-OUT-002",
+        "C-THEME-005"
       ],
       "status": "extracted",
       "history": [
@@ -4656,13 +4824,20 @@
           "change": "Initial extraction from secondary synthesis; verified against the full-text PDF on 2026-11-12",
           "reason": "Registry bootstrap",
           "by": null
+        },
+        {
+          "revision": 2,
+          "date": "2026-12-14",
+          "change": "Describe the mode figures as phone settings, add the null font-grade result and link C-THEME-005 as related.",
+          "reason": "The paper reports respondents' current phone mode, not stated preferences, and found no significant grade effect for phone paragraphs. Under the conflict policy, results that differ by population, dose, task or outcome are related, not conflicting. C-THEME-005 concerns low-vision readers.",
+          "by": null
         }
       ],
       "id": "C-THEME-001",
       "kind": "empirical",
       "title": "Palmén, Gilbert & Crossland 2023: light mode read faster on phones",
-      "statement": "In a remote study, 333 US adults read short paragraphs on Android phones in 14px Roboto Flex in light and dark mode at several font grades. Light mode gave faster reading (F=12.8, p<0.01, partial eta^2=0.038). Stated preferences were split roughly evenly: about a third light, a third dark, and about a quarter switching between modes.",
-      "plain": "On phones, people read short paragraphs a little faster with dark text on a light background, though many still prefer dark mode.",
+      "statement": "In a remote study, 333 US adults read short paragraphs on Android phones in 14px Roboto Flex in light and dark mode at several font grades. Light mode gave faster reading (F=12.8, p<0.01, partial eta^2=0.038). Font grade made no significant difference to reading speed on phones. Respondents' current phone settings were split roughly evenly: about a third light, a third dark, and about a quarter switching between modes.",
+      "plain": "On phones, people read short paragraphs a little faster with dark text on a light background, though about a third of them used dark mode on their own phones.",
       "topics": [
         "polarity",
         "themes",
@@ -4681,7 +4856,7 @@
       "evidenceStrength": "moderate"
     },
     {
-      "revision": 1,
+      "revision": 2,
       "outcomes": [
         "recognition-accuracy",
         "reading-speed"
@@ -4740,12 +4915,11 @@
         "Proofreading task, not comprehension of continuous text.",
         "Small 10pt text; luminance was high in positive polarity."
       ],
-      "conflictsWith": [
-        "C-THEME-005"
-      ],
+      "conflictsWith": [],
       "relatedClaims": [
         "C-THEME-001",
-        "C-THEME-003"
+        "C-THEME-003",
+        "C-THEME-005"
       ],
       "status": "extracted",
       "history": [
@@ -4754,6 +4928,13 @@
           "date": "2026-11-12",
           "change": "Initial extraction from secondary synthesis; verified against the full-text PDF on 2026-11-12",
           "reason": "Registry bootstrap",
+          "by": null
+        },
+        {
+          "revision": 2,
+          "date": "2026-12-14",
+          "change": "Link C-THEME-005 as related instead of conflicting.",
+          "reason": "Under the conflict policy, results that differ by population, dose, task or outcome are related, not conflicting. Proofreading accuracy in normally sighted adults and reading speed in low-vision readers can both hold; reading rate here did not differ.",
           "by": null
         }
       ],
@@ -5011,7 +5192,7 @@
       "evidenceStrength": "low"
     },
     {
-      "revision": 1,
+      "revision": 2,
       "outcomes": [
         "reading-speed"
       ],
@@ -5073,13 +5254,12 @@
         "Small low-vision sample; very large letters; 1989 apparatus.",
         "Only the abstract was verified."
       ],
-      "conflictsWith": [
-        "C-THEME-001",
-        "C-THEME-002"
-      ],
+      "conflictsWith": [],
       "relatedClaims": [
         "C-THEME-006",
-        "C-CONTRAST-003"
+        "C-CONTRAST-003",
+        "C-THEME-001",
+        "C-THEME-002"
       ],
       "status": "extracted",
       "history": [
@@ -5088,6 +5268,13 @@
           "date": "2026-11-12",
           "change": "Initial extraction from secondary synthesis; verified against the published abstract on 2026-11-12",
           "reason": "Registry bootstrap",
+          "by": null
+        },
+        {
+          "revision": 2,
+          "date": "2026-12-14",
+          "change": "Link C-THEME-001 and C-THEME-002 as related instead of conflicting.",
+          "reason": "Under the conflict policy, results that differ by population, dose, task or outcome are related, not conflicting. A subgroup of low-vision readers is an exception to population averages, not a contradiction of them.",
           "by": null
         }
       ],
@@ -5496,7 +5683,7 @@
       "evidenceStrength": "normative"
     },
     {
-      "revision": 1,
+      "revision": 2,
       "outcomes": [
         "accessibility-conformance"
       ],
@@ -5530,12 +5717,19 @@
           "change": "Initial extraction from secondary synthesis; verified against W3C WCAG 2.2 Recommendation on 2026-11-12",
           "reason": "Registry bootstrap",
           "by": null
+        },
+        {
+          "revision": 2,
+          "date": "2026-12-14",
+          "change": "Add the path-dependent input exception of 2.1.1.",
+          "reason": "SC 2.1.1 exempts functions that depend on the path of the user's movement, not just its endpoints.",
+          "by": null
         }
       ],
       "id": "C-WCAG-005",
       "kind": "normative",
       "title": "Keyboard access and visible, unobscured focus (2.1.1, 2.1.2, 2.4.7, 2.4.11)",
-      "statement": "All functionality must be operable by keyboard (2.1.1, Level A); keyboard focus must never become trapped (2.1.2, Level A); keyboard focus must be visible (2.4.7, Level AA); and a focused component must not be entirely hidden by author-created content such as sticky headers or overlays (2.4.11, Level AA). The stricter 2.4.12 (AAA) requires that no part of the focused component be hidden.",
+      "statement": "All functionality must be operable by keyboard without specific timings, except where the function depends on the path of the user's movement and not just the endpoints (2.1.1, Level A); keyboard focus must never become trapped (2.1.2, Level A); keyboard focus must be visible (2.4.7, Level AA); and a focused component must not be entirely hidden by author-created content such as sticky headers or overlays (2.4.11, Level AA). The stricter 2.4.12 (AAA) requires that no part of the focused component be hidden.",
       "plain": "Every reading control must work with a keyboard, and you must always be able to see where you are.",
       "topics": [
         "keyboard",
@@ -5662,7 +5856,7 @@
       "evidenceStrength": "normative"
     },
     {
-      "revision": 1,
+      "revision": 2,
       "outcomes": [
         "accessibility-conformance"
       ],
@@ -5694,12 +5888,19 @@
           "change": "Initial extraction from secondary synthesis; verified against W3C WCAG 2.2 Recommendation on 2026-11-12",
           "reason": "Registry bootstrap",
           "by": null
+        },
+        {
+          "revision": 2,
+          "date": "2026-12-14",
+          "change": "Separate the moving and auto-updating requirements of 2.2.2.",
+          "reason": "The five-second condition applies to moving, blinking or scrolling content only; auto-updating content may instead let users control the update frequency.",
+          "by": null
         }
       ],
       "id": "C-WCAG-008",
       "kind": "normative",
       "title": "WCAG 2.2.2 Pause, Stop, Hide (A): control automatic moving content",
-      "statement": "Moving, blinking, scrolling or auto-updating content that starts automatically, lasts more than five seconds and is shown alongside other content must offer a way to pause, stop or hide it (Level A), unless the movement is essential.",
+      "statement": "Moving, blinking or scrolling content that starts automatically, lasts more than five seconds and is shown alongside other content must offer a way to pause, stop or hide it. Auto-updating content that starts automatically and is shown alongside other content must offer a way to pause, stop or hide it, or to control how often it updates. Both apply at Level A unless the movement or updating is essential.",
       "plain": "Anything that moves or updates on its own next to the text must be stoppable.",
       "topics": [
         "motion",
@@ -6197,7 +6398,7 @@
       "evidenceStrength": "low"
     },
     {
-      "revision": 1,
+      "revision": 2,
       "outcomes": [
         "comprehension"
       ],
@@ -6256,7 +6457,8 @@
       ],
       "conflictsWith": [],
       "relatedClaims": [
-        "C-NAV-003"
+        "C-NAV-003",
+        "C-NAV-001"
       ],
       "status": "extracted",
       "history": [
@@ -6265,6 +6467,13 @@
           "date": "2026-11-12",
           "change": "Initial extraction from secondary synthesis; design and direction of effects verified against the published abstract on 2026-11-12",
           "reason": "Registry bootstrap",
+          "by": null
+        },
+        {
+          "revision": 2,
+          "date": "2026-12-14",
+          "change": "Tag pagination and link C-NAV-001.",
+          "reason": "The study also compared scrolling with clicking through, as Haverkamp et al. compared scrolling with paging.",
           "by": null
         }
       ],
@@ -6276,7 +6485,8 @@
       "topics": [
         "links",
         "interruptions",
-        "children"
+        "children",
+        "pagination"
       ],
       "sources": [
         {
@@ -6291,7 +6501,7 @@
       "evidenceStrength": "low"
     },
     {
-      "revision": 1,
+      "revision": 2,
       "outcomes": [
         "reading-speed",
         "comprehension",
@@ -6363,13 +6573,20 @@
           "change": "Initial extraction from secondary synthesis; verified against the Visible Language abstract on 2026-11-12",
           "reason": "Registry bootstrap",
           "by": null
+        },
+        {
+          "revision": 2,
+          "date": "2026-12-14",
+          "change": "Correct the plain-language summary.",
+          "reason": "Perceived attention rose with sentence and paragraph highlighting; opinions on line highlighting were split, with slightly more finding it distracting.",
+          "by": null
         }
       ],
       "id": "C-NAV-003",
       "kind": "empirical",
       "title": "Vatány et al. 2026: hover highlighting raised perceived attention, not speed or comprehension",
       "statement": "Eighty participants read with hover-based line, sentence or paragraph highlighting or static text. Reading speed and comprehension did not differ significantly, but sentence- and paragraph-level highlighting raised perceived attention compared with static text. Such focus aids should stay optional.",
-      "plain": "Highlighting the line you are reading made people feel more focused, but did not make them read faster or understand more.",
+      "plain": "Highlighting the sentence or paragraph you are reading made people feel more focused, but did not make them read faster or understand more. Opinions on highlighting single lines were split.",
       "topics": [
         "focus-aids",
         "highlighting"
@@ -6624,7 +6841,7 @@
       "evidenceStrength": "very-low"
     },
     {
-      "revision": 1,
+      "revision": 2,
       "outcomes": [
         "comprehension",
         "eye-movements"
@@ -6689,6 +6906,13 @@
           "change": "Initial extraction from secondary synthesis; verified against Europe PMC full text on 2026-11-12",
           "reason": "Registry bootstrap",
           "by": null
+        },
+        {
+          "revision": 2,
+          "date": "2026-12-14",
+          "change": "Remove the line-height topic.",
+          "reason": "All three formats used 1.5 line spacing, so the study did not vary line height; the link to C-LH-003 keeps that point.",
+          "by": null
         }
       ],
       "id": "C-NAV-006",
@@ -6698,8 +6922,7 @@
       "plain": "An easy-to-read layout beat a deliberately difficult one, but was not clearly better than a normal layout.",
       "topics": [
         "easy-to-read",
-        "bundled-format",
-        "line-height"
+        "bundled-format"
       ],
       "sources": [
         {
@@ -6714,7 +6937,7 @@
       "evidenceStrength": "very-low"
     },
     {
-      "revision": 2,
+      "revision": 3,
       "outcomes": [
         "reading-speed",
         "eye-movements"
@@ -6783,11 +7006,18 @@
           "change": "Link the separate study of academic English.",
           "reason": "The likely October 2026 match measures a different outcome in a different population.",
           "by": null
+        },
+        {
+          "revision": 3,
+          "date": "2026-12-14",
+          "change": "Name the study in the title.",
+          "reason": "A second bolding claim (C-NAV-008) now exists, so a generic title overlapped the atlas question. The two stay related: populations differ and the abstracts do not report the same measures in opposite directions.",
+          "by": null
         }
       ],
       "id": "C-NAV-007",
       "kind": "empirical",
-      "title": "Partial-word bolding ('bionic reading') remains experimental",
+      "title": "Spear et al. 2025: bolding the first half of each word did not help reading",
       "statement": "A 2025 eye-tracking experiment found that bolding the first half of each word did not help compared with bolding other parts of words and carried costs relative to ordinary unbolded text, with no subgroup benefiting. This result does not establish a general speed benefit.",
       "plain": "Making the first half of each word bold did not help people read faster in a careful study, and may slow them down.",
       "topics": [
@@ -7053,14 +7283,15 @@
         "eye-movements"
       ],
       "limitations": [
-        "Short sentence reading by children. A null result cannot establish equivalence."
+        "Short sentence reading by children. A null result cannot establish equivalence.",
+        "Whether word spacing was also widened, as in Zorzi et al. 2012, is not confirmed here. If it was, this is the closest replication of C-SPACE-001 and the two should be recorded as conflicting."
       ],
       "relatedClaims": [
         "C-SPACE-001",
         "C-SPACE-002",
         "C-DYS-002"
       ],
-      "revision": 1,
+      "revision": 2,
       "kind": "empirical",
       "scope": {
         "scripts": [
@@ -7114,6 +7345,13 @@
           "date": "2026-12-13",
           "change": "Initial extraction.",
           "reason": "Adds a null result for reading performance alongside fixation changes.",
+          "by": null
+        },
+        {
+          "revision": 2,
+          "date": "2026-12-14",
+          "change": "Note that the word-spacing condition is unconfirmed.",
+          "reason": "An independent reviewer reports that the spaced condition also widened word spacing as Zorzi did; the registry could not reach the full text to confirm it, so the claim stays related to C-SPACE-001 rather than conflicting.",
           "by": null
         }
       ]
@@ -7202,7 +7440,8 @@
       "topics": [
         "line-length",
         "low-vision",
-        "mobile"
+        "mobile",
+        "font-size"
       ],
       "outcomes": [
         "reading-speed"
@@ -7212,9 +7451,15 @@
       ],
       "relatedClaims": [
         "C-CPL-007",
-        "C-WCAG-002"
+        "C-WCAG-002",
+        "C-CPL-001",
+        "C-CPL-002",
+        "C-CPL-003",
+        "C-CPL-004",
+        "C-DYS-002",
+        "C-SIZE-001"
       ],
-      "revision": 1,
+      "revision": 2,
       "kind": "empirical",
       "scope": {
         "scripts": [
@@ -7268,6 +7513,13 @@
           "date": "2026-12-13",
           "change": "Initial extraction.",
           "reason": "Tests display constraints with low-vision participants and multiple digital formats.",
+          "by": null
+        },
+        {
+          "revision": 2,
+          "date": "2026-12-14",
+          "change": "Tag font size and link the line-length studies, C-DYS-002 and C-SIZE-001.",
+          "reason": "The study varied print size across display formats and adds display and magnification constraints to the line-length evidence.",
           "by": null
         }
       ]

@@ -1,4 +1,4 @@
-import { dependentsOfClaim, getClaim, getRegistry, getSource, NRQI, QUESTIONS, searchClaims, type Claim, type ClaimKind, type OutcomeDomain } from "@camasuvi/readability-lab-core";
+import { conflictsOf, dependentsOfClaim, getClaim, getRegistry, getSource, NRQI, QUESTIONS, searchClaims, type Claim, type ClaimKind, type OutcomeDomain } from "@camasuvi/readability-lab-core";
 import { useEffect, useMemo, useState } from "preact/hooks";
 
 const KIND_TEXT: Record<ClaimKind, string> = {
@@ -88,7 +88,13 @@ function ClaimDetail({ c }: { c: Claim }) {
       ) : null}
       {c.conflictsWith.length ? (
         <p>
-          <strong>Conflicting evidence:</strong> {c.conflictsWith.map((id) => <a href={`#/atlas?claim=${id}`}>{id} </a>)}
+          <strong>Conflicting evidence:</strong>{" "}
+          {conflictsOf(c.id).map(({ claimId, resolvedBy }) => (
+            <span>
+              <a href={`#/atlas?claim=${claimId}`}>{claimId}</a>
+              {resolvedBy.length ? <> (weighed in {resolvedBy.map((id) => <a href={`#/atlas?claim=${id}`}>{id} </a>)})</> : null}{" "}
+            </span>
+          ))}
         </p>
       ) : null}
       {c.relatedClaims.length ? (

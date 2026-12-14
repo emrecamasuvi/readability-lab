@@ -1,6 +1,6 @@
 // Evidence registry integrity: schema, references, wording rules, and claims used by tools.
 import { execFileSync } from "node:child_process";
-import { revisionErrors } from "./evidence-integrity.mjs";
+import { overlapErrors, resolutionErrors, revisionErrors } from "./evidence-integrity.mjs";
 import { existsSync, readFileSync } from "node:fs";
 import * as core from "../packages/core/dist/index.js";
 
@@ -49,6 +49,13 @@ for (const f of texts) {
   }
 }
 errors.push(...revisionErrors(reg, previous, used));
+errors.push(...overlapErrors(reg));
+const surfaces = [
+  ...core.RULES.map((r) => ({ name: `Rule ${r.id}`, claimIds: r.claimIds })),
+  ...core.PRESETS.map((p) => ({ name: `Preset ${p.id}`, claimIds: p.claimIds })),
+  ...core.QUESTIONS.map((q) => ({ name: `Atlas question ${q.id}`, claimIds: q.claimIds })),
+];
+errors.push(...resolutionErrors(reg, surfaces, core.conflictResolvers));
 const verified = reg.sources.filter((s) => s.review.status.startsWith("verified-")).length;
 console.log(`Registry ${reg.registryVersion}: ${reg.sources.length} sources (${verified} verified against originals), ${reg.claims.length} claims, ${reg.gaps.length} gaps; ${used.size} claim ids used by tools.`);
 if (errors.length) {

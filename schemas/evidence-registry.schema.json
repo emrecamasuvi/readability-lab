@@ -594,6 +594,7 @@
         },
         "conflictsWith": {
           "default": [],
+          "description": "Claims reporting different results (an effect in one, none or the opposite in the other) for a comparable manipulation, outcome and population. Record on both claims. Differences explained by population, dose, task or outcome belong in relatedClaims. Each conflict needs a heuristic or hypothesis claim citing both sides.",
           "type": "array",
           "items": {
             "type": "string",
