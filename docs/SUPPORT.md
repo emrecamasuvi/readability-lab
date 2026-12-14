@@ -1,6 +1,6 @@
 # Support matrix and verification results
 
-## Current checkout · 2026-12-13
+## Current checkout · 2026-12-14
 
 Local verification on macOS arm64 with Node 24.13.1. The source build, typecheck, unit and Chromium suites, evidence checks and package checks passed. Firefox extension lint returned zero errors and four warnings. Firefox runtime, Safari, screen readers and task completion with participants remain unverified here.
 
@@ -8,7 +8,7 @@ The inspector now distinguishes incomplete measurement from a confirmed pass. Th
 
 ## Published release
 
-Release snapshot from 2026-11-30 (0.1.1), macOS (arm64), Node 24.13.1, pnpm 10.29.3, Playwright 1.65.0.
+Release snapshot from 2026-12-14 (0.2.0), macOS (arm64), Node 24.13.1, pnpm 10.29.3, Playwright 1.65.0.
 
 The table records the published release. Run `pnpm verify` and `pnpm -C apps/extension lint:firefox` separately for the current checkout.
 
@@ -16,10 +16,10 @@ The table records the published release. Run `pnpm verify` and `pnpm -C apps/ext
 |---|---|
 | Build: core, inspector, CLI, controls, MCP, workbench, extension (Chromium and Firefox) | ✅ |
 | Typecheck: all packages | ✅ |
-| Unit tests (vitest) | ✅ 34 passed |
-| Evidence integrity (`scripts/check-evidence.mjs`) | ✅ 40 sources, 69 claims, all tool claim IDs resolve |
-| Browser tests (Playwright, Chromium 158) | ✅ 68 passed |
-| `web-ext lint`, Firefox build | ✅ 0 errors. 5 warnings: `innerHTML` with DOMPurify-sanitized content, inside DOMPurify, the reader view and the inert template used to filter media |
+| Unit tests (vitest) | ✅ 66 passed |
+| Evidence integrity (`scripts/check-evidence.mjs`, `scripts/evidence-integrity.mjs`) | ✅ 43 sources, 72 claims, 9 gaps; all tool claim IDs resolve; revision history checked against 0.1.1 |
+| Browser tests (Playwright, Chromium 158) | ✅ 104 passed |
+| `web-ext lint`, Firefox build | ✅ 0 errors. 4 warnings: `innerHTML` with sanitized content, inside DOMPurify, the reader view and the inert template used to filter media |
 
 ## Browsers
 

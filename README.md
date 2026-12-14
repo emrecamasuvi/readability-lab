@@ -15,7 +15,7 @@ Choose real content → inspect its presentation → compare alternatives → sa
 
 > No universal optimal typography configuration has been established. Readability Lab does not compute a readability score and does not promise speed, comprehension or comfort gains. It measures what renders, separates accessibility failures from heuristics and preferences, and links every recommendation to a versioned evidence registry.
 
-## What's in the box (v0.1.1)
+## What's in the box (v0.2.0)
 
 | Part | What it does | Where |
 |---|---|---|

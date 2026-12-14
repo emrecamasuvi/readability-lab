@@ -1,10 +1,36 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 — 2026-12-14
 
-- Check contrast across scenarios and active controls. Report incomplete coverage, possible text loss and fixes that could not be confirmed.
-- Respect site-only presets. Keep comparison drafts during navigation and record preview scale with preferences.
-- Update the evidence registry to 2026.12.0 and generate a linked evidence index for the website.
+A credibility release. Verdicts now depend on what was actually measured, and every scientific statement is easier to check. Reports, recipes, profiles and sessions from 0.1.x still load: the only format changes are new optional fields. Findings can change on the same page, because checks that used to pass silently now report needs-review.
+
+**Measurement**
+- Buttons, labels and form text are sampled for contrast. Contrast and content loss are judged in every scenario, not only at baseline.
+- Sampling limits (elements, failing samples, spacing checks) are reported instead of ending the scan silently. A failure past element 400 is no longer dropped.
+- Text that disappears at 320 CSS px or under 200% zoom becomes needs-review and is named; the scenario is not reported as a pass.
+- The content fingerprint covers headings and action labels, so pages that offer different choices are not comparable.
+
+**Comparison**
+- A finding is resolved only when its check ran again under the same conditions and passed. Disabling a rule, changing the policy, or making a sample unmeasurable (for example with a gradient) no longer counts as a fix.
+
+**Evidence registry 2026.12.0** (43 sources, 72 claims, 9 gaps)
+- `C-SPACE-001` now states that letter and word spacing changed together. `C-FONT-002` no longer claims that matched x-height removed a difference.
+- Added counterevidence on letter spacing for children, and closed GAP-002 and GAP-003.
+- Claims that rest only on the unpublished synthesis are labelled as project decisions.
+- `pnpm evidence:check` rejects retracted sources, broken gap links and changed statements without a revision bump.
+
+**Workbench and extension**
+- Extension presets respect "this site only".
+- A pasted draft survives a trip to the evidence atlas. A 100% preview is available, and votes record the preview scale (`previewScale`).
+- A vote that could not be saved says so. Japanese and Arabic samples no longer export Latin line-length guidance.
+
+**API**
+- `analyzePerformance` and related experiment helpers are marked experimental. A simulation of identical conditions showed that the decision rule often reports differences that come from timing noise.
+
+**Website**
+- New homepage, plus a static evidence index with stable claim links generated from the registry.
+
+**Verified:** build, typecheck, 66 unit tests, 104 Chromium tests, evidence and package checks, Firefox extension lint (0 errors, 4 warnings), all on macOS arm64 with Node 24.13.1. **Approximate:** 200% zoom, font availability. **Untested:** Firefox and WebKit runtime, Safari, screen readers, reading performance with participants.
 
 ## 0.1.1 — 2026-11-30
 
