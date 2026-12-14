@@ -4,11 +4,14 @@
 
 **Report page** (`report.html`)
 - `report.html` is rendered straight from the report data instead of being converted from `report.md`. `report.md` and `report.json` are unchanged.
-- The page opens with the inspected page's title and URL and a verdict card: badge, one-line outcome ("No failures found; 2 items need review"), counts and the policy gate, with a link to the findings. Run details sit below it.
+- The page opens with the inspected page's title and URL and a verdict card: badge, one-line outcome, counts and the policy gate, with a link to the findings. Run details sit below it.
+- The outcome line follows the policy gate, so it never contradicts the badge: a custom `failOn` or an accepted exception changes the wording, and findings the policy fails or warns on are listed to act on whatever their kind. A report in which no scenario completed reads INCONCLUSIVE instead of PASS.
+- Checks that could not be run (`unsupported-check`) have their own "Not tested" section, described as coverage gaps rather than optional improvements.
+- Exceptions read "Accepted exception" only while the gate still applies them; expired ones say so.
 - A contents bar links to every section; each section links back.
 - Each finding has a severity label (for example "AA failure", "Manual AA check", "Advisory"), the text sample as a quote, the suggested action in its own box, and evidence IDs that jump to the evidence list.
 - Colour pairs show swatches and a preview drawn in the pair's own colours.
-- Passed checks, the full measurement table and the baseline contrast samples are collapsed by default. Measurements use plain names ("Characters per line") with the metric key underneath, and key values appear as tiles.
+- Passed checks, the full measurement table and the baseline contrast samples are collapsed by default. Measurements use plain names ("Characters per line") with the metric key underneath, key values appear as tiles (estimates are marked), and the page states how each key value is aggregated.
 - Tables become stacked label/value cards up to 960 px wide, so they no longer scroll sideways on phones or tablets.
 - Coverage shows performed and not-performed checks side by side on wide screens.
 - The page is still one file with no requests and no script, and keeps light, dark, increased-contrast and forced-colors support. `markdownToHtml` and `htmlDocument` remain exported.
@@ -16,7 +19,7 @@
 **Library**
 - New exports: `reportToHtml`, `findingSeverity` and `contrastSampleView` (the baseline contrast verdict shared by both report formats).
 
-**Verified:** build, typecheck, 88 unit tests, 113 Chromium tests, evidence and package checks, Firefox extension lint (0 errors, 4 known warnings), all on macOS arm64 with Node 24.13.1. The esasway.com `report.html` passes its own `rlab check --scenarios all` in light and dark, with no horizontal overflow from 320 to 1280 px, and was reviewed in Chromium with forced colors and increased contrast. **Untested:** Firefox and WebKit rendering of the report, Safari, screen readers.
+**Verified:** build, typecheck, 96 unit tests, 113 Chromium tests, evidence and package checks, Firefox extension lint (0 errors, 4 known warnings), all on macOS arm64 with Node 24.13.1. The esasway.com `report.html` passes its own `rlab check --scenarios all` in light and dark, with no horizontal overflow from 320 to 1280 px, and was reviewed in Chromium with forced colors and increased contrast. **Untested:** Firefox and WebKit rendering of the report, Safari, screen readers.
 
 ## cli 0.4.2 · mcp 0.4.2 — 2026-12-14
 

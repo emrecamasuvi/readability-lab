@@ -141,4 +141,98 @@ describe("reportToHtml", () => {
     expect(md).toContain("| 3.20:1 | no | below 4.5:1 AA |");
     expect(md).toContain("# Readability Lab report");
   });
+  describe("review regressions", () => {
+    const today = "2026-12-14";
+    const headline = (html: string) => /<p class="verdict-head">([^<]*)<\/p>/.exec(html)?.[1];
+    const badge = (html: string) => /<span class="badge [a-z]+">([A-Z]+)<\/span>/.exec(html)?.[1];
+
+    it("words the headline from the policy gate, so badge and headline agree", () => {
+      // needs-review is blocking under this policy: FAIL must not read "No failures found".
+      const strict = sample({ findings: sample().findings.filter((f) => f.kind === "needs-review") });
+      const failOnReview = gate(strict.findings, { format: "readability-lab/policy", formatVersion: 1, failOn: ["needs-review"] }, today);
+      const a = reportToHtml(strict, { gate: failOnReview });
+      expect(badge(a)).toBe("FAIL");
+      expect(headline(a)).toBe("1 finding fails the policy");
+
+      // An accepted exception: PASS must not say there is a failure to fix.
+      const base = sample();
+      const excepted = sample({
+        findings: base.findings.filter((f) => f.kind === "accessibility-failure").map((f) => ({ ...f, exception: { ruleId: f.ruleId, selector: null, reason: "Brand colour, approved", approvedBy: null, reviewBy: "2027-01-01" } })),
+      });
+      const b = reportToHtml(excepted, { gate: gate(excepted.findings, undefined, today) });
+      expect(badge(b)).toBe("PASS");
+      expect(headline(b)).toBe("No open findings; 1 finding covered by accepted exceptions");
+      expect(b).toContain("<dt>Accepted exception</dt>");
+
+      // A heuristic the policy fails on is listed to act on, not as optional.
+      const heur = sample({ findings: [{ id: "h", ruleId: "cpl-range", kind: "heuristic-deviation", title: "Long lines", reason: "r", verification: "computed-from-rendered-styles", priority: "recommended" }] });
+      const c = reportToHtml(heur, { gate: gate(heur.findings, { format: "readability-lab/policy", formatVersion: 1, failOn: ["heuristic-deviation"] }, today) });
+      expect(badge(c)).toBe("FAIL");
+      expect(c).toMatch(/id="act"[\s\S]*Long lines/);
+      expect(c).not.toContain('id="optional"');
+    });
+
+    it("keeps untested checks out of the optional section and says they are not passes", () => {
+      const r = sample({ findings: [{ id: "u", ruleId: "unsupported-placeholder", kind: "unsupported-check", title: "Placeholder contrast not measured", reason: "r", verification: "not-tested", priority: "recommended" }] });
+      const html = reportToHtml(r, { gate: gate(r.findings, undefined, today) });
+      expect(badge(html)).toBe("WARN");
+      expect(headline(html)).toBe("No blocking findings; 1 item to check");
+      expect(html).toContain('<a href="#untested">');
+      expect(html).toMatch(/id="untested"[\s\S]*gaps in coverage, not passes[\s\S]*Placeholder contrast not measured/);
+      expect(html).not.toContain('id="optional"');
+    });
+
+    it("does not show a pass when no scenario completed", () => {
+      const empty = sample({ scenarios: [], observations: [], findings: [] });
+      const html = reportToHtml(empty, { gate: gate([], undefined, today) });
+      expect(badge(html)).toBe("INCONCLUSIVE");
+      expect(headline(html)).toBe("No scenario completed, so nothing on the page was checked.");
+      expect(html).toContain("Policy gate PASS: 0 failing");
+    });
+
+    it("labels an expired exception as expired", () => {
+      const base = sample();
+      const r = sample({ findings: base.findings.filter((f) => f.kind === "accessibility-failure").map((f) => ({ ...f, exception: { ruleId: f.ruleId, selector: null, reason: "Old approval", approvedBy: null, reviewBy: "2026-12-13" } })) });
+      const html = reportToHtml(r, { gate: gate(r.findings, undefined, today) });
+      expect(badge(html)).toBe("FAIL");
+      expect(html).toContain("<dt>Expired exception (no longer applied)</dt>");
+      expect(html).not.toContain("<dt>Accepted exception</dt>");
+      expect(reportToHtml(r)).toContain("<dt>Exception</dt>");
+    });
+
+    it("names how key measurements were aggregated and keeps estimates marked", () => {
+      const base = sample();
+      const r = sample({ observations: [...base.observations, { id: "lh", metric: "text.lineHeightRatio", value: 1.4, unit: "ratio", status: "estimated", method: "m" }] });
+      const html = reportToHtml(r);
+      expect(html).not.toContain("Medians unless noted");
+      expect(html).toContain("<dd>1.4 (estimated)</dd>");
+    });
+
+    it("tolerates non-string colours in untyped observation details", () => {
+      const base = sample();
+      for (const fg of [42, ["#000"], { c: "#000" }]) {
+        const r = sample({ observations: [...base.observations, { id: `x${String(fg)}`, metric: "contrast.sample", value: 5, unit: "ratio", status: "measured", method: "c", details: { fg, bg: { x: 1 }, layersVerified: true } }] });
+        expect(() => reportToHtml(r)).not.toThrow();
+        expect(() => reportToMarkdown(r)).not.toThrow();
+      }
+    });
+
+    it("links claims only when the evidence list is rendered, and bounds claim IDs", () => {
+      const html = reportToHtml(sample({ sourcesConsulted: [] }));
+      expect(html).not.toContain('href="#claim-');
+      expect(html).not.toContain('id="evidence"');
+      const long = `C-${"A".repeat(512)}-001`;
+      const r = sample();
+      r.findings[0]!.claimIds = [long];
+      r.claimRevisions = { [long]: 1 };
+      expect(reportToHtml(r)).not.toContain(`<code class="id">${long}</code>`);
+    });
+
+    it("never links absolute or network artifact paths", () => {
+      const html = reportToHtml(sample({ artifacts: [{ kind: "s", path: "\\\\share.test\\image.png" }, { kind: "s", path: "/etc/passwd" }, { kind: "s", path: "shots\\a.png" }] }));
+      expect(html).not.toMatch(/href="[^"#]*share\.test/);
+      expect(html).not.toContain('href="/etc/passwd"');
+      expect(html).toContain('<a href="shots/a.png">');
+    });
+  });
 });

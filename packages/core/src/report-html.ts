@@ -6,7 +6,7 @@
  * reach a style attribute. The page makes no requests and runs no script.
  */
 import { groupAaa } from "./aaa.js";
-import { KIND_LABELS, plural } from "./labels.js";
+import { KIND_LABELS, KIND_ORDER, plural } from "./labels.js";
 import { escapeHtml as h, htmlDocument } from "./markdown.js";
 import { getClaim } from "./registry/index.js";
 import { contrastSampleView, fmtValue, oneLine, operationalErrors } from "./report.js";
@@ -27,8 +27,10 @@ const t = (s: string | null | undefined) => h(oneLine(String(s ?? "")));
 const inlineCode = (s: string | null | undefined) => t(s).replace(/`([^`]+)`/g, "<code>$1</code>");
 const anchor = (prefix: string, id: string) => `${prefix}-${id.replace(/[^A-Za-z0-9_-]+/g, "-")}`;
 const COLOR_RE = /^(?:#[0-9a-f]{3,8}|rgba?\([\d.,\s%/]+\))$/i;
-const safeColor = (c: string | null | undefined): string | null => (c && COLOR_RE.test(c.trim()) ? c.trim() : null);
-const CLAIM_RE = /^C-[A-Z0-9]+-\d{3}$/;
+// Observation details are untyped, so a "colour" may be any JSON value.
+const safeColor = (c: unknown): string | null => (typeof c === "string" && COLOR_RE.test(c.trim()) ? c.trim() : null);
+// Bounded so an unbreakable (nowrap) claim ID cannot widen the page.
+const CLAIM_RE = /^C-[A-Z0-9]{1,16}-\d{3}$/;
 
 function targetLabel(r: Report): string {
   if (r.target.title) return oneLine(r.target.title);
@@ -83,17 +85,17 @@ export function findingSeverity(f: Pick<Finding, "kind" | "wcag">): Severity {
 
 const pill = (s: Severity) => `<span class="pill ${s.tone}">${h(s.label)}</span>`;
 
-function swatch(color: string | null): string {
+function swatch(color: unknown): string {
   const c = safeColor(color);
   return c ? `<span class="swatch" style="--c:${h(c)}" aria-hidden="true"></span>` : "";
 }
 
 /** "fg on bg" with swatches and a two-bar preview painted in the pair, when both colours are plain. */
-function colorPair(fg: string | null, fgLabel: string, bg: string | null): string {
+function colorPair(fg: unknown, fgLabel: unknown, bg: unknown): string {
   const f = safeColor(fg);
   const b = safeColor(bg);
   const chip = f && b ? `<span class="aa-chip" style="--fg:${h(f)};--bg:${h(b)}" aria-hidden="true"></span>` : "";
-  return `<span class="pair">${chip}<span class="pair-v">${swatch(f)}<code>${t(fgLabel)}</code> on ${swatch(b)}<code>${t(bg ?? "?")}</code></span></span>`;
+  return `<span class="pair">${chip}<span class="pair-v">${swatch(f)}<code>${t(String(fgLabel ?? "?"))}</code> on ${swatch(b)}<code>${t(String(bg ?? "?"))}</code></span></span>`;
 }
 
 function claimLink(id: string, known: Set<string>): string {
@@ -124,7 +126,19 @@ function table(caption: string, cols: Col[], rows: string[][], cls = ""): string
 /* Findings                                                             */
 /* ------------------------------------------------------------------ */
 
-function renderFinding(f: Finding, r: Report, known: Set<string>, scenarioLabel: (id: string) => string): string {
+interface Ctx {
+  r: Report;
+  known: Set<string>;
+  gate?: GateResult;
+  scenarioLabel: (id: string) => string;
+}
+
+function exceptionLabel(f: Finding, g: GateResult | undefined): string {
+  if (!g) return "Exception";
+  return g.excepted.includes(f) ? "Accepted exception" : "Expired exception (no longer applied)";
+}
+
+function renderFinding(f: Finding, { r, known, gate: g, scenarioLabel }: Ctx): string {
   const sub = [
     f.wcag ? `WCAG ${h(f.wcag.criterion)} (${h(f.wcag.level)})` : null,
     h(scenarioLabel(f.scenarioId)),
@@ -142,7 +156,7 @@ function renderFinding(f: Finding, r: Report, known: Set<string>, scenarioLabel:
   const meta: string[] = [];
   if (f.element) meta.push(`<div><dt>Element</dt><dd><code>${t(f.element.selector)}</code></dd></div>`);
   if (f.claimIds.length) meta.push(`<div><dt>Evidence</dt><dd class="claim-links">${f.claimIds.map((id) => claimLink(id, known)).join(" ")}</dd></div>`);
-  if (f.exception) meta.push(`<div><dt>Accepted exception</dt><dd>${t(f.exception.reason)} (review by ${t(f.exception.reviewBy)})</dd></div>`);
+  if (f.exception) meta.push(`<div><dt>${h(exceptionLabel(f, g))}</dt><dd>${t(f.exception.reason)} (review by ${t(f.exception.reviewBy)})</dd></div>`);
   if (meta.length) out.push(`<dl class="finding-meta">${meta.join("")}</dl>`);
   out.push("</article>");
   return out.join("\n");
@@ -164,7 +178,7 @@ const MEASURES: [string, string][] = [
   [METRICS.fontWeight, "Font weight"],
   [METRICS.textAlign, "Text alignment"],
   [METRICS.fontDeclared, "Declared font"],
-  [METRICS.fontRendered, "Rendered font"],
+  [METRICS.fontRendered, "First available font"],
 ];
 
 const round = (n: number | null) => (n === null ? "?" : String(Math.round(n * 100) / 100));
@@ -193,42 +207,65 @@ interface Section {
 export function reportToHtml(r: Report, opts: ReportHtmlOptions = {}): string {
   const opErrors = operationalErrors(r);
   const scenarioLabel = (id: string) => r.scenarios.find((s) => s.id === id)?.label ?? id;
-  const known = new Set(Object.keys(r.claimRevisions));
+  // Claim links only when the evidence section that holds their targets is rendered.
+  const known = new Set(r.sourcesConsulted.length ? Object.keys(r.claimRevisions) : []);
   const by = (k: FindingKind) => r.findings.filter((f) => f.kind === k);
+  const g = opts.gate;
+  const ctx: Ctx = { r, known, gate: g, scenarioLabel };
   const fails = by("accessibility-failure");
   const reviews = by("needs-review");
-  const advisoryKinds: FindingKind[] = ["heuristic-deviation", "unsupported-check", "preference"];
-  const advisory = r.findings.filter((f) => advisoryKinds.includes(f.kind));
+  const untested = by("unsupported-check");
   const experiments = by("experiment-idea");
   const passes = by("pass");
   const expInPolicy = !!r.policy?.failOn.includes("experiment-idea") || !!r.policy?.warnOn.includes("experiment-idea");
   const completed = r.scenarios.filter((s) => r.observations.some((o) => o.metric === METRICS.scenarioCompleted && o.scenarioId === s.id && o.value === true)).length;
+  // Anything the policy fails or warns on is listed to act on, whatever its kind.
+  const gated = new Set<Finding>(g ? [...g.failing, ...g.warnings] : []);
+  const act = r.findings.filter((f) => f.kind === "accessibility-failure" || f.kind === "needs-review" || (gated.has(f) && f.kind !== "unsupported-check" && f.kind !== "pass"));
+  const actSet = new Set(act);
+  const advisory = r.findings.filter((f) => (f.kind === "heuristic-deviation" || f.kind === "preference") && !actSet.has(f));
+  const optionalExperiments = experiments.filter((f) => !actSet.has(f));
   const sections: Section[] = [];
 
   /* Header: verdict first ----------------------------------------- */
-  const status = opErrors.length ? "error" : opts.gate ? opts.gate.status : "info";
-  const badge = opErrors.length ? "ERROR" : opts.gate ? opts.gate.status.toUpperCase() : "INSPECTED";
-  const headline = opErrors.length
-    ? "The page could not be inspected as requested."
-    : fails.length
-      ? `${plural(fails.length, "accessibility failure")} to fix`
-      : reviews.length
-        ? `No failures found; ${plural(reviews.length, "item")} ${reviews.length === 1 ? "needs" : "need"} review`
-        : "No failures or items needing review";
+  // The headline follows the policy gate when there is one, so badge and words agree.
+  const blocking = g ? g.failing : fails;
+  const toCheck = g ? g.warnings : [...reviews, ...untested];
+  const inconclusive = !opErrors.length && completed === 0;
+  const status = opErrors.length ? "error" : inconclusive ? "info" : g ? g.status : "info";
+  const badge = opErrors.length ? "ERROR" : inconclusive ? "INCONCLUSIVE" : g ? g.status.toUpperCase() : "INSPECTED";
+  let headline: string;
+  if (opErrors.length) headline = "The page could not be inspected as requested.";
+  else if (inconclusive) headline = "No scenario completed, so nothing on the page was checked.";
+  else if (blocking.length) {
+    const n = blocking.length;
+    headline = blocking.every((f) => f.kind === "accessibility-failure") ? `${plural(n, "accessibility failure")} to fix` : `${plural(n, "finding")} ${n === 1 ? "fails" : "fail"} the policy`;
+  } else if (toCheck.length) headline = `No ${g ? "blocking findings" : "failures found"}; ${plural(toCheck.length, "item")} to check`;
+  else if (g?.expiredExceptions.length) headline = `No open findings, but ${plural(g.expiredExceptions.length, "exception")} expired`;
+  else if (g?.excepted.length) headline = `No open findings; ${plural(g.excepted.length, "finding")} covered by accepted exceptions`;
+  else headline = "No failures or items to check";
   const tally = [
     plural(fails.length, "failure"),
     `${reviews.length} to review`,
+    untested.length ? `${untested.length} not tested` : null,
     `${advisory.length} advisory`,
     plural(passes.length, "passed check"),
-  ].join('<span class="sep" aria-hidden="true"> · </span>');
+  ]
+    .filter(Boolean)
+    .join('<span class="sep" aria-hidden="true"> · </span>');
   let gateLine: string;
   if (opErrors.length) gateLine = "Policy not evaluated.";
-  else if (opts.gate) {
-    const g = opts.gate;
+  else if (g) {
     const expired = g.expiredExceptions.length ? `, ${plural(g.expiredExceptions.length, "expired exception")}` : "";
-    gateLine = `Policy gate: ${g.failing.length} failing, ${plural(g.warnings.length, "warning")}, ${g.excepted.length} excepted${expired}.`;
+    gateLine = `Policy gate${inconclusive ? ` ${g.status.toUpperCase()}` : ""}: ${g.failing.length} failing, ${plural(g.warnings.length, "warning")}, ${g.excepted.length} excepted${expired}.`;
   } else gateLine = "Policy gate not evaluated.";
-  const jump = opErrors.length ? `<a href="#incomplete">What went wrong</a>` : fails.length || reviews.length ? `<a href="#act">Go to the ${plural(fails.length + reviews.length, "finding")}</a>` : "";
+  const jump = opErrors.length
+    ? `<a href="#incomplete">What went wrong</a>`
+    : act.length
+      ? `<a href="#act">Go to the ${plural(act.length, "finding")}</a>`
+      : untested.length
+        ? `<a href="#untested">Go to what was not tested</a>`
+        : "";
   const env = r.environment;
   const head = `<header class="panel report-head" id="top">
 <div class="index" aria-hidden="true"><span>Local inspection</span></div>
@@ -256,8 +293,8 @@ export function reportToHtml(r: Report, opts: ReportHtmlOptions = {}): string {
   const stats: [string, number | string, string][] = [
     ["Failures", fails.length, fails.length ? "fail" : ""],
     ["To review", reviews.length, reviews.length ? "review" : ""],
+    ["Not tested", untested.length, untested.length ? "review" : ""],
     ["Advisory", advisory.length, ""],
-    ["Experiments", experiments.length, ""],
     ["Passed checks", passes.length, ""],
     ["Scenarios run", `${completed}<span class="of"> of ${r.scenarios.length}</span>`, ""],
   ];
@@ -270,19 +307,33 @@ export function reportToHtml(r: Report, opts: ReportHtmlOptions = {}): string {
   });
 
   /* To act on ------------------------------------------------------- */
-  if (fails.length || reviews.length) {
+  if (act.length) {
     const parts = ["<h2>Findings to act on</h2>"];
-    for (const [kind, fs] of [["accessibility-failure", fails], ["needs-review", reviews]] as [FindingKind, Finding[]][]) {
+    const policyOnly = act.some((f) => f.kind !== "accessibility-failure" && f.kind !== "needs-review");
+    if (policyOnly) parts.push('<p class="lede">Includes advisory findings that your policy fails or warns on.</p>');
+    for (const kind of KIND_ORDER) {
+      const fs = act.filter((f) => f.kind === kind);
       if (!fs.length) continue;
-      parts.push(`<h3>${h(KIND_LABELS[kind])} <span class="count">${fs.length}</span></h3>`, ...fs.map((f) => renderFinding(f, r, known, scenarioLabel)));
+      parts.push(`<h3>${h(KIND_LABELS[kind])} <span class="count">${fs.length}</span></h3>`, ...fs.map((f) => renderFinding(f, ctx)));
     }
-    sections.push({ id: "act", label: `To act on (${fails.length + reviews.length})`, folio: "Checks", tone: "tone-review", html: parts.join("\n") });
+    sections.push({ id: "act", label: `To act on (${act.length})`, folio: "Checks", tone: "tone-review", html: parts.join("\n") });
+  }
+
+  /* Not tested ------------------------------------------------------ */
+  if (untested.length) {
+    sections.push({
+      id: "untested",
+      label: `Not tested (${untested.length})`,
+      folio: "Gaps",
+      tone: "tone-review",
+      html: ["<h2>Not tested</h2>", '<p class="lede">These checks could not be run automatically on this page. They are gaps in coverage, not passes: check them by hand.</p>', ...untested.map((f) => renderFinding(f, ctx))].join("\n"),
+    });
   }
 
   /* Optional -------------------------------------------------------- */
-  if (advisory.length || experiments.length) {
-    const parts = ["<h2>Optional improvements</h2>", '<p class="lede">None of these affect WCAG A/AA conformance. They are stricter targets, untested areas and ideas.</p>'];
-    const heur = by("heuristic-deviation");
+  if (advisory.length || optionalExperiments.length) {
+    const parts = ["<h2>Optional improvements</h2>", '<p class="lede">These do not affect WCAG A/AA conformance: stricter targets, preferences and ideas to test.</p>'];
+    const heur = advisory.filter((f) => f.kind === "heuristic-deviation");
     const aaa = heur.filter((f) => f.ruleId === "contrast-target" && !f.exception);
     const otherHeur = heur.filter((f) => !(f.ruleId === "contrast-target" && !f.exception));
     if (aaa.length) {
@@ -305,19 +356,19 @@ export function reportToHtml(r: Report, opts: ReportHtmlOptions = {}): string {
         ),
       );
     }
-    for (const [kind, fs] of [["heuristic-deviation", otherHeur], ["unsupported-check", by("unsupported-check")], ["preference", by("preference")]] as [FindingKind, Finding[]][]) {
+    for (const [label, fs] of [["Heuristic deviations", otherHeur], [KIND_LABELS.preference, advisory.filter((f) => f.kind === "preference")]] as [string, Finding[]][]) {
       if (!fs.length) continue;
-      const label = kind === "heuristic-deviation" ? "Heuristic deviations" : KIND_LABELS[kind];
-      parts.push(`<h3>${h(label)} <span class="count">${fs.length}</span></h3>`, ...fs.map((f) => renderFinding(f, r, known, scenarioLabel)));
+      parts.push(`<h3>${h(label)} <span class="count">${fs.length}</span></h3>`, ...fs.map((f) => renderFinding(f, ctx)));
     }
-    if (experiments.length) {
-      parts.push(`<h3>Experiment ideas <span class="count">${experiments.length}</span></h3>`);
+    if (optionalExperiments.length) {
+      const exp = optionalExperiments;
+      parts.push(`<h3>Experiment ideas <span class="count">${exp.length}</span></h3>`);
       if (opts.collapseExperiments && !expInPolicy) {
-        parts.push(`<p>${experiments.length === 1 ? "An optional idea to test with readers; it does not affect the verdict." : "Optional ideas to test with readers; they do not affect the verdict."}</p>`);
-        parts.push(`<ul class="plain-list">${experiments.map((f) => `<li>${t(f.title)}</li>`).join("")}</ul>`);
-      } else parts.push(...experiments.map((f) => renderFinding(f, r, known, scenarioLabel)));
+        parts.push(`<p>${exp.length === 1 ? "An optional idea to test with readers; it does not affect the verdict." : "Optional ideas to test with readers; they do not affect the verdict."}</p>`);
+        parts.push(`<ul class="plain-list">${exp.map((f) => `<li>${t(f.title)}</li>`).join("")}</ul>`);
+      } else parts.push(...exp.map((f) => renderFinding(f, ctx)));
     }
-    sections.push({ id: "optional", label: `Optional (${advisory.length + experiments.length})`, folio: "Optional", tone: "tone-plain", html: parts.join("\n") });
+    sections.push({ id: "optional", label: `Optional (${advisory.length + optionalExperiments.length})`, folio: "Optional", tone: "tone-plain", html: parts.join("\n") });
   }
 
   /* Passed ---------------------------------------------------------- */
@@ -345,7 +396,8 @@ export function reportToHtml(r: Report, opts: ReportHtmlOptions = {}): string {
   if (mRows.length || contrast.length) {
     const key = (m: string) => {
       const o = base(m);
-      return o && typeof o.value === "number" ? fmtValue(o.value, o.unit) : null;
+      if (!o || typeof o.value !== "number") return null;
+      return `${fmtValue(o.value, o.unit)}${o.status === "estimated" ? " (estimated)" : ""}`;
     };
     const keyStats = (
       [
@@ -355,7 +407,7 @@ export function reportToHtml(r: Report, opts: ReportHtmlOptions = {}): string {
         ["Column width", key(METRICS.columnWidthPx)],
       ] as [string, string | null][]
     ).filter(([, v]) => v !== null);
-    const parts = ["<h2>Measurements</h2>", '<p class="lede">Baseline scenario, reading region only. Medians unless noted.</p>'];
+    const parts = ["<h2>Measurements</h2>", '<p class="lede">Baseline scenario, reading region only. Characters per line is the median over full lines; font size, line height and weight come from the text style that covers the most characters; column width is the region’s box.</p>'];
     if (keyStats.length) parts.push(`<dl class="stats">${keyStats.map(([k, v]) => `<div class="stat"><dt>${h(k)}</dt><dd>${h(v!)}</dd></div>`).join("")}</dl>`);
     if (mRows.length) {
       parts.push(
@@ -401,7 +453,7 @@ export function reportToHtml(r: Report, opts: ReportHtmlOptions = {}): string {
   if (r.sourcesConsulted.length && known.size) {
     const items = Object.entries(r.claimRevisions).map(([id, rev]) => {
       const c = getClaim(id);
-      return `<li id="${anchor("claim", id)}"><code class="id">${t(id)}</code> <span class="muted">r${rev} · ${t(c?.kind ?? "?")}</span><span class="claim-title">${t(c?.title ?? "missing from registry")}${c?.noReliableQuantitativeImprovement ? ` <span class="nrqi">${h(NRQI)}</span>` : ""}</span></li>`;
+      return `<li id="${anchor("claim", id)}"><code${CLAIM_RE.test(id) ? ' class="id"' : ""}>${t(id)}</code> <span class="muted">r${rev} · ${t(c?.kind ?? "?")}</span><span class="claim-title">${t(c?.title ?? "missing from registry")}${c?.noReliableQuantitativeImprovement ? ` <span class="nrqi">${h(NRQI)}</span>` : ""}</span></li>`;
     });
     sections.push({ id: "evidence", label: "Evidence", folio: "Citations", tone: "tone-cite", html: `<h2>Evidence consulted</h2><ul class="claim-list" role="list">${items.join("")}</ul>` });
   }
@@ -410,8 +462,11 @@ export function reportToHtml(r: Report, opts: ReportHtmlOptions = {}): string {
   if (r.artifacts.length) {
     const items = r.artifacts.map((a) => {
       const p = oneLine(a.path);
-      // Only relative paths become links; anything with a scheme stays text.
-      const path = /^[^:]+$/.test(p) && !p.startsWith("//") ? `<a href="${h(p)}"><code>${h(p)}</code></a>` : `<code>${h(p)}</code>`;
+      // Only plain relative paths become links. Schemes, absolute and network paths
+      // (including Windows "\\host" forms, which browsers treat as "//host") stay text.
+      const rel = p.replace(/\\/g, "/");
+      const linkable = rel !== "" && !rel.includes(":") && !rel.startsWith("/");
+      const path = linkable ? `<a href="${h(rel)}"><code>${h(p)}</code></a>` : `<code>${h(p)}</code>`;
       return `<li><span class="muted">${t(a.kind)}</span> ${path}${a.description ? ` — ${t(a.description)}` : ""}</li>`;
     });
     sections.push({ id: "outputs", label: "Outputs", folio: "Outputs", tone: "tone-plain", html: `<h2>Artifacts</h2><ul>${items.join("")}</ul>` });
