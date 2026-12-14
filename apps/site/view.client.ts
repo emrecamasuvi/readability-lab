@@ -481,13 +481,14 @@ function renderSummary(main: HTMLElement, s: ShareSummaryV1, focusHeading: boole
   }
 
   // 2. Measurements panel
-  const cplVal = s.m.cpl !== null ? `${s.m.cpl} ch` : "unknown";
+  // Units sit in a muted, smaller span (as on the home page); ratios keep their ":1" inline.
+  const withUnit = (n: number | null, unit: string): Child[] => (n !== null ? [`${n} `, h("span", { class: "unit" }, unit)] : ["unknown"]);
   const cplSub = s.m.cp10 !== undefined && s.m.cp90 !== undefined ? `p10–p90: ${s.m.cp10}–${s.m.cp90}${s.m.lines ? ` (${s.m.lines} lines)` : ""}` : "";
   const stats = h(
     "dl",
     { class: "stats", "data-rl-ignore": "true" },
-    h("div", { class: "stat" }, h("dt", null, "Median line length"), h("dd", null, cplVal, cplSub ? h("span", { class: "sub" }, cplSub) : null)),
-    h("div", { class: "stat" }, h("dt", null, "Body text size"), h("dd", null, s.m.fpx !== null ? `${s.m.fpx} px` : "unknown")),
+    h("div", { class: "stat" }, h("dt", null, "Median line length"), h("dd", null, ...withUnit(s.m.cpl, "ch"), cplSub ? h("span", { class: "sub" }, cplSub) : null)),
+    h("div", { class: "stat" }, h("dt", null, "Body text size"), h("dd", null, ...withUnit(s.m.fpx, "px"))),
     h("div", { class: "stat" }, h("dt", null, "Line height"), h("dd", null, s.m.lh !== null ? String(s.m.lh) : "unknown")),
     h("div", { class: "stat" }, h("dt", null, "Min verified contrast"), h("dd", null, s.m.minC !== null ? `${s.m.minC.toFixed(2)}:1` : "unknown")),
     h("div", { class: "stat" }, h("dt", null, "Scenarios completed"), h("dd", null, `${s.sc[0]} of ${s.sc[1]}`)),

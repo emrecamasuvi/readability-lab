@@ -125,7 +125,22 @@ function sync() {
   const s = effective();
   const setR = (id: string, v: number | undefined, fallback: number, fmt: (n: number) => string) => {
     ($(id) as HTMLInputElement).value = String(v ?? fallback);
-    $(`${id}-out`).textContent = v === undefined ? "page default" : fmt(v);
+    const out = $(`${id}-out`);
+    if (v === undefined) {
+      out.classList.remove("num");
+      out.textContent = "page default";
+      return;
+    }
+    if (id === "measure") {
+      out.classList.remove("num");
+      const n = document.createElement("span");
+      n.className = "num";
+      n.textContent = String(v);
+      out.replaceChildren("about ", n, " characters");
+      return;
+    }
+    out.classList.add("num");
+    out.textContent = fmt(v);
   };
   setR("size", s.fontSizePx, 18, (n) => `${n}px`);
   setR("measure", s.measure?.unit === "cpl" ? s.measure.value : undefined, 65, (n) => `about ${n} characters`);
@@ -151,26 +166,28 @@ function renderInspect(sum: InspectSummary) {
   };
   const cpl = o.find((x) => x.metric === METRICS.cpl);
   const contrasts = o.filter((x) => x.metric === METRICS.contrastSample && typeof x.value === "number" && x.status === "measured").map((x) => x.value as number);
-  const rows = [
-    ["Characters per line (median)", cpl?.distribution ? `${v(METRICS.cpl, 1)} (p10 ${cpl.distribution.p10}, p90 ${cpl.distribution.p90})` : "unknown"],
-    ["Text size", `${v(METRICS.fontSizePx)}px`],
-    ["Line height", v(METRICS.lineHeightRatio, 2)],
-    ["Paragraph gap", `${v(METRICS.paragraphGapEm, 2)}× size`],
-    ["Lowest measured contrast", contrasts.length ? `${Math.min(...contrasts).toFixed(2)}:1` : "unknown"],
-    ["Font (estimate)", v(METRICS.fontRendered)],
+  const rows: [string, string, boolean][] = [
+    ["Characters per line (median)", cpl?.distribution ? `${v(METRICS.cpl, 1)} (p10 ${cpl.distribution.p10}, p90 ${cpl.distribution.p90})` : "unknown", !!cpl?.distribution],
+    ["Text size", `${v(METRICS.fontSizePx)}px`, true],
+    ["Line height", v(METRICS.lineHeightRatio, 2), true],
+    ["Paragraph gap", `${v(METRICS.paragraphGapEm, 2)}× size`, true],
+    ["Lowest measured contrast", contrasts.length ? `${Math.min(...contrasts).toFixed(2)}:1` : "unknown", contrasts.length > 0],
+    ["Font (estimate)", v(METRICS.fontRendered), false],
   ];
   const counts: Record<string, number> = {};
   for (const f of sum.findings) counts[f.kind] = (counts[f.kind] ?? 0) + 1;
   const out = $("inspect-out");
   out.replaceChildren();
   const t = document.createElement("table");
-  for (const [k, val] of rows) {
+  for (const [k, val, isNum] of rows) {
     const tr = t.insertRow();
     const th = document.createElement("th");
     th.scope = "row";
-    th.textContent = k!;
+    th.textContent = k;
     tr.append(th);
-    tr.insertCell().textContent = val!;
+    const td = tr.insertCell();
+    if (isNum && /\d/.test(val)) td.className = "num";
+    td.textContent = val;
   }
   out.append(t);
   const ul = document.createElement("ul");

@@ -20,7 +20,12 @@
 - Add `rlab share <report.json> [--gate] [--policy <file>] [--include-text] [--base-url <url>] [--json]` and `--share-link` on `inspect`/`check` to encode zero-server `#v1.…` summary links for `/view/`.
 - Add a static, zero-server `#hash` report summary viewer (`/view/`) matching the website editorial design, enforcing `connect-src 'none'` + Trusted Types, supporting local `report.json` upload/drag-drop, and passing Readability Lab's own accessibility and typography checks.
 
-**Verified:** build, typecheck, 80 unit tests, 113 Chromium tests, evidence and package checks, Firefox extension lint (0 errors, 4 warnings), all on macOS arm64 with Node 24.13.1. **Approximate:** 200% zoom, font availability. **Untested:** Firefox and WebKit runtime, Safari, screen readers, reading performance with participants.
+**Typography**
+- Render measured numbers in two voices across the site, `/view/`, `report.html`, workbench, extension popup and page controls. Large display stats use system UI figures (SF Pro, Segoe UI, Roboto) at weight 600 (500 in dark mode) with near-zero tracking, muted arrows and units, and proportional lining figures. Live slider readouts and numeric table cells use system monospace with tabular figures. Prose numbers stay in the body font, and no web fonts are loaded.
+- Comparison arrows are hidden from screen readers, which hear "to" instead; copied text keeps `3,613 → 5,065px`.
+- `report.html` tags numeric cells (including `N of M`) and shows contrast colour pairs as code.
+
+**Verified:** build, typecheck, 81 unit tests, 113 Chromium tests, evidence and package checks, Firefox extension lint (0 errors, 4 warnings), all on macOS arm64 with Node 24.13.1. **Approximate:** 200% zoom, font availability. **Untested:** Firefox and WebKit runtime, Safari, screen readers, reading performance with participants.
 
 ## 0.2.0 — 2026-12-14
 

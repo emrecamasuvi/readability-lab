@@ -1,6 +1,7 @@
 :root {
   --fg: #1b1b1b; --bg: #ffffff; --muted: #525252; --line: #d6d6d6; --panel: #f6f7f9; --accent: #014abb; --accent-fg: #fff;
   --warn: #774702; --fail: #a5130f; --ok: #0d5f2a;
+  --mono: ui-monospace, "SF Mono", "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -30,7 +31,8 @@ textarea { width: 100%; }
 .field { max-width: 100%; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 4px 0; }
 .field > label { min-width: 8.5em; }
 .field input[type=range] { flex: 1 1 8em; min-width: 6em; accent-color: var(--accent); }
-.field output { min-width: 6.5em; font-variant-numeric: tabular-nums; }
+.field output { min-width: 6.5em; font-variant-numeric: lining-nums tabular-nums; }
+.num { font-family: var(--mono); font-size: 0.92em; font-variant-numeric: lining-nums tabular-nums; }
 .seg { display: flex; flex-wrap: wrap; gap: 4px 12px; border: 0; padding: 0; margin: 0; }
 .seg legend { font-weight: 600; margin-bottom: 2px; }
 .check { white-space: normal; }
@@ -47,7 +49,7 @@ textarea { width: 100%; }
 .metrics table, .claim-detail table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
 .metrics th, .metrics td, .claim-detail th, .claim-detail td { text-align: start; vertical-align: top; padding: 3px 6px; border-bottom: 1px solid var(--line); }
 .metrics th { font-weight: 500; }
-.hist { margin: 4px 0 8px; } .hist svg { width: 100%; max-width: 360px; height: auto; } .hist .bar { fill: var(--accent); } .hist .target { stroke: var(--warn); stroke-width: 2; stroke-dasharray: 4 3; } .hist .axis { font-size: 10px; fill: var(--muted); } .hist figcaption { font-size: 0.8rem; color: var(--muted); }
+.hist { margin: 4px 0 8px; } .hist svg { width: 100%; max-width: 360px; height: auto; } .hist .bar { fill: var(--accent); } .hist .target { stroke: var(--warn); stroke-width: 2; stroke-dasharray: 4 3; } .hist .axis { font-family: var(--mono); font-size: 10px; font-variant-numeric: lining-nums tabular-nums; fill: var(--muted); } .hist figcaption { font-size: 0.8rem; color: var(--muted); }
 .findings { padding-inline-start: 18px; } .findings li { margin: 6px 0; }
 .kind { font-size: 0.75rem; font-weight: 700; padding: 1px 6px; border-radius: 4px; border: 1px solid currentColor; }
 .kind.accessibility-failure { color: var(--fail); } .kind.needs-review, .kind.unsupported-check { color: var(--warn); } .kind.heuristic-deviation, .kind.experiment-idea, .kind.preference { color: var(--muted); }

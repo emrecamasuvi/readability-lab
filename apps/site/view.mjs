@@ -28,7 +28,8 @@ const VIEW_CSS = `
 @media (prefers-color-scheme: dark) {
   .report .stat dd { font-weight: 500; letter-spacing: 0 }
 }
-.report .stat .sub { display: block; margin-top: 4px; font: 400 1rem/1.4 var(--sign); color: var(--body) }
+.report .stat .unit { font-size: .7em; font-weight: 500; letter-spacing: 0; color: var(--body) }
+.report .stat .sub { display: block; margin-top: 4px; font: 400 1rem/1.4 var(--figure); letter-spacing: 0; font-variant-numeric: lining-nums tabular-nums; color: var(--body) }
 .report .finding { padding: 18px 0; border-top: 1px solid var(--line) }
 .report .finding:first-of-type { border-top: 0; padding-top: 6px }
 .report .finding .meta { margin-top: 0; margin-bottom: 6px }
@@ -53,6 +54,7 @@ const VIEW_CSS = `
 .report thead th { text-align: left; font: 600 1rem/1.4 var(--sign); padding: 10px 14px; background: var(--stage); border-bottom: 1px solid var(--line); color: var(--ink); white-space: nowrap }
 .report tbody th, .report tbody td { text-align: left; font-weight: 400; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--ink) }
 .report tbody td.num { white-space: nowrap; font-family: var(--mono); font-size: .92em; font-variant-numeric: lining-nums tabular-nums }
+.report tbody td.num code { font-size: inherit; line-height: inherit }
 .report tbody th { position: sticky; inset-inline-start: 0; z-index: 1; background: var(--panel) }
 .report tbody tr:last-child th, .report tbody tr:last-child td { border-bottom: 0 }
 .report .swatch { display: inline-block; width: .85em; height: .85em; border-radius: 3px; background: var(--c); border: 1px solid var(--line); vertical-align: -.1em; margin-right: 6px }

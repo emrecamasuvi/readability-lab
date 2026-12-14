@@ -1,4 +1,4 @@
-:root { --fg: #1b1b1b; --bg: #fff; --muted: #525252; --line: #d0d0d0; --accent: #014abb; --accent-fg: #fff; color-scheme: light; }
+:root { --fg: #1b1b1b; --bg: #fff; --muted: #525252; --line: #d0d0d0; --accent: #014abb; --accent-fg: #fff; --mono: ui-monospace, "SF Mono", "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace; color-scheme: light; }
 @media (prefers-color-scheme: dark) { :root { --fg: #e6e3de; --bg: #1b1d20; --muted: #b5b5b5; --line: #3c3f44; --accent: #8ab4f8; --accent-fg: #0b1b33; color-scheme: dark; } }
 :root { accent-color: var(--accent); }
 * { box-sizing: border-box; }
@@ -6,12 +6,13 @@ body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45 syste
 main { padding: 10px 14px 14px; }
 h1 { font-size: 1.15em; margin: 0; } h2 { font-size: 1em; margin: 12px 0 4px; }
 .hint { color: var(--muted); font-size: 0.9em; margin: 2px 0; }
-.ids { font-family: ui-monospace, Menlo, monospace; font-size: 0.85em; color: var(--muted); }
+.ids { font-family: var(--mono); font-size: 0.85em; color: var(--muted); }
 .row, .actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; }
 .field { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin: 4px 0; }
 .field label { flex: 0 0 7.5em; }
 .field input[type=range] { flex: 1 1 8em; min-width: 6em; accent-color: var(--accent); }
-.field output { min-width: 6em; font-variant-numeric: tabular-nums; }
+.field output { min-width: 6em; font-variant-numeric: lining-nums tabular-nums; }
+.num { font-family: var(--mono); font-size: 0.92em; font-variant-numeric: lining-nums tabular-nums; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; border: 0; padding: 0; margin: 4px 0; }
 .chips legend { font-weight: 600; margin-bottom: 2px; }
 .chips label { border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; cursor: pointer; }

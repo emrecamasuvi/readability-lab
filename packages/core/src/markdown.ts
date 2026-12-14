@@ -17,6 +17,30 @@ function inline(s: string): string {
     .replace(/\u0000(\d+)\u0000/g, (_m, i: string) => `<code>${code[Number(i)]!.replace(/\\\|/g, "|")}</code>`);
 }
 
+// A measured value, optionally with a unit and a "(p10 …, p90 …, n=…)" distribution, or an
+// "N of M" count. Anything else (prose, "unknown", code spans) stays in the body font.
+const NUMERIC_CELL_RE = /^(?:[+-]?\d[\d.,]*(?::1|%|×|\s*(?:px|em|rem|ch|lines|cpl|characters)\b)?(?:\s+\([^()]*\))?|\d+\s+of\s+\d+)$/i;
+
+function isNumericCell(cell: string): boolean {
+  return !cell.includes("`") && NUMERIC_CELL_RE.test(cell.trim());
+}
+
+// "fg on bg" colour pairs from the contrast tables. Only hex and rgb()/rgba() tokens (or "?"
+// for an unresolved side) match, and each token is still escaped before it is emitted.
+const COLOR_TOKEN = String.raw`#[0-9a-f]{3,8}|rgba?\([\d.,\s%/]+\)`;
+const COLOR_PAIR_RE = new RegExp(`^(${COLOR_TOKEN}|\\?) on (${COLOR_TOKEN}|\\?)$`, "i");
+
+function colorPairCell(cell: string): string | null {
+  const m = COLOR_PAIR_RE.exec(cell.trim());
+  if (!m || (m[1] === "?" && m[2] === "?")) return null;
+  const tok = (t: string) => (t === "?" ? "?" : `<code>${escapeHtml(t)}</code>`);
+  return `<td class="colors">${tok(m[1]!)} on ${tok(m[2]!)}</td>`;
+}
+
+function bodyCell(cell: string): string {
+  return colorPairCell(cell) ?? `<td${isNumericCell(cell) ? ' class="num"' : ""}>${inline(cell)}</td>`;
+}
+
 export function markdownToHtml(md: string): string {
   const out: string[] = [];
   const lines = md.split("\n");
@@ -40,7 +64,7 @@ export function markdownToHtml(md: string): string {
       }
       const [head, ...body] = rows;
       // Keyboard-scrollable, named region so wide tables stay usable on small screens.
-      out.push(`<div class="table-wrap" role="region" tabindex="0" aria-label="${escapeHtml(lastHeading)}"><table><thead><tr>${(head ?? []).map((c) => `<th>${inline(c)}</th>`).join("")}</tr></thead><tbody>${body.map((r) => `<tr>${r.map((c) => `<td>${inline(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`);
+      out.push(`<div class="table-wrap" role="region" tabindex="0" aria-label="${escapeHtml(lastHeading)}"><table><thead><tr>${(head ?? []).map((c) => `<th>${inline(c)}</th>`).join("")}</tr></thead><tbody>${body.map((r) => `<tr>${r.map(bodyCell).join("")}</tr>`).join("")}</tbody></table></div>`);
       continue;
     }
     if (/^\s*- /.test(line)) {
@@ -77,13 +101,15 @@ export function markdownToHtml(md: string): string {
 export function htmlDocument(title: string, bodyHtml: string): string {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><title>${escapeHtml(title)}</title>
 <style>
-:root{color-scheme:light dark;--fg:#1b1b1b;--bg:#fff;--muted:#525252;--line:#ddd;--code:#f2f2f2}
+:root{color-scheme:light dark;--fg:#1b1b1b;--bg:#fff;--muted:#525252;--line:#ddd;--code:#f2f2f2;--mono:ui-monospace,"SF Mono","SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace}
 @media (prefers-color-scheme:dark){:root{--fg:#e6e3de;--bg:#16181b;--muted:#aaa;--line:#333;--code:#24272b}}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
 main{max-width:60rem;margin:0 auto;padding:24px 16px}
 .table-wrap{overflow-x:auto;max-inline-size:100%}table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{border:1px solid var(--line);padding:4px 8px;text-align:start;vertical-align:top}
-code{background:var(--code);padding:0 4px;border-radius:3px;font-size:.9em;overflow-wrap:anywhere}
+td.num{font-family:var(--mono);font-variant-numeric:lining-nums tabular-nums}
+td.colors code{font-size:1em;font-variant-numeric:lining-nums tabular-nums}
+code{font-family:var(--mono);background:var(--code);padding:0 4px;border-radius:3px;font-size:.9em;overflow-wrap:anywhere}
 blockquote{border-inline-start:4px solid var(--line);margin:1em 0;padding:4px 12px;color:var(--muted)}
 li{margin:2px 0}
 </style></head><body><main>${bodyHtml}</main></body></html>`;

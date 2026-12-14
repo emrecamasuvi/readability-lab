@@ -41,30 +41,30 @@ export function Metrics({ m, viewportWidth, target, blind, index }: { m: PaneMea
   for (const f of findings) counts[f.kind] = (counts[f.kind] ?? 0) + 1;
   const rendered = get(o, METRICS.fontRendered);
   const script = get(o, METRICS.script);
-  const rows: [string, string, string][] = [
-    ["Median characters per line", cpl?.distribution ? `${num(cpl, 1)} (p10 ${cpl.distribution.p10 ?? "—"}, p90 ${cpl.distribution.p90 ?? "—"})` : "unknown", "measured from rendered lines"],
-    ["Lines", num(get(o, METRICS.lineCount), 0), "includes paragraph-final lines"],
-    ["Content height", `${num(get(o, METRICS.contentHeightPx), 0)} px`, "reading region"],
-    ["Column width", `${num(get(o, METRICS.columnWidthPx), 0)} px`, ""],
-    ["Font size (nominal)", `${num(get(o, METRICS.fontSizePx))} px`, "computed style"],
-    ["Rendered x-height", `${num(get(o, METRICS.xHeightPx), 2)} px`, "apparent size depends on viewing distance too"],
-    ["Line height", num(get(o, METRICS.lineHeightRatio), 2), get(o, METRICS.lineHeightRatio)?.status ?? ""],
-    ["Paragraph gap", `${num(get(o, METRICS.paragraphGapEm), 2)}× size`, ""],
-    ["Font in use", blind ? `Font ${index} (hidden)` : String(rendered?.value ?? "unknown"), rendered?.status === "estimated" ? "estimate" : ""],
-    ["Lowest measured contrast", measured.length ? `${Math.min(...measured).toFixed(2)}:1` : "unknown", contrasts.some((c) => c.status !== "measured") ? `${contrasts.filter((c) => c.status !== "measured").length} unresolved` : ""],
-    ["Clipped text", String(o.filter((x) => x.metric === METRICS.clipped).length), "elements"],
-    ["Horizontal page overflow", get(o, METRICS.pageHorizontalOverflow)?.value ? "yes" : "no", ""],
-    ["Script", String(script?.value ?? "unknown"), ""],
+  const rows: [string, string, string, boolean][] = [
+    ["Median characters per line", cpl?.distribution ? `${num(cpl, 1)} (p10 ${cpl.distribution.p10 ?? "—"}, p90 ${cpl.distribution.p90 ?? "—"})` : "unknown", "measured from rendered lines", !!cpl?.distribution],
+    ["Lines", num(get(o, METRICS.lineCount), 0), "includes paragraph-final lines", true],
+    ["Content height", `${num(get(o, METRICS.contentHeightPx), 0)} px`, "reading region", true],
+    ["Column width", `${num(get(o, METRICS.columnWidthPx), 0)} px`, "", true],
+    ["Font size (nominal)", `${num(get(o, METRICS.fontSizePx))} px`, "computed style", true],
+    ["Rendered x-height", `${num(get(o, METRICS.xHeightPx), 2)} px`, "apparent size depends on viewing distance too", true],
+    ["Line height", num(get(o, METRICS.lineHeightRatio), 2), get(o, METRICS.lineHeightRatio)?.status ?? "", true],
+    ["Paragraph gap", `${num(get(o, METRICS.paragraphGapEm), 2)}× size`, "", true],
+    ["Font in use", blind ? `Font ${index} (hidden)` : String(rendered?.value ?? "unknown"), rendered?.status === "estimated" ? "estimate" : "", false],
+    ["Lowest measured contrast", measured.length ? `${Math.min(...measured).toFixed(2)}:1` : "unknown", contrasts.some((c) => c.status !== "measured") ? `${contrasts.filter((c) => c.status !== "measured").length} unresolved` : "", measured.length > 0],
+    ["Clipped text", String(o.filter((x) => x.metric === METRICS.clipped).length), "elements", true],
+    ["Horizontal page overflow", get(o, METRICS.pageHorizontalOverflow)?.value ? "yes" : "no", "", false],
+    ["Script", String(script?.value ?? "unknown"), "", false],
   ];
   return (
     <div class="metrics">
       {cpl?.distribution ? <Histogram dist={cpl.distribution} label="Characters per line (full lines)" target={target} /> : null}
       <table>
         <tbody>
-          {rows.map(([k, v, n]) => (
+          {rows.map(([k, v, n, isNum]) => (
             <tr>
               <th scope="row">{k}</th>
-              <td>{v}</td>
+              <td class={isNum && /\d/.test(v) ? "num" : undefined}>{v}</td>
               <td class="hint">{n}</td>
             </tr>
           ))}

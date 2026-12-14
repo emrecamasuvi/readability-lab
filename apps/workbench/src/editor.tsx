@@ -37,11 +37,16 @@ interface Props {
 
 function Range(p: { id: string; label: string; min: number; max: number; step: number; value: number | undefined; fallback: number; fmt: (n: number) => string; onInput: (n: number) => void; onReset: () => void; disabled?: boolean }) {
   const v = p.value ?? p.fallback;
+  const text = p.value === undefined ? "page default" : p.fmt(v);
+  const paren = p.value !== undefined && /\d/.test(text) ? text.indexOf(" (") : -1;
+  const isNum = p.value !== undefined && /\d/.test(text) && paren === -1;
   return (
     <div class="field">
       <label for={p.id}>{p.label}</label>
       <input id={p.id} type="range" min={p.min} max={p.max} step={p.step} value={v} disabled={p.disabled} onInput={(e) => p.onInput(Number((e.target as HTMLInputElement).value))} />
-      <output for={p.id}>{p.value === undefined ? "page default" : p.fmt(v)}</output>
+      <output for={p.id} class={isNum ? "num" : undefined}>
+        {paren > 0 ? <><span class="num">{text.slice(0, paren)}</span>{text.slice(paren)}</> : text}
+      </output>
       {p.value !== undefined && !p.disabled ? (
         <button type="button" class="link" onClick={p.onReset} aria-label={`Use page default ${p.label.toLowerCase()}`}>
           reset

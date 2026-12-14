@@ -10,7 +10,7 @@ const FONT_OPTIONS: { id: string; label: string; stack: string | null }[] = [
 ];
 
 const STYLE = `
-:host { display: block; font: inherit; font-size: 1rem; line-height: 1.4; color: CanvasText; --rl-accent: #014abb; }
+:host { display: block; font: inherit; font-size: 1rem; line-height: 1.4; color: CanvasText; --rl-accent: #014abb; --rl-mono: ui-monospace, "SF Mono", "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace; }
 .panel { border: 1px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 8px; padding: 0.75em 1em; background: Canvas; max-width: 100%; box-sizing: border-box; }
 h2 { font-size: 1.05em; margin: 0 0 0.5em; }
 fieldset { border: 0; padding: 0; margin: 0 0 0.75em; min-width: 0; }
@@ -18,7 +18,8 @@ legend { font-weight: 600; padding: 0; margin-bottom: 0.25em; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25em 0.75em; margin: 0.35em 0; }
 .row label { flex: 1 1 9em; }
 .row input[type=range] { flex: 2 1 10em; min-width: 8em; accent-color: var(--rl-accent); }
-output { min-width: 5.5em; font-variant-numeric: tabular-nums; }
+output { min-width: 5.5em; font-variant-numeric: lining-nums tabular-nums; }
+.num { font-family: var(--rl-mono); font-size: 0.92em; font-variant-numeric: lining-nums tabular-nums; }
 .chips { display: flex; flex-wrap: wrap; gap: 0.4em; }
 .chips label { border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: 999px; padding: 0.2em 0.7em; cursor: pointer; }
 .chips input { margin: 0 0.3em 0 0; }
@@ -265,17 +266,32 @@ export class ReadingControlsElement extends BaseElement {
       if (v === undefined) {
         // Put the thumb back as well, so the slider does not keep showing the value just reset.
         el.value = el.defaultValue;
+        out.classList.remove("num");
         out.textContent = "page default";
         return;
       }
       el.value = String(v);
-      out.textContent = fmt(v);
+      if (f === "measure") {
+        out.classList.remove("num");
+        const n = document.createElement("span");
+        n.className = "num";
+        n.textContent = String(v);
+        out.replaceChildren("about ", n, " characters");
+        return;
+      }
+      const text = fmt(v);
+      out.classList.toggle("num", /\d/.test(text));
+      out.textContent = text;
     };
     setRange("fontSizePx", eff.fontSizePx, (n) => `${n}px`);
     setRange("lineHeight", eff.lineHeight, (n) => n.toFixed(2));
     const m = eff.measure;
     setRange("measure", m && m.unit === "cpl" ? m.value : undefined, (n) => `about ${n} characters`);
-    if (m?.unit === "none") this.$("measure-out")!.textContent = "full width";
+    if (m?.unit === "none") {
+      const mOut = this.$("measure-out")!;
+      mOut.classList.remove("num");
+      mOut.textContent = "full width";
+    }
     (this.$("fullwidth") as HTMLInputElement).checked = m?.unit === "none";
     setRange("paragraphGapEm", eff.paragraphGapEm, (n) => `${n.toFixed(2)}× text size`);
     setRange("letterSpacingEm", eff.letterSpacingEm, (n) => (n === 0 ? "font default" : `${n.toFixed(2)} em`));

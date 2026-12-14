@@ -42,7 +42,7 @@ function ClaimDetail({ c }: { c: Claim }) {
               {(["population", "sampleSize", "language", "script", "task", "device", "typography", "comparator"] as const).map((k) => (
                 <tr>
                   <th scope="row">{k}</th>
-                  <td>{c.study![k] ?? <em>not recorded</em>}</td>
+                  <td class={k === "sampleSize" && /^\d[\d,]*$/.test(c.study![k] ?? "") ? "num" : undefined}>{c.study![k] ?? <em>not recorded</em>}</td>
                 </tr>
               ))}
               <tr>
@@ -68,10 +68,10 @@ function ClaimDetail({ c }: { c: Claim }) {
                 {c.study.estimates.map((e) => (
                   <tr>
                     <td>{e.measure}</td>
-                    <td>{e.value === null ? <em>missing: {e.missingReason}</em> : `${e.value}${e.unit ? ` ${e.unit}` : ""}`}</td>
-                    <td>{e.ci95 ? `${e.ci95[0]} to ${e.ci95[1]}` : "—"}</td>
-                    <td>{e.p ?? "—"}</td>
-                    <td>{e.effectSize ?? "—"}</td>
+                    <td class={e.value !== null ? "num" : undefined}>{e.value === null ? <em>missing: {e.missingReason}</em> : `${e.value}${e.unit ? ` ${e.unit}` : ""}`}</td>
+                    <td class={e.ci95 ? "num" : undefined}>{e.ci95 ? `${e.ci95[0]} to ${e.ci95[1]}` : "—"}</td>
+                    <td class={e.p !== undefined && e.p !== null ? "num" : undefined}>{e.p ?? "—"}</td>
+                    <td class={e.effectSize !== undefined && e.effectSize !== null ? "num" : undefined}>{e.effectSize ?? "—"}</td>
                   </tr>
                 ))}
               </tbody>

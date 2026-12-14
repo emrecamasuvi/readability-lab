@@ -315,6 +315,30 @@ describe("independent review, 0.1.1 (pure)", () => {
     expect(html).toBe('<p>Use <code>[evil](https://evil.test)</code> and <code>a**b</code> + <code>c**d</code>, then <strong>bold</strong> and <a href="https://ok.test">ok</a>.</p>');
     expect(() => markdownToHtml("stray \u00005\u0000 marker")).not.toThrow();
   });
+  it("Markdown tables: numeric cells get class num, colour pairs get code tokens, prose stays plain", async () => {
+    const { markdownToHtml, htmlDocument } = await import("../../packages/core/src/index.js");
+    const md = [
+      "## Table",
+      "| Metric | Value | Colors | Note |",
+      "|---|---|---|---|",
+      "| Scenarios completed | 4 of 4 | rgb(102, 102, 102) on #ffffff | unknown |",
+      "| Ratio | 5.50:1 | #666666 on #ffffff | measured |",
+      "| Width | 680 px | ? on #fff | `680 px` |",
+      "| CPL | 87 characters (p10 83.2, p90 89, n=12) | ? on ? | 3 characters too long, then more |",
+      "| Evil | 4 of 4 <b> | #fff on <img src=x> | red on white |",
+    ].join("\n");
+    const html = markdownToHtml(md);
+    for (const v of ["4 of 4", "5.50:1", "680 px", "87 characters (p10 83.2, p90 89, n=12)"]) expect(html).toContain(`<td class="num">${v}</td>`);
+    expect(html).toContain('<td class="colors"><code>rgb(102, 102, 102)</code> on <code>#ffffff</code></td>');
+    expect(html).toContain('<td class="colors"><code>#666666</code> on <code>#ffffff</code></td>');
+    expect(html).toContain('<td class="colors">? on <code>#fff</code></td>');
+    // Non-numeric, code-span, both-unknown and hostile cells stay plain (and escaped).
+    for (const v of ["Scenarios completed", "unknown", "measured", "<code>680 px</code>", "? on ?", "3 characters too long, then more", "4 of 4 &lt;b&gt;", "#fff on &lt;img src=x&gt;", "red on white"]) expect(html).toContain(`<td>${v}</td>`);
+    expect(html).not.toMatch(/<(b|img)\b/);
+    const doc = htmlDocument("Report", html);
+    expect(doc).toMatch(/td\.num\{font-family:var\(--mono\);[^}]*tabular-nums\}/);
+    expect(doc).toContain("td.colors code{");
+  });
   it("tokens and CSS reject or describe edge cases instead of emitting broken output", async () => {
     const { createRecipe, recipeToTokens } = await import("../../packages/core/src/index.js");
     const tokens = recipeToTokens(createRecipe({ name: "Full width", settings: { measure: { value: 1, unit: "none" } } })) as { reading: { measure: { $value: unknown } } };

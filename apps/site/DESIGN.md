@@ -25,12 +25,12 @@ Each section label pairs a folio with an editing mark.
 - **Citation** (blue `#3550c8`, `#93a8f4` on dark) marks evidence with a bracketed reference numeral and a hairline underline.
 - **Proof mark** (red pencil `#b83a14`, `#ff8a6b` on dark) marks checks and limits with a wavy correction line.
 
-The neutral colours echo warm paper and carbon ink. Statements are set in a book face (Iowan Old Style, Charter, then Georgia) and turn italic where the ink softens, so the headline demonstrates continuous text. Signage, navigation, pills and numbers stay in the grotesque.
+The neutral colours echo warm paper and carbon ink. Statements are set in a book face (Iowan Old Style, Charter, then Georgia) and turn italic where the ink softens, so the headline demonstrates continuous text. Signage, navigation and pills stay in the grotesque; large display figures use the system UI face (`--figure`) at 600 (500 on dark) with near-zero tracking, and compact live readouts and numeric table cells use monospace (`--mono`).
 
 ## Layout and reading hierarchy
 
 - Full-width sections use a 6px gutter, a 14px radius and padding from 24px to 56px. Desktop splits use 46 and 50 fractional units separated by one panel padding. Internal rows share 1px rules.
-- The first phrase of a heading carries the main idea. The second is italic at 52–61% ink over the panel. Heading sizes start at 2rem, with a larger opening statement. Body copy uses system fonts at 16–18px, 1.5 line height and a maximum width of 50ch. Evidence records allow 52ch. The inspector checks the rendered line lengths because a CSS ch unit measures the width of the digit zero. Measured values use tabular numerals.
+- The first phrase of a heading carries the main idea. The second is italic at 52–61% ink over the panel. Heading sizes start at 2rem, with a larger opening statement. Body copy uses system fonts at 16–18px, 1.5 line height and a maximum width of 50ch. Evidence records allow 52ch. The inspector checks the rendered line lengths because a CSS ch unit measures the width of the digit zero. Static display stats use proportional lining numerals with muted units and arrows; live readouts and numeric table cells use monospace tabular numerals; numbers in prose stay in the body font.
 - Solid pills mark the main route. Secondary actions sit on a neutral wash. Colour is paired with a label, a symbol or a numeric reading. The [palette](../../docs/palette.md) defines the two system themes and contrast targets.
 - At 940px the measurement controls move below the passage. At 680px the navigation takes its own row and the split sections stack in reading order. At 375px the buttons keep their text and drop decorative arrows. The footer retains the repository link at every width.
 
