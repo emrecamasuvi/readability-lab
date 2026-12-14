@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+**CLI**
+- Fix `--json` stdout truncation when output exceeds the pipe buffer (64 KB) by setting `process.exitCode` instead of calling `process.exit()`.
+- Automatically download the matching Playwright browser (`--only-shell chromium` for Chromium, ~110 MB) on first CLI run when missing, streaming progress to `stderr`. Opt out with `RLAB_SKIP_BROWSER_DOWNLOAD=1`; library and MCP callers never auto-download.
+- Add `rlab install-browser [--browser chromium|firefox|webkit] [--with-deps]` for CI and offline setup.
+- Stop running follow-up scenarios when the baseline region selector fails; record skipped scenarios as `needs-review` ("Not run: the baseline inspection failed") and report `ERROR` with an `Inspection incomplete` section instead of `WARN`.
+- Support `--help` / `-h` on every subcommand, document `--color-scheme`, and expose `colorScheme` in the MCP server.
+
+**Reports and inspection**
+- Reorder `report.md` / `report.html` to lead with Verdict, Summary, and actionable findings before baseline measurements.
+- Include element `textSample` excerpts in Markdown findings and contrast tables (omitted in `--privacy` mode), preserving spaces across `<br>` and block boundaries.
+- Group advisory AAA `contrast-target` findings into one compact Markdown table with element counts while keeping granular `report.json` findings intact.
+- Relabel `heuristic-deviation` as advisory (not an A/AA failure), collapse boilerplate experiment ideas in `check` output, and deduplicate uncertainty counts across scenarios.
+- Detect gradient- and image-filled text (`background-clip: text`) accurately as gradient-filled text requiring manual review.
+- Detect mixed multi-column layouts on auto-detected regions (`cpl-range`) instead of advising wider columns on card layouts.
+
 ## 0.2.0 — 2026-12-14
 
 A credibility release. Verdicts now depend on what was actually measured, and every scientific statement is easier to check. Reports, recipes, profiles and sessions from 0.1.x still load: the only format changes are new optional fields. Findings can change on the same page, because checks that used to pass silently now report needs-review.

@@ -26,6 +26,10 @@ test("MCP tools list, search evidence and inspect a page", async () => {
     expect(existsSync(join(out, "report.json"))).toBe(true);
     const chk = await client.callTool({ name: "rl_check", arguments: { target: resolve(here, "../../fixtures/wide-measure.html"), scenarios: [] } });
     expect(JSON.parse((chk.content as { text: string }[])[0]!.text).status).toBe("pass"); // heuristics never fail by default
+    const dark = await client.callTool({ name: "rl_inspect", arguments: { target: resolve(here, "../../fixtures/article-balanced.html"), scenarios: [], colorScheme: "dark" } });
+    const darkText = (dark.content as { text: string }[])[0]!.text;
+    expect(darkText).toContain("color scheme dark");
+    expect(darkText).toContain("### Experiment idea");
   } finally {
     await client.close();
   }

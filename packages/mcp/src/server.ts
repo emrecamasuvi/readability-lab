@@ -60,10 +60,11 @@ export function createServer(options: ServerOptions = { roots: [process.cwd()], 
     policy: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("Project policy object or path."),
     outDir: z.string().optional().describe("Write report.json/.md/.html and screenshots here (recommended for before/after)."),
     browser: z.enum(["chromium", "firefox", "webkit"]).optional(),
+    colorScheme: z.enum(["light", "dark"]).optional().describe("Emulated prefers-color-scheme. Default light."),
     waitFor: z.string().optional().describe("Selector to wait for (dynamic content)."),
   };
 
-  async function runInspect(args: { target: string; selector?: string; viewport?: string; scenarios?: ScenarioKind[]; recipe?: unknown; profile?: unknown; policy?: unknown; outDir?: string; browser?: "chromium" | "firefox" | "webkit"; waitFor?: string }) {
+  async function runInspect(args: { target: string; selector?: string; viewport?: string; scenarios?: ScenarioKind[]; recipe?: unknown; profile?: unknown; policy?: unknown; outDir?: string; browser?: "chromium" | "firefox" | "webkit"; colorScheme?: "light" | "dark"; waitFor?: string }) {
     const policy = loadMaybe(args.policy, (v) => Policy.parse(v)) ?? undefined;
     const out = args.outDir ? guard.path(args.outDir, "write to") : null;
     const url = toUrl(args.target);
@@ -77,6 +78,7 @@ export function createServer(options: ServerOptions = { roots: [process.cwd()], 
       selector: args.selector ?? null,
       viewport: parseViewport(args.viewport),
       browser: args.browser ?? "chromium",
+      colorScheme: args.colorScheme ?? "light",
       scenarios: args.scenarios ?? ALL_SCENARIOS,
       recipe: loadMaybe(args.recipe, (v) => Recipe.parse(v)),
       profile: loadMaybe(args.profile, (v) => importProfile(v)),
@@ -109,8 +111,7 @@ export function createServer(options: ServerOptions = { roots: [process.cwd()], 
     },
     async (args) => {
       const r = await runInspect(args as never);
-      const head = r.operationalErrors.length ? `OPERATIONAL ERROR — the page could not be inspected as requested:\n${r.operationalErrors.map((e) => `- ${e}`).join("\n")}\n\n` : "";
-      return text(`${head}${r.out ? `Artifacts written to ${r.out}\n\n` : ""}${r.md}`);
+      return text(`${r.out ? `Artifacts written to ${r.out}\n\n` : ""}${r.md}`);
     },
   );
 

@@ -7,6 +7,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   buildReport,
+  operationalErrors as collectOperationalErrors,
   resolvePresentation,
   Recipe,
   VERSION,
@@ -20,6 +21,29 @@ import {
   type TypographySettings,
 } from "@camasuvi/readability-lab-core";
 import type { Browser, BrowserContext, Page } from "playwright";
+import {
+  BROWSERS,
+  installBrowser,
+  installHint,
+  isMissingBrowserError,
+  playwrightCli,
+  skipDownload,
+  type BrowserKind,
+} from "./browsers.js";
+import { OperationalError, UsageError } from "./errors.js";
+
+export { OperationalError, UsageError } from "./errors.js";
+export {
+  BROWSERS,
+  installArgs,
+  installBrowser,
+  installHint,
+  isMissingBrowserError,
+  isMissingHostDepsError,
+  playwrightCli,
+  skipDownload,
+  type BrowserKind,
+} from "./browsers.js";
 
 declare const __RL_INSPECTOR_SOURCE__: string | undefined;
 
@@ -59,15 +83,6 @@ export function toUrl(target: string): string {
   return pathToFileURL(resolve(target)).href;
 }
 
-/** A failure of the run itself (browser, navigation), as opposed to a usage error. The CLI exits with 3. */
-export class OperationalError extends Error {
-  readonly exitCode = 3;
-}
-/** Bad arguments or input files. The CLI exits with 2. */
-export class UsageError extends Error {
-  readonly exitCode = 2;
-}
-export const BROWSERS = ["chromium", "firefox", "webkit"] as const;
 /** Longest wait for web fonts before measuring with whatever has loaded (reported as fonts status). */
 const FONT_WAIT_MS = 5000;
 
@@ -146,6 +161,11 @@ export interface InspectUrlOptions {
   exceptions?: RuleException[];
   /** Inspect the document even when the server answers with an HTTP error status. */
   allowHttpErrors?: boolean;
+  /**
+   * CLI-only opt-in: download Playwright's matching browser build once if missing, then retry launch.
+   * Disabled by default so library and MCP callers never trigger unexpected network downloads.
+   */
+  installMissingBrowser?: boolean;
   /**
    * Decide, per URL, whether the browser may request it: return a reason to block, or null to
    * allow. It is asked for the page, every redirect hop, subresources and WebSockets, before
@@ -230,25 +250,27 @@ async function guardLocalSchemes(ctx: BrowserContext, guard: NonNullable<Inspect
   );
 }
 
-async function launch(kind: InspectUrlOptions["browser"]): Promise<Browser> {
+async function launch(kind: InspectUrlOptions["browser"], opts: { install?: boolean } = {}): Promise<Browser> {
   if (kind && !BROWSERS.includes(kind)) throw new UsageError(`Unknown browser "${kind}". Use ${BROWSERS.join(", ")}.`);
+  const name: BrowserKind = kind ?? "chromium";
   const pw = await import("playwright");
-  const type = kind === "firefox" ? pw.firefox : kind === "webkit" ? pw.webkit : pw.chromium;
+  const type = name === "firefox" ? pw.firefox : name === "webkit" ? pw.webkit : pw.chromium;
   try {
     return await type.launch({ headless: true });
   } catch (e) {
-    throw new OperationalError(`Could not start ${kind ?? "chromium"}: ${(e as Error).message.split("\n")[0]} (try: ${installHint(kind ?? "chromium")})`);
-  }
-}
-
-// Each Playwright release drives its own browser build. Name the installer of the Playwright this package
-// resolved: `npx playwright` may fetch the latest release, or run a project's own top-level copy instead.
-function installHint(kind: string): string {
-  try {
-    const manifest = createRequire(import.meta.url).resolve("playwright/package.json");
-    return `node ${JSON.stringify(resolve(dirname(manifest), "cli.js"))} install ${kind}`;
-  } catch {
-    return `npx playwright install ${kind}`;
+    if (opts.install && isMissingBrowserError(e) && !skipDownload()) {
+      const info = playwrightCli();
+      const ver = info ? ` for Playwright ${info.version}` : "";
+      const size = name === "chromium" ? " (chromium headless shell ≈110 MB)" : "";
+      process.stderr.write(`rlab: ${name}${ver} is not installed; downloading it once${size}. Set RLAB_SKIP_BROWSER_DOWNLOAD=1 to disable.\n`);
+      try {
+        await installBrowser(name);
+        return await type.launch({ headless: true });
+      } catch (retryErr) {
+        throw new OperationalError(`Could not start ${name}: ${(retryErr as Error).message.split("\n")[0]} (try: ${installHint(name, retryErr)})`);
+      }
+    }
+    throw new OperationalError(`Could not start ${name}: ${(e as Error).message.split("\n")[0]} (try: ${installHint(name, e)})`);
   }
 }
 
@@ -283,7 +305,7 @@ export function settingsFor(opts: { recipe?: Recipe | null; profile?: Profile | 
 export async function inspectUrl(opts: InspectUrlOptions): Promise<{ report: Report; screenshots: string[]; operationalErrors: string[] }> {
   const url = toUrl(opts.target);
   const viewport = opts.viewport ?? { ...VIEWPORTS.desktop };
-  const browser = await launch(opts.browser);
+  const browser = await launch(opts.browser, { install: opts.installMissingBrowser });
   const browserName = browser.browserType().name();
   const browserVersion = browser.version();
   const scenarios: Scenario[] = [];
@@ -304,13 +326,13 @@ export async function inspectUrl(opts: InspectUrlOptions): Promise<{ report: Rep
   const proposedLabel = opts.recipe ? `recipe "${opts.recipe.name}"` : opts.profile ? "reader profile" : null;
   let baseline: PageInspectResult | null = null;
   let loadStateAll = "load";
-  // "<-loopback>" below makes Chromium send localhost requests through the proxy as well.
-  if (opts.requestGuard && browserName !== "chromium") {
-    await browser.close();
-    throw new UsageError("A request guard is only supported with Chromium.");
-  }
-  const proxy = opts.requestGuard ? await startGuardProxy(opts.requestGuard, blocked) : null;
+  let proxy: { server: string; close: () => Promise<void> } | null = null;
   try {
+    // "<-loopback>" below makes Chromium send localhost requests through the proxy as well.
+    if (opts.requestGuard && browserName !== "chromium") {
+      throw new UsageError("A request guard is only supported with Chromium.");
+    }
+    proxy = opts.requestGuard ? await startGuardProxy(opts.requestGuard, blocked) : null;
     const run = async (sc: Scenario, vp: Viewport, extra: Partial<InspectPageOptions>) => {
       // bypassCSP lets the inspector (and its measurement-only styles) run on CSP- and
       // Trusted-Types-hardened pages; CSP does not change layout, so measurements are unaffected.
@@ -345,18 +367,34 @@ export async function inspectUrl(opts: InspectUrlOptions): Promise<{ report: Rep
     const baseDesc = proposedLabel ? `Page with ${proposedLabel} applied` : "Page as published";
     baseline = await run({ id: "baseline", label: "Baseline", kind: "baseline", fidelity: "real-browser", description: baseDesc, viewport, appliedCss: null }, viewport, {});
     if (baseline?.fit && scenarios[0]) scenarios[0].appliedCss = baseline.fit.css;
-    // If the page could not be opened or measured at all, the other scenarios would only repeat
-    // the same failure (and its timeout) up to three more times.
-    const wanted = baseline ? (opts.scenarios ?? []) : [];
-    if (wanted.includes("text-spacing"))
-      await run({ id: "text-spacing", label: "WCAG 1.4.12 text spacing", kind: "text-spacing", fidelity: "real-browser", description: "applying line-height 1.5, paragraph spacing 2em, letter spacing 0.12em and word spacing 0.16em (document and open shadow roots)", viewport, appliedCss: null }, viewport, { textSpacing: true, pageOverflow: false });
-    if (wanted.includes("reflow-320")) {
-      const vp = { width: 320, height: 256, deviceScaleFactor: viewport.deviceScaleFactor };
-      await run({ id: "reflow-320", label: "320 CSS px reflow", kind: "reflow-320", fidelity: "real-browser", description: "rendering at a 320×256 CSS px viewport", viewport: vp, appliedCss: null }, vp, {});
-    }
-    if (wanted.includes("zoom-200")) {
-      const vp = { width: Math.round(viewport.width / 2), height: Math.round(viewport.height / 2), deviceScaleFactor: viewport.deviceScaleFactor * 2 };
-      await run({ id: "zoom-200", label: "200% zoom (approximation)", kind: "zoom-200", fidelity: "approximation", description: `emulating 200% page zoom as a ${vp.width}×${vp.height} CSS px viewport at ${vp.deviceScaleFactor}x; browser text-only zoom is not tested`, viewport: vp, appliedCss: null }, vp, {});
+    // If baseline could not be opened or its explicit region matched nothing, record the
+    // requested scenarios as unrun instead of repeating the same failure up to three more times.
+    const baselineOk = !!baseline && !baseline.region.error;
+    const wanted = opts.scenarios ?? [];
+    const reflowVp = { width: 320, height: 256, deviceScaleFactor: viewport.deviceScaleFactor };
+    const zoomVp = { width: Math.round(viewport.width / 2), height: Math.round(viewport.height / 2), deviceScaleFactor: viewport.deviceScaleFactor * 2 };
+    const scenarioDefs: Record<ScenarioKind, { sc: Scenario; vp: Viewport; extra: Partial<InspectPageOptions> }> = {
+      "text-spacing": {
+        sc: { id: "text-spacing", label: "WCAG 1.4.12 text spacing", kind: "text-spacing", fidelity: "real-browser", description: "applying line-height 1.5, paragraph spacing 2em, letter spacing 0.12em and word spacing 0.16em (document and open shadow roots)", viewport, appliedCss: null },
+        vp: viewport,
+        extra: { textSpacing: true, pageOverflow: false },
+      },
+      "reflow-320": {
+        sc: { id: "reflow-320", label: "320 CSS px reflow", kind: "reflow-320", fidelity: "real-browser", description: "rendering at a 320×256 CSS px viewport", viewport: reflowVp, appliedCss: null },
+        vp: reflowVp,
+        extra: {},
+      },
+      "zoom-200": {
+        sc: { id: "zoom-200", label: "200% zoom (approximation)", kind: "zoom-200", fidelity: "approximation", description: `emulating 200% page zoom as a ${zoomVp.width}×${zoomVp.height} CSS px viewport at ${zoomVp.deviceScaleFactor}x; browser text-only zoom is not tested`, viewport: zoomVp, appliedCss: null },
+        vp: zoomVp,
+        extra: {},
+      },
+    };
+    for (const kind of ALL_SCENARIOS) {
+      if (!wanted.includes(kind)) continue;
+      const { sc, vp, extra } = scenarioDefs[kind];
+      if (!baselineOk) scenarios.push(sc);
+      else await run(sc, vp, extra);
     }
   } finally {
     await proxy?.close();
@@ -396,8 +434,7 @@ export async function inspectUrl(opts: InspectUrlOptions): Promise<{ report: Rep
     artifacts: shots.map((p) => ({ kind: "screenshot", path: p, description: "Full-page screenshot" })),
     uncertainty,
   });
-  const operationalErrors = observations.filter((o) => o.metric === "measurement.error").map((o) => o.unknownReason ?? "unknown error");
-  return { report, screenshots: shots, operationalErrors };
+  return { report, screenshots: shots, operationalErrors: collectOperationalErrors(report) };
 }
 
 async function runAxe(page: Page, selector: string, observations: Observation[], uncertainty: string[]): Promise<void> {

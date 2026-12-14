@@ -170,4 +170,14 @@ test("CLI rejects bad arguments with exit 2 and one line; compare creates its ou
   const out = join(dir, "missing", "deeper", "cmp.md");
   expect(run(["compare", join(dir, "a/report.json"), join(dir, "a/report.json"), "--out", out]).code).toBe(0);
   expect(existsSync(out)).toBe(true);
+  for (const cmd of ["inspect", "check", "install-browser", "compare", "recipe", "claims", "claim", "registry"]) {
+    for (const flag of ["--help", "-h"]) {
+      const h = run([cmd, flag]);
+      expect(h.code, `${cmd} ${flag}`).toBe(0);
+      expect(h.out, `${cmd} ${flag}`).toContain(`rlab ${cmd}`);
+    }
+  }
+  expect(run(["install-browser", "--browser", "safari"]).code).toBe(2);
+  expect(run(["install-browser", "firefox", "--browser", "webkit"]).code).toBe(2);
+  expect(run(["toString", "--help"]).code).toBe(2);
 });

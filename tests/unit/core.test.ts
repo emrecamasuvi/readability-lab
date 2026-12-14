@@ -323,3 +323,187 @@ describe("independent review, 0.1.1 (pure)", () => {
     expect(() => toCss({ fontSizePx: 18 }, { scope: "   " })).toThrow(/Empty scope/);
   });
 });
+
+describe("0.3.0 rules, report rendering and browser helpers", () => {
+  const scen = (id: string, kind: Scenario["kind"]): Scenario => ({ id, label: id, kind, fidelity: "real-browser", description: id, viewport: null, appliedCss: null });
+  const env = { tool: "readability-lab-cli", toolVersion: "0.2.0", browser: "chromium", browserVersion: "158", viewport: { width: 1280, height: 800, deviceScaleFactor: 1 }, colorScheme: "dark" as const, fontsStatus: "loaded", loadState: "networkidle" };
+  const target = { url: "https://example.test", title: "Example", regionSelector: "#main", regionMethod: "auto-detected" as const };
+
+  it("baseline failure skips spurious contrast/experiment findings and explains skipped scenarios", () => {
+    const f = evaluate({
+      observations: [obs({ metric: "measurement.error", value: null, status: "unknown", unknownReason: 'Selector "#nope" matched no element.' })],
+      scenarios: [scen("baseline", "baseline"), scen("text-spacing", "text-spacing")],
+      viewportWidth: 1280,
+    });
+    expect(f.some((x) => x.title.includes("No text contrast samples"))).toBe(false);
+    expect(f.some((x) => x.kind === "experiment-idea")).toBe(false);
+    const ts = f.find((x) => x.ruleId === "text-spacing");
+    expect(ts?.kind).toBe("needs-review");
+    expect(ts?.reason).toContain("baseline inspection failed");
+  });
+
+  it("mixed-layout guard triggers on auto-detected regions with wide line-width spread only", () => {
+    const mkObs = (p10: number, p90: number) => [
+      obs({ metric: "layout.cpl", value: 46, element: el("#main"), distribution: { count: 40, min: 20, p10: 26, median: 46, mean: 45, p90: 62, max: 80, histogram: [] }, details: { blocks: 30 } }),
+      obs({ metric: "layout.lineCount", value: 80 }),
+      obs({ metric: "layout.lineWidthPx", value: 360, distribution: { count: 40, min: 150, p10, median: 360, mean: 350, p90, max: 750, histogram: [] } }),
+    ];
+    const mixed = evaluate({ observations: mkObs(300, 700), scenarios: [scen("baseline", "baseline")], viewportWidth: 1280, regionMethod: "auto-detected" }).find((f) => f.ruleId === "cpl-range")!;
+    expect(mixed.kind).toBe("needs-review");
+    expect(mixed.title).toContain("mixes several layouts");
+    const explicit = evaluate({ observations: mkObs(300, 700), scenarios: [scen("baseline", "baseline")], viewportWidth: 1280, regionMethod: "explicit-selector" }).find((f) => f.ruleId === "cpl-range")!;
+    expect(explicit.kind).toBe("heuristic-deviation");
+    const narrowSpread = evaluate({ observations: mkObs(500, 600), scenarios: [scen("baseline", "baseline")], viewportWidth: 1280, regionMethod: "auto-detected" }).find((f) => f.ruleId === "cpl-range")!;
+    expect(narrowSpread.kind).toBe("heuristic-deviation");
+  });
+
+  it("gradient-filled and transparent text get dedicated titles and manual-review guidance", () => {
+    const f = evaluate({
+      observations: [
+        obs({ metric: "contrast.sample", value: null, status: "unknown", unknownReason: "text filled with a gradient or image (background-clip: text)", element: { selector: "h1 > span", box: null, textSample: "Headline", matchedSelectors: [] }, details: { textFill: "background-clip-text" } }),
+        obs({ metric: "contrast.sample", value: null, status: "unknown", unknownReason: "transparent text fill", element: { selector: "p > span", box: null, textSample: "Ghost", matchedSelectors: [] }, details: { textFill: "transparent" } }),
+      ],
+      scenarios: [scen("baseline", "baseline")],
+      viewportWidth: 1280,
+    });
+    const grad = f.find((x) => x.element?.selector === "h1 > span")!;
+    expect(grad.kind).toBe("needs-review");
+    expect(grad.title).toMatch(/Gradient-filled text/);
+    const trans = f.find((x) => x.element?.selector === "p > span")!;
+    expect(trans.kind).toBe("needs-review");
+    expect(trans.title).toMatch(/Transparent text fill/);
+    expect(trans.reason).not.toContain("Background could not be determined");
+  });
+
+  it("reportToMarkdown orders sections cleanly, groups AAA rows, shows samples and dedupes uncertainty", async () => {
+    const { buildReport, plural, reportToMarkdown } = await import("../../packages/core/src/index.js");
+    expect(plural(1, "warning")).toBe("1 warning");
+    expect(plural(2, "warning")).toBe("2 warnings");
+    const mkSample = (id: string, sel: string, textSample: string | null, value: number, fg: string, bg: string, elementCount = 1, scenarioId = "baseline") =>
+      obs({ id, metric: "contrast.sample", value, scenarioId, element: { selector: sel, box: null, textSample, matchedSelectors: [] }, details: { fg, bg, large: false, elementCount, layersVerified: true } });
+    const observations: Observation[] = [
+      obs({ metric: "scenario.completed", value: true, scenarioId: "baseline" }),
+      obs({ metric: "scenario.completed", value: true, scenarioId: "text-spacing" }),
+      obs({ metric: "scenario.overridesNotApplied", value: 0, scenarioId: "text-spacing" }),
+      obs({ metric: "text.fontSizePx", value: 16 }),
+      obs({ metric: "text.lineHeightRatio", value: 1.5 }),
+      obs({ metric: "font.firstAvailableFamily", value: "Inter", status: "estimated", scenarioId: "baseline" }),
+      obs({ metric: "font.firstAvailableFamily", value: "Inter", status: "estimated", scenarioId: "text-spacing" }),
+      obs({ metric: "controls.readingSettings", value: null, status: "unknown", scenarioId: "baseline" }),
+      obs({ metric: "controls.readingSettings", value: null, status: "unknown", scenarioId: "text-spacing" }),
+      obs({ id: "b:unk", metric: "contrast.sample", value: null, status: "unknown", scenarioId: "baseline", element: { selector: "#hero", box: null, textSample: "Hero `title`", matchedSelectors: [] }, unknownReason: "text filled with a gradient or image (background-clip: text)", details: { textFill: "background-clip-text" } }),
+      obs({ id: "ts:unk", metric: "contrast.sample", value: null, status: "unknown", scenarioId: "text-spacing", element: { selector: "#hero", box: null, textSample: "Hero `title`", matchedSelectors: [] }, unknownReason: "text filled with a gradient or image (background-clip: text)", details: { textFill: "background-clip-text" } }),
+      mkSample("c1", "#a", "Card one", 5.5, "#666666", "#ffffff", 4),
+      mkSample("c2", "#b", "Card two", 5.5, "#666666", "#ffffff", 3),
+      mkSample("c3", "#c", "Card three", 5.5, "#666666", "#ffffff", 2),
+    ];
+    const report = buildReport({ target, environment: env, scenarios: [scen("baseline", "baseline"), scen("text-spacing", "text-spacing")], observations });
+    const aaaFindings = report.findings.filter((f) => f.ruleId === "contrast-target");
+    expect(aaaFindings).toHaveLength(3);
+    // Uncertainty excludes controls.readingSettings and deduplicates #hero across 2 scenarios.
+    expect(report.uncertainty.join("\n")).toContain("1 measurement could not be determined (2 observations across 2 scenarios)");
+    expect(report.uncertainty.join("\n")).toContain("1 measurement is an estimate");
+    const g = gate(report.findings, undefined, "2026-12-14");
+    const mdCheck = reportToMarkdown(report, { gate: g, collapseExperiments: true });
+    expect(mdCheck).toContain("color scheme dark");
+    expect(mdCheck).toContain("1 warning");
+    expect(mdCheck).not.toContain("1 warnings");
+    // Verdict -> Summary -> Findings to act on -> Advisory -> Passed checks -> Measurements -> Coverage -> Uncertainty
+    const positions = ["## Summary", "## Findings to act on", "## Advisory and AAA targets", "## Passed checks", "## Measurements (baseline)", "## Coverage", "## Uncertainty"].map((h) => mdCheck.indexOf(h));
+    expect(positions.every((p) => p > 0)).toBe(true);
+    for (let i = 1; i < positions.length; i++) expect(positions[i]!).toBeGreaterThan(positions[i - 1]!);
+    // 3 identical-pair AAA findings collapse to 1 table row with summed elementCount = 9.
+    expect(mdCheck).toContain("1 colour pair, 9 elements");
+    expect(mdCheck).toContain("| `Card one` | #666666 on #ffffff | 5.50:1 | 7:1 | 9 | `#a` |");
+    // Text sample shown with backticks sanitized; experiments collapsed only when requested and not in policy.
+    expect(mdCheck).toContain("Text: `Hero 'title'`");
+    expect(mdCheck).toContain("experiment ideas omitted; run `rlab inspect`");
+    expect(reportToMarkdown(report, { gate: g })).toContain("### Experiment idea");
+    const expPolicy = { format: "readability-lab/policy" as const, formatVersion: 1 as const, failOn: ["accessibility-failure" as const, "experiment-idea" as const] };
+    const expReport = buildReport({ target, environment: env, scenarios: [scen("baseline", "baseline")], observations: [obs({ metric: "text.fontSizePx", value: 16 }), obs({ metric: "text.lineHeightRatio", value: 1.5 })], policy: expPolicy });
+    expect(reportToMarkdown(expReport, { gate: gate(expReport.findings, expPolicy, "2026-12-14"), collapseExperiments: true })).toContain("### Experiment idea");
+    // Without gate (inspect), experiments are listed in full and verdict copy is accurate.
+    const mdInspect = reportToMarkdown(report);
+    expect(mdInspect).toContain("1 needs review — policy gate not evaluated");
+    expect(mdInspect).toContain("### Experiment idea");
+    // Region-level findings omit Text: excerpt of the whole container; pass-only reports omit Advisory heading.
+    const regionOnly = buildReport({
+      target,
+      environment: env,
+      scenarios: [scen("baseline", "baseline")],
+      observations: [obs({ metric: "layout.cpl", value: 40, element: { selector: "#main", box: null, textSample: "Whole page excerpt", matchedSelectors: [] } })],
+    });
+    expect(reportToMarkdown(regionOnly)).not.toContain("- Text:");
+    const passOnly = buildReport({
+      target,
+      environment: env,
+      scenarios: [scen("baseline", "baseline")],
+      observations: [obs({ metric: "contrast.sample", value: 12, element: el("#p"), details: { fg: "#000000", bg: "#ffffff", large: false, layersVerified: true } })],
+    });
+    const passMd = reportToMarkdown(passOnly);
+    expect(passMd).toContain("## Passed checks");
+    expect(passMd).not.toContain("## Advisory and AAA targets");
+    // Privacy mode (textSample: null) omits Text lines.
+    const privReport = buildReport({
+      target,
+      environment: env,
+      scenarios: [scen("baseline", "baseline")],
+      observations: [obs({ metric: "contrast.sample", value: null, status: "unknown", element: { selector: "#h", box: null, textSample: null, matchedSelectors: [] } })],
+    });
+    expect(reportToMarkdown(privReport)).not.toContain("- Text:");
+    // Operational error renders ERROR verdict and Inspection incomplete, never WARN.
+    const errReport = buildReport({
+      target,
+      environment: env,
+      scenarios: [scen("baseline", "baseline")],
+      observations: [obs({ metric: "measurement.error", value: null, status: "unknown", unknownReason: 'Selector "#x" matched no element.' })],
+    });
+    const errMd = reportToMarkdown(errReport, { gate: gate(errReport.findings, undefined, "2026-12-14") });
+    expect(errMd).toContain("**Verdict:** **ERROR**");
+    expect(errMd).toContain("## Inspection incomplete");
+    expect(errMd).not.toContain("**WARN**");
+  });
+
+  it("browser helpers classify Playwright 1.65 errors and build install args", async () => {
+    const { installArgs, isMissingBrowserError, isMissingHostDepsError, skipDownload } = await import("../../packages/cli/src/browsers.js");
+    expect(isMissingBrowserError(new Error("browserType.launch: Executable doesn't exist at /tmp/chrome\n╔═══╗"))).toBe(true);
+    expect(isMissingBrowserError(new Error("browserType.launch: Host system is missing dependencies!"))).toBe(false);
+    expect(isMissingHostDepsError(new Error("browserType.launch: Host system is missing dependencies!"))).toBe(true);
+    expect(installArgs("chromium")).toEqual(["install", "--only-shell", "chromium"]);
+    expect(installArgs("chromium", true)).toEqual(["install", "--with-deps", "--only-shell", "chromium"]);
+    expect(installArgs("firefox")).toEqual(["install", "firefox"]);
+    expect(skipDownload({ RLAB_SKIP_BROWSER_DOWNLOAD: "1" })).toBe(true);
+    expect(skipDownload({ RLAB_SKIP_BROWSER_DOWNLOAD: "true" })).toBe(true);
+    expect(skipDownload({ PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1" })).toBe(true);
+    expect(skipDownload({ PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "on" })).toBe(true);
+    expect(skipDownload({ PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "0" })).toBe(false);
+    expect(skipDownload({ PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "false" })).toBe(false);
+    expect(skipDownload({})).toBe(false);
+  });
+
+  it("compareReports marks a cpl-range deviation that became mixed-layout needs-review as unverified, not resolved", async () => {
+    const { buildReport, compareReports } = await import("../../packages/core/src/index.js");
+    const vt = obs({ metric: "region.visibleText", value: "fnv1a32:aaaa0001:200", details: { characters: 200, units: 2, multiset: "aaaa0001", hidden: [], hiddenTotal: 0 } });
+    const done = obs({ metric: "scenario.completed", value: true });
+    const mk = (p10: number, p90: number) =>
+      buildReport({
+        target,
+        environment: env,
+        scenarios: [scen("baseline", "baseline")],
+        observations: [
+          done,
+          vt,
+          obs({ metric: "layout.cpl", value: 25, element: el("#main"), distribution: { count: 20, min: 20, p10: 22, median: 25, mean: 25, p90: 28, max: 30, histogram: [] }, details: { blocks: 4 } }),
+          obs({ metric: "layout.lineCount", value: 24 }),
+          obs({ metric: "layout.lineWidthPx", value: 300, distribution: { count: 20, min: 280, p10, median: 300, mean: 400, p90, max: p90, histogram: [] } }),
+        ],
+      });
+    const before = mk(295, 305);
+    const after = mk(300, 700);
+    expect(before.findings.find((f) => f.ruleId === "cpl-range")?.kind).toBe("heuristic-deviation");
+    expect(after.findings.find((f) => f.ruleId === "cpl-range")?.kind).toBe("needs-review");
+    const cmp = compareReports(before, after);
+    expect(cmp.findingsResolved.some((f) => f.ruleId === "cpl-range")).toBe(false);
+    expect(cmp.findingsUnverified.some((u) => u.finding.ruleId === "cpl-range")).toBe(true);
+  });
+});

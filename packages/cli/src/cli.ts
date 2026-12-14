@@ -13,6 +13,7 @@ import {
   importProfile,
   markdownToHtml,
   NRQI,
+  plural,
   Policy,
   Recipe,
   recipeToCss,
@@ -25,23 +26,13 @@ import {
   designSpec,
   type ClaimKind,
 } from "@camasuvi/readability-lab-core";
-import { ALL_SCENARIOS, BROWSERS, UsageError, inspectUrl, loadJson, parseViewport, type ScenarioKind } from "./index.js";
+import { ALL_SCENARIOS, BROWSERS, UsageError, installBrowser, inspectUrl, loadJson, parseViewport, type BrowserKind, type ScenarioKind } from "./index.js";
 
-const HELP = `rlab ${VERSION} — Readability Lab command line
-
-Usage:
-  rlab inspect <url|file> [options]     Measure a reading region in a real browser and write a report
-  rlab check <url|file> [options]       Inspect + apply project policy; exit 1 on policy failure (CI)
-  rlab compare <before.json> <after.json> [--out file.md]
-  rlab recipe css|tokens|spec|validate <recipe.json> [--scope sel]
-  rlab claims [search words] [--kind normative|empirical|heuristic|hypothesis] [--nrqi]
-  rlab claim <C-ID> [--dependents] [--recipe recipe.json]
-  rlab registry                         Registry version and counts
-
-Inspect/check options:
+const INSPECT_OPTIONS = `Inspect/check options:
   --selector, -s <css>      Reading region (recommended). Without it, the region is auto-detected.
   --viewport <v>            desktop|laptop|tablet|phone|WxH[@DPR] (default desktop 1280x800)
   --browser <b>             chromium (default) | firefox | webkit
+  --color-scheme <s>        light (default) | dark — emulates prefers-color-scheme
   --scenarios <list>        text-spacing,reflow-320,zoom-200 | all | none (default: all for check, none for inspect)
   --recipe <file>           Apply a publisher recipe before measuring
   --profile <file>          Apply a reader profile before measuring
@@ -53,12 +44,37 @@ Inspect/check options:
   --wait-for <css>          Wait for a selector (dynamic content)
   --wait-ms <n>             Extra wait after load
   --allow-http-errors       Inspect the document even if the server answers 4xx/5xx (default: exit 3)
-  --json                    Print the JSON report to stdout
+  --json                    Print the JSON report to stdout`;
+
+const HELP = `rlab ${VERSION} — Readability Lab command line
+
+Usage:
+  rlab inspect <url|file> [options]     Measure a reading region in a real browser and write a report
+  rlab check <url|file> [options]       Inspect + apply project policy; exit 1 on policy failure (CI)
+  rlab install-browser [options]        Download the matching Playwright browser (chromium headless shell by default)
+  rlab compare <before.json> <after.json> [--out file.md]
+  rlab recipe css|tokens|spec|validate <recipe.json> [--scope sel]
+  rlab claims [search words] [--kind normative|empirical|heuristic|hypothesis] [--nrqi]
+  rlab claim <C-ID> [--dependents] [--recipe recipe.json]
+  rlab registry                         Registry version and counts
+
+${INSPECT_OPTIONS}
 
 Exit codes: 0 ok · 1 policy failure (check) · 2 usage error · 3 page could not be inspected as requested
 (navigation failed, region selector matched nothing, measurement error).
 
 Automated checks cover only what the report lists under "performed". They are not a WCAG certification.`;
+
+const COMMAND_HELP: Record<string, string> = {
+  inspect: `Usage: rlab inspect <url|file> [options]\n\nMeasure a reading region in a real browser and write a report.\n\n${INSPECT_OPTIONS}`,
+  check: `Usage: rlab check <url|file> [options]\n\nInspect a page, apply project policy, and exit 1 on policy failure (CI).\n\n${INSPECT_OPTIONS}`,
+  "install-browser": `Usage: rlab install-browser [chromium|firefox|webkit] [options]\n\nDownload the browser build matching this CLI's Playwright version.\n\nOptions:\n  --browser <b>   chromium (default, headless shell) | firefox | webkit\n  --with-deps     Also install OS system dependencies (Linux, may need sudo)`,
+  compare: `Usage: rlab compare <before.json> <after.json> [--out file.md] [--json]\n\nCompare two report.json files and separate resolved, introduced, untested and unverified findings.`,
+  recipe: `Usage: rlab recipe css|tokens|spec|validate <recipe.json> [--scope sel] [--important]\n\nExport a publisher recipe to CSS, design tokens or a spec, or validate claim references.`,
+  claims: `Usage: rlab claims [search words] [--kind normative|empirical|heuristic|hypothesis] [--nrqi] [--json]\n\nSearch the evidence registry.`,
+  claim: `Usage: rlab claim <C-ID> [--dependents] [--recipe recipe.json] [--json]\n\nShow one evidence claim with its sources and dependents.`,
+  registry: `Usage: rlab registry\n\nPrint evidence registry version and counts.`,
+};
 
 function readRecipe(path: string): Recipe {
   return Recipe.parse(loadJson(path));
@@ -122,11 +138,12 @@ async function inspectCommand(args: string[], isCheck: boolean): Promise<number>
     axe: values.axe,
     colorScheme: values["color-scheme"] === "dark" ? "dark" : "light",
     allowHttpErrors: values["allow-http-errors"],
+    installMissingBrowser: true,
   });
   // Keep artifact paths relative to the report so reports can be shared without local paths.
   if (out) report.artifacts = report.artifacts.map((a) => ({ ...a, path: relative(out, a.path) }));
   const g = gate(report.findings, policy, today());
-  const md = reportToMarkdown(report, { gate: isCheck ? g : undefined });
+  const md = reportToMarkdown(report, { gate: isCheck ? g : undefined, collapseExperiments: isCheck });
   if (out) {
     mkdirSync(out, { recursive: true });
     writeFileSync(resolve(out, "report.json"), JSON.stringify(report, null, 2));
@@ -135,8 +152,12 @@ async function inspectCommand(args: string[], isCheck: boolean): Promise<number>
   }
   if (values.json) process.stdout.write(JSON.stringify(report, null, 2) + "\n");
   else {
+    const expInPolicy = !!report.policy?.failOn.includes("experiment-idea") || !!report.policy?.warnOn.includes("experiment-idea");
     const counts: Record<string, number> = {};
-    for (const f of report.findings) counts[f.kind] = (counts[f.kind] ?? 0) + 1;
+    for (const f of report.findings) {
+      if (isCheck && !expInPolicy && f.kind === "experiment-idea") continue;
+      counts[f.kind] = (counts[f.kind] ?? 0) + 1;
+    }
     const cpl = report.observations.find((o) => o.metric === "layout.cpl" && o.scenarioId === "baseline");
     console.log(`Region: ${report.target.regionSelector} (${report.target.regionMethod})`);
     console.log(`Median CPL: ${cpl?.value ?? "unknown"}${cpl?.distribution ? ` (p10 ${cpl.distribution.p10}, p90 ${cpl.distribution.p90}, ${cpl.distribution.count} lines)` : ""}`);
@@ -144,7 +165,11 @@ async function inspectCommand(args: string[], isCheck: boolean): Promise<number>
     for (const f of report.findings.filter((x) => x.kind === "accessibility-failure" || x.kind === "needs-review")) console.log(`  [${f.kind}] ${f.title}${f.element ? ` — ${f.element.selector}` : ""}`);
     if (out) console.log(`Report: ${resolve(out, "report.md")}`);
     if (isCheck) {
-      console.log(`Policy: ${g.status.toUpperCase()} (${g.failing.length} failing, ${g.warnings.length} warnings, ${g.excepted.length} excepted${g.expiredExceptions.length ? `, ${g.expiredExceptions.length} expired exception(s)` : ""})`);
+      if (operationalErrors.length) {
+        console.log("Policy: ERROR (not evaluated — inspection incomplete)");
+      } else {
+        console.log(`Policy: ${g.status.toUpperCase()} (${g.failing.length} failing, ${plural(g.warnings.length, "warning")}, ${g.excepted.length} excepted${g.expiredExceptions.length ? `, ${plural(g.expiredExceptions.length, "expired exception")}` : ""})`);
+      }
     }
   }
   if (operationalErrors.length) {
@@ -235,13 +260,35 @@ function claimCommand(args: string[]): number {
   return 0;
 }
 
+async function installBrowserCommand(args: string[]): Promise<number> {
+  const { values, positionals } = parseArgs({
+    args,
+    allowPositionals: true,
+    options: { browser: { type: "string" }, "with-deps": { type: "boolean" } },
+  });
+  if (values.browser && positionals[0] && values.browser !== positionals[0]) {
+    throw new UsageError(`Conflicting browser arguments: "${positionals[0]}" and --browser "${values.browser}".`);
+  }
+  const kind = values.browser ?? positionals[0] ?? "chromium";
+  if (!BROWSERS.includes(kind as BrowserKind)) throw new UsageError(`Unknown browser "${kind}". Use ${BROWSERS.join(", ")}.`);
+  await installBrowser(kind as BrowserKind, { withDeps: !!values["with-deps"] });
+  process.stderr.write(`Installed ${kind}${kind === "chromium" ? " (headless shell)" : ""}.\n`);
+  return 0;
+}
+
 export async function main(argv: string[]): Promise<number> {
   const [cmd, ...rest] = argv;
+  if (cmd && Object.hasOwn(COMMAND_HELP, cmd) && (rest.includes("--help") || rest.includes("-h"))) {
+    console.log(COMMAND_HELP[cmd]);
+    return 0;
+  }
   switch (cmd) {
     case "inspect":
       return inspectCommand(rest, false);
     case "check":
       return inspectCommand(rest, true);
+    case "install-browser":
+      return installBrowserCommand(rest);
     case "compare":
       return compareCommand(rest);
     case "recipe":

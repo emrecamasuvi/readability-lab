@@ -13,13 +13,13 @@ jobs:
         with: { node-version: 24 }
       - run: npm ci && npm run build
       - run: npx serve -l 4173 dist &   # serve your built site
-      - run: npx playwright install --with-deps chromium
+      - run: npx -y @camasuvi/readability-lab-cli@^0.3.0 install-browser --with-deps
       - name: Check pages
         run: |
           status=0
           for page in /docs/getting-started /docs/exporting; do
             name=$(echo "$page" | tr '/' '_')
-            npx @camasuvi/readability-lab-cli check "http://localhost:4173$page" --selector "main .prose" \
+            npx -y @camasuvi/readability-lab-cli@^0.3.0 check "http://localhost:4173$page" --selector "main .prose" \
               --policy readability-lab.policy.json --scenarios all --screenshots --out "reports/$name" || status=$?
             cat "reports/$name/report.md" >> "$GITHUB_STEP_SUMMARY"
           done

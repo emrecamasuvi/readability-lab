@@ -160,7 +160,7 @@ test("the static server refuses symlinks out of its root and survives malformed 
 test("the CLI tells usage errors (2) from operational failures (3)", async () => {
   const http = await import("node:http");
   expect(rlab(["inspect", fx("article-balanced.html"), "--browser", "safari"])).toMatchObject({ code: 2, out: expect.stringContaining('Unknown browser "safari"') });
-  expect(rlab(["inspect", fx("article-balanced.html")], { PLAYWRIGHT_BROWSERS_PATH: "/nonexistent-rl-browsers" })).toMatchObject({ code: 3, out: expect.stringContaining("Could not start chromium") });
+  expect(rlab(["inspect", fx("article-balanced.html")], { PLAYWRIGHT_BROWSERS_PATH: "/nonexistent-rl-browsers", RLAB_SKIP_BROWSER_DOWNLOAD: "1" })).toMatchObject({ code: 3, out: expect.stringMatching(/Could not start chromium[\s\S]*install-browser/) });
   // An HTTP error page is not the requested document.
   const server = http.createServer((_q, res) => res.writeHead(404, { "content-type": "text/html" }).end(`<main><h1>Page not found</h1><p>${"Nothing here. ".repeat(40)}</p></main>`));
   await new Promise<void>((ok) => server.listen(4397, "localhost", ok));
@@ -182,4 +182,62 @@ test("a web font that never finishes loading does not hang the inspection", asyn
   const res = await inspectPage(page, { selector: "main" });
   expect(Date.now() - started).toBeLessThan(12000);
   expect((res.observations as Obs[]).some((o) => o.metric === "layout.cpl")).toBe(true);
+});
+
+test("0.3.0 CLI regressions: auto-download offline, >64KB piped JSON, and incomplete report ERROR", async () => {
+  const { mkdtempSync, readFileSync, writeFileSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const bin = resolve(here, "../../packages/cli/bin/rlab.mjs");
+  const runSplit = (args: string[], env: Record<string, string | undefined> = {}) => {
+    const merged: NodeJS.ProcessEnv = { ...process.env };
+    for (const [k, v] of Object.entries(env)) {
+      if (v === undefined) delete merged[k];
+      else merged[k] = v;
+    }
+    try {
+      const stdout = execFileSync("node", [bin, ...args], { stdio: "pipe", maxBuffer: 16 << 20, env: merged }).toString();
+      return { code: 0, stdout, stderr: "" };
+    } catch (e) {
+      const err = e as { status: number; stderr: Buffer; stdout: Buffer };
+      return { code: err.status, stdout: err.stdout.toString(), stderr: err.stderr.toString() };
+    }
+  };
+
+  // Offline auto-download keeps --json stdout empty and reports progress on stderr; opt-out skips download.
+  const emptyCache = mkdtempSync(resolve(tmpdir(), "rl-empty-pw-"));
+  const cleanDownloadEnv = {
+    RLAB_SKIP_BROWSER_DOWNLOAD: undefined,
+    PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: undefined,
+    PLAYWRIGHT_CHROMIUM_DOWNLOAD_HOST: undefined,
+    PLAYWRIGHT_DOWNLOAD_HOST: "http://127.0.0.1:9",
+    PLAYWRIGHT_BROWSERS_PATH: emptyCache,
+  };
+  const offline = runSplit(["inspect", fx("article-balanced.html"), "--json"], cleanDownloadEnv);
+  expect(offline.code).toBe(3);
+  expect(offline.stdout).toBe("");
+  expect(offline.stderr).toContain("downloading");
+  expect(offline.stderr).toContain("Could not start chromium");
+  const skipped = runSplit(["inspect", fx("article-balanced.html"), "--json"], { ...cleanDownloadEnv, RLAB_SKIP_BROWSER_DOWNLOAD: "1" });
+  expect(skipped.code).toBe(3);
+  expect(skipped.stdout).toBe("");
+  expect(skipped.stderr).not.toContain("downloading");
+
+  // >64KB JSON piped through stdout arrives complete and valid.
+  const bigDir = mkdtempSync(resolve(tmpdir(), "rl-big-"));
+  const bigHtml = resolve(bigDir, "big.html");
+  const items = Array.from({ length: 120 }, (_, i) => `<p style="color:#${(0x22 + (i % 5) * 8).toString(16)}2222">Paragraph ${i}: ${"Readable text sample for piped JSON truncation regression. ".repeat(4)}</p>`).join("\n");
+  writeFileSync(bigHtml, `<!doctype html><html lang="en"><body style="background:#fff"><main>${items}</main></body></html>`);
+  const piped = runSplit(["check", bigHtml, "--scenarios", "all", "--json"]);
+  expect(piped.code).toBe(0);
+  expect(piped.stdout.length).toBeGreaterThan(65536);
+  expect(() => JSON.parse(piped.stdout)).not.toThrow();
+
+  // Missing selector writes ERROR (never WARN) and emits one operational error.
+  const errOut = resolve(bigDir, "err-out");
+  const missing = runSplit(["check", fx("article-balanced.html"), "--selector", "#nope", "--out", errOut]);
+  expect(missing.code).toBe(3);
+  const md = readFileSync(resolve(errOut, "report.md"), "utf8");
+  expect(md).toContain("**Verdict:** **ERROR**");
+  expect(md).not.toContain("**WARN**");
+  expect(missing.stderr.match(/matched no element/g)?.length).toBe(1);
 });

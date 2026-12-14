@@ -4,16 +4,16 @@
 
 ```sh
 npm install --save-dev @camasuvi/readability-lab-cli
-npx -y playwright@1.65.0 install chromium
 npx @camasuvi/readability-lab-cli check https://example.com --out reports/demo
 ```
 
-The browser build must match the Playwright version the CLI depends on, so the install command names it. If your project already depends on another Playwright version, run that command outside the project. When the browser is missing, the CLI prints the exact install command for its own Playwright.
+On first CLI run, `rlab` automatically downloads the matching Playwright Chromium headless shell (~110 MB) if it is not cached yet, streaming progress to `stderr`. Set `RLAB_SKIP_BROWSER_DOWNLOAD=1` (or `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1`) to disable automatic downloads. For CI, Docker, or Linux system libraries, run `rlab install-browser --with-deps`. The programmatic library never auto-downloads.
 
 Installed globally (`npm install -g`), the command is `rlab`. Without installing, run `npx -y @camasuvi/readability-lab-cli`. Add `--selector <css>` to measure one region of the page.
 
 - `rlab inspect <url|file>` measures the reading region and writes `report.json`, `report.md` and `report.html`.
 - `rlab check <url|file>` also runs WCAG 1.4.12 text spacing, 1.4.10 reflow at 320 CSS px and a 200% zoom approximation, then applies your policy.
+- `rlab install-browser [--browser chromium|firefox|webkit] [--with-deps]` downloads the matching Playwright browser explicitly.
 - `rlab compare <before.json> <after.json>` says what changed and whether the two runs are comparable.
 - `rlab recipe css|tokens|spec|validate <recipe.json>`, `rlab claims`, `rlab claim <ID>`.
 
