@@ -338,6 +338,62 @@ describe("independent review, 0.1.1 (pure)", () => {
     const doc = htmlDocument("Report", html);
     expect(doc).toMatch(/td\.num\{font-family:var\(--mono\);[^}]*tabular-nums\}/);
     expect(doc).toContain("td.colors code{");
+    // Claim IDs get a no-wrap hook; other code spans do not.
+    const ids = markdownToHtml("Evidence: `C-CPL-005`, `C-WCAG-001` and `#main`");
+    expect(ids).toContain('<code class="id">C-CPL-005</code>');
+    expect(ids).toContain('<code class="id">C-WCAG-001</code>');
+    expect(ids).toContain("<code>#main</code>");
+    expect(doc).toContain("code.id{white-space:nowrap}");
+  });
+  it("Markdown report HTML applies site editorial structure, verdict badges, nested findings and escaping", async () => {
+    const { markdownToHtml, htmlDocument } = await import("../../packages/core/src/index.js");
+    const md = [
+      "# Readability Lab report",
+      "",
+      "- **Target:** https://example.test — <script>alert(1)</script>",
+      "- **Verdict:** **FAIL** (2 failing, 1 warning, <img src=x>)",
+      "",
+      "> Automated checks caveat.",
+      "",
+      "## Summary",
+      "| Result | Count |",
+      "|---|---|",
+      "| Pass | 1 |",
+      "",
+      "## Findings to act on",
+      "- **Clipped text** — rule `clipping`",
+      "  - Region: `#chip`",
+      "  - Why: <b>overflow</b> hides text.",
+      "",
+      "## Evidence consulted",
+      "- `C-WCAG-001` r1 (normative) — WCAG 1.4.12",
+    ].join("\n");
+    const html = markdownToHtml(md);
+    expect(html).toContain('<header class="panel report-head">');
+    expect(html).toContain("<h1>Readability Lab <span>report</span></h1>");
+    expect(html).toContain('<ul class="meta-list">');
+    expect(html).toContain('<span class="badge fail">FAIL</span>');
+    expect(html).toContain('<section class="panel tone-measure">');
+    expect(html).toContain('<section class="panel tone-review">');
+    expect(html).toContain('<section class="panel tone-cite">');
+    expect(html).toContain('<table class="compact">');
+    expect(html).toContain('<ul class="findings">');
+    expect(html).toContain('<li class="finding">');
+    expect(html).toContain('<ul class="finding-details">');
+    expect(html).toContain('<span class="detail-k">Why:</span> &lt;b&gt;overflow&lt;/b&gt; hides text.');
+    expect(html).not.toMatch(/<(script|img|b)\b/);
+    // Pass, warn, error, and ungated inspect verdicts each map to their badge class.
+    expect(markdownToHtml("# Readability Lab report\n- **Verdict:** **PASS** (0 failing)")).toContain('<span class="badge pass">PASS</span>');
+    expect(markdownToHtml("# Readability Lab report\n- **Verdict:** **WARN** (1 warning)")).toContain('<span class="badge warn">WARN</span>');
+    expect(markdownToHtml("# Readability Lab report\n- **Verdict:** **ERROR** — incomplete")).toContain('<span class="badge error">ERROR</span>');
+    expect(markdownToHtml("# Readability Lab report\n- **Verdict:** 0 accessibility failures — policy gate not evaluated")).toContain('<span class="badge info">INSPECT</span>');
+    // Self-contained document uses Readability Lab tokens, type voices, dark/contrast/forced-colors, and zero external URLs in head/style.
+    const doc = htmlDocument("Readability Lab report", html);
+    const head = doc.slice(0, doc.indexOf("</head>"));
+    expect(head).not.toMatch(/(?:href|src|url)\s*[=(]\s*["']?https?:\/\//i);
+    for (const token of ["--page:#fdfcf8", "--panel:#f4f0e6", "--highlight:#d6f26b", "--cite:#3550c8", "--pencil:#b83a14", "--book:", "--sign:", "--figure:", "--mono:", "prefers-color-scheme:dark", "prefers-contrast:more", "forced-colors:active"]) {
+      expect(doc).toContain(token);
+    }
   });
   it("tokens and CSS reject or describe edge cases instead of emitting broken output", async () => {
     const { createRecipe, recipeToTokens } = await import("../../packages/core/src/index.js");
