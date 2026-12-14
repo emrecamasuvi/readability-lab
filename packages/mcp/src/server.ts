@@ -37,10 +37,13 @@ const text = (t: string) => ({ content: [{ type: "text" as const, text: t }] });
 
 
 
+declare const __RL_MCP_VERSION__: string | undefined;
+const SERVER_VERSION = typeof __RL_MCP_VERSION__ === "string" ? __RL_MCP_VERSION__ : VERSION;
+
 const KINDS = ["accessibility-failure", "needs-review", "heuristic-deviation", "unsupported-check", "preference", "experiment-idea", "pass"] as const;
 
 export function createServer(options: ServerOptions = { roots: [process.cwd()], allowPrivateNetwork: false }): McpServer {
-  const server = new McpServer({ name: "readability-lab", version: VERSION });
+  const server = new McpServer({ name: "readability-lab", version: SERVER_VERSION });
   const guard = createGuard(options);
 
   /** An inline object, or a path to a JSON file inside the allowed folders. */

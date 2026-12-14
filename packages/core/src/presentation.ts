@@ -331,7 +331,7 @@ export function toCss(input: TypographySettings, opts: CssOptions): string {
   if (body.length) blocks.push(`${within(BODY_TEXT)} {\n  ${body.join("\n  ")}\n}`);
   if (heads.length) blocks.push(`${within("h1, h2, h3, h4, h5, h6")} {\n  ${heads.join("\n  ")}\n}`);
   blocks.push(...extra);
-  return `/* Readability Lab ${VERSION} — scoped reading styles */\n${blocks.join("\n")}\n`;
+  return `/* Readability Lab — scoped reading styles */\n${blocks.join("\n")}\n`;
 }
 
 /** Recipe → CSS including responsive overrides as media queries. */

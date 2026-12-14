@@ -59,8 +59,8 @@ The first run downloads the Chromium build that matches the CLI (about 110 MB); 
 | [`@camasuvi/readability-lab-cli`](https://www.npmjs.com/package/@camasuvi/readability-lab-cli) | `rlab` command and Playwright library |
 | [`@camasuvi/readability-lab-mcp`](https://www.npmjs.com/package/@camasuvi/readability-lab-mcp) | MCP server for agents: `npx -y @camasuvi/readability-lab-mcp` |
 | [`@camasuvi/readability-lab-controls`](https://www.npmjs.com/package/@camasuvi/readability-lab-controls) | `<rl-reading-controls>` element for your site |
-| [`@camasuvi/readability-lab-inspector`](https://www.npmjs.com/package/@camasuvi/readability-lab-inspector) | In-page measurement library |
-| [`@camasuvi/readability-lab-core`](https://www.npmjs.com/package/@camasuvi/readability-lab-core) | Formats, rules, reports and the evidence registry |
+
+`core` and `inspector` are internal workspace packages bundled into these three; their separate npm releases stop after 0.4.0.
 
 ## Quickstart (from source)
 

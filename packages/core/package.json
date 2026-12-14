@@ -1,6 +1,7 @@
 {
   "name": "@camasuvi/readability-lab-core",
   "version": "0.4.0",
+  "private": true,
   "description": "Shared, DOM-free models for Readability Lab: evidence registry, observations, recipes, profiles, rules and reports.",
   "license": "Apache-2.0",
   "type": "module",
@@ -8,24 +9,8 @@
     ".": "./src/index.ts",
     "./evidence": "./src/registry/index.ts"
   },
-  "publishConfig": {
-    "exports": {
-      ".": {
-        "types": "./dist/index.d.ts",
-        "import": "./dist/index.js"
-      },
-      "./evidence": {
-        "types": "./dist/registry/index.d.ts",
-        "import": "./dist/registry.js"
-      }
-    },
-    "access": "public"
-  },
-  "files": [
-    "dist"
-  ],
   "scripts": {
-    "build": "node ../../scripts/build-lib.mjs src/index.ts src/registry/index.ts:registry && node ../../scripts/emit-types.mjs && node ../../scripts/licenses.mjs dist",
+    "build": "node ../../scripts/build-lib.mjs src/index.ts && node ../../scripts/emit-types.mjs",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {

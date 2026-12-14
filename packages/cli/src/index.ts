@@ -33,6 +33,17 @@ import {
 import { OperationalError, UsageError } from "./errors.js";
 
 export { OperationalError, UsageError } from "./errors.js";
+export type {
+  Environment,
+  Observation,
+  PolicyInput,
+  Profile,
+  Recipe,
+  Report,
+  RuleException,
+  Scenario,
+  TypographySettings,
+} from "@camasuvi/readability-lab-core";
 export {
   BROWSERS,
   installArgs,

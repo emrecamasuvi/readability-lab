@@ -6,7 +6,10 @@ import { execFileSync } from "node:child_process";
 import { writeLicenses } from "../../scripts/licenses.mjs";
 const test = process.argv.includes("--test");
 const zip = process.argv.includes("--zip");
-const base = JSON.parse(readFileSync("manifest.base.json", "utf8"));
+const base = {
+  ...JSON.parse(readFileSync("manifest.base.json", "utf8")),
+  version: JSON.parse(readFileSync("package.json", "utf8")).version,
+};
 const targets = {
   chromium: { ...base, background: { service_worker: "background.js" }, minimum_chrome_version: "116" },
   firefox: {
@@ -31,7 +34,7 @@ for (const [name, manifest] of Object.entries(targets)) {
     sourcemap: test ? "inline" : false,
     legalComments: "linked",
     logLevel: "warning",
-    define: { __RL_TARGET__: JSON.stringify(name) },
+    define: { __RL_TARGET__: JSON.stringify(name), __RL_VERSION__: JSON.stringify(base.version) },
   });
   cpSync("static", out, { recursive: true });
   writeFileSync(`${out}/manifest.json`, JSON.stringify(manifest, null, 2));

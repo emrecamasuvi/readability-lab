@@ -3,11 +3,11 @@
 ## Overview
 
 ```
-evidence/registry.json ──► @camasuvi/readability-lab-core ◄── schemas/*.json (generated)
+evidence/registry.json ──► @camasuvi/readability-lab-core (private) ◄── schemas/*.json (generated)
                               │  formats · contrast · presets · resolution · CSS/tokens
                               │  rules · reports · comparison · experiments
                               ▼
-                    @camasuvi/readability-lab-inspector  (runs inside a page)
+                    @camasuvi/readability-lab-inspector (private, runs inside a page)
                      │            │              │              │
           @camasuvi/readability-lab-cli  workbench   extension   @camasuvi/readability-lab-controls
           (Playwright)          (iframes)   (content     (publisher pages)
@@ -27,8 +27,8 @@ The core bundles the validated registry. The website generates a static evidence
 
 1. **TypeScript monorepo (pnpm workspaces); esbuild for libraries; Vite for the workbench.**
    - One language across the browser, Node and the extension.
-   - Packages export TypeScript sources inside the workspace and bundled `dist/` builds when published (`publishConfig`).
-   - The CLI and MCP bundles inline the core and the inspector, so published packages have no workspace dependencies.
+   - Only `cli`, `mcp` and `controls` are published to npm (`publishConfig` points to `dist/`). `core` and `inspector` are private workspace packages bundled into each published package, so published packages have no workspace runtime dependencies.
+   - `cli` and `controls` ship their bundled internal type declarations under `dist/_internal/`. Each package injects its own version at build time via `__RL_VERSION__` (while `mcp` injects `__RL_MCP_VERSION__` for the server handshake and the bundled CLI's `__RL_VERSION__` for report provenance).
 
 2. **Zod 4 schemas are the single source of truth for the open formats.**
    - JSON Schemas are generated from them (`pnpm schemas`).
