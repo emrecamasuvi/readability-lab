@@ -2,36 +2,38 @@
 
 Live at **https://camasuvi.net/readability/**. It is deployed from `main` after CI passes (Cloudflare Workers static assets, configured in `wrangler.jsonc`); see "Deploy pipeline" below. `pnpm -C apps/site deploy` does a full deploy, including routes, from a machine whose wrangler login can administer the account.
 
-`index.html` is a single self-contained page: inline CSS and JS, system fonts, no external requests. `pnpm build` (or `pnpm -C apps/site build`) writes a minified `dist/` with the responsive WebP/JPEG screenshots and a `_headers` file for long-lived asset caching and a strict CSP. `pnpm start` at the repo root serves it at http://localhost:4330 next to the workbench and demos (caching off, so a rebuild shows on reload). To preview with gzip and production cache headers:
+`index.html` uses inline CSS and JS, system fonts, original SVG letterforms and local WebP images. It makes no external requests. `pnpm build` (or `pnpm -C apps/site build`) writes a minified `dist/` with the responsive WebP/JPEG screenshots and a `_headers` file for long-lived asset caching and a strict CSP. `pnpm start` at the repo root serves it at http://localhost:4330 next to the workbench and demos (caching off, so a rebuild shows on reload). To preview with gzip and production cache headers:
 
 ```sh
 pnpm -C apps/site build
 node scripts/serve.mjs apps/site/dist 4330
 ```
 
-Lighthouse 12 (2026-11-12, mobile and desktop) scores 100 in performance, accessibility, best practices and SEO. On mobile, LCP is 0.8 s, CLS is 0 and the initial transfer is 17 KiB; images load lazily. The palette is documented in `docs/palette.md`.
+The [design guide](DESIGN.md) covers the page sequence, breakpoints and control states. The site follows the system colour scheme. The [palette](../../docs/palette.md) distinguishes reading text from large display headings. The toolkit photograph shows the workbench in dark mode with the Balanced preset selected. Previous Lighthouse scores predate this redesign.
 
-It dogfoods the toolkit:
-- **Draggable column:** the hero column is resizable, and each rendered line's character count is charted in the margin against the 50–75 band.
-- **X-ray (button; Esc closes):** outlines every rendered line on the page with its character count and badges each block's WCAG contrast. This is a simplified in-page version of the inspector.
+## Reading and checking the page
+
+- **Type specimen:** compare three drawings of a lowercase g against the same x-height, baseline and descender guides. The controls change only the illustration.
+- **Column width** can be adjusted by dragging the handle or using the keyboard slider. The displayed width tracks the available space in half-em steps. The margin chart distinguishes paragraph endings from the full lines used for the median.
+- **X-ray** outlines rendered lines and estimates the lowest contrast among text runs in each sampled block, including inline emphasis. It is a simplified version of the inspector. Press Escape to close it.
 - **Stress test (button):** applies the WCAG 1.4.12 spacing overrides page-wide and reports any container that cuts off text.
 - **Before/after wipe:** real screenshots of a live article (tip.org.tr) before and after a recipe, from `examples/real-page` (`assets/tip-*`). Drag anywhere on the image, or use the range input.
-- **Self-check:** the page passes `rlab check` at desktop, tablet and phone with no accessibility failures and no needs-review items. Body text meets the 7:1 target.
+- **Research questions** open short answers that link to specific records such as `evidence/#C-LH-003`. The build generates a script-free index from the registry with stable claim IDs, source review labels and related findings by title.
 
 To re-check after edits:
 
 ```sh
-node packages/cli/bin/rlab.mjs check apps/site/index.html --selector main --scenarios all --out reports/site
+node packages/cli/bin/rlab.mjs check apps/site/dist/index.html --selector main --scenarios all --out reports/site
 ```
 
-Numbers shown on the page (real-page deltas, test counts, registry counts) come from `examples/real-page/` and `docs/SUPPORT.md`. Update them together.
+The build fills version and count placeholders from the evidence registry. Real-page deltas describe the dated captures in `examples/real-page/`. Review those reports separately from the current self-check.
 
 Accessibility notes:
 - Column width uses a native range input; the drag handle is a pointer shortcut for the same value.
 - There are no single-character keyboard shortcuts (WCAG 2.1.4).
 - Supports forced-colors (Windows High Contrast) and `prefers-contrast: more`.
 - Respects reduced motion.
-- Below-the-fold sections use `content-visibility: auto` with remembered sizes.
+- The live column adapts its width control to the space available on phones.
 
 ## Deploy pipeline
 

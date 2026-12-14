@@ -3,296 +3,355 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="light dark">
 <meta name="description" content="Readability Lab is an open-source toolkit that measures how text actually renders, separates accessibility failures from design heuristics, and ties every recommendation to evidence.">
-<title>Readability Lab — every line, measured</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23141310'/%3E%3Cpath d='M7 10h18M7 16h12M7 22h15' stroke='%23efe9dc' stroke-width='2.5' stroke-linecap='round'/%3E%3Cpath d='M23 14l4 4-4 4' stroke='%23ff7b5c' stroke-width='2.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
-<!-- Original text written for Readability Lab. License: CC BY 4.0. Self-contained: no external requests. -->
+<title>Readability Lab — A guide to reading on screens</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%23111113'/%3E%3Cpath d='M5 9h5v22H5zm8 0h5v22h-5zm7 1 5-2 9 21-5 2z' fill='white'/%3E%3C/svg%3E">
+<!-- Original text and drawings. CC BY 4.0. No external requests. -->
 <style>
 :root {
+  color-scheme: light dark;
+  --page: #fdfcf8;
+  --panel: #f4f0e6;
+  --stage: #e9e3d5;
+  --chapter: #15130f;
+  --ink: #17150f;
+  --body: #47413a;
+  --mark: #6a6357;
+  --soft: rgb(23 21 15 / 0.61);
+  /* Three editorial marks: highlight what is measured, cite what is known, correct what fails. */
+  --highlight: #d6f26b;
+  --cite: #3550c8;
+  --pencil: #b83a14;
+  --pad: clamp(24px, 4vw, 56px);
+  --sign: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --book: "Iowan Old Style", Charter, "Bitstream Charter", Georgia, Cambria, serif;
+  --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  --wash: rgb(23 21 15 / .07);
+  --line: rgb(23 21 15 / .16);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0d0c0a;
+    --panel: #171512;
+    --stage: #211e19;
+    --chapter: #000000;
+    --ink: #f1ebdf;
+    --body: #c5bdae;
+    --mark: #9d9586;
+    --soft: rgb(241 235 223 / .52);
+    --cite: #93a8f4;
+    --pencil: #ff8a6b;
+    --wash: rgb(241 235 223 / .09);
+    --line: rgb(241 235 223 / .18);
+  }
+}
+.chapter {
   color-scheme: dark;
-  accent-color: var(--hi);
-  --carbon: #0e0d0b;        /* page: warm black */
-  --carbon-2: #161512;      /* raised */
-  --carbon-3: #1e1c18;      /* cards */
-  --rule: #2e2b25;          /* hairlines */
-  --rule-2: #45403a;
-  --paper: #efe9dc;         /* text: 16.0:1 */
-  --dim: #b4ab9c;           /* secondary: 8.4:1 */
-  --pencil: #ff8a6b;        /* editor's red pencil: 7.3:1 */
-  --pencil-deep: #d0441c;
-  --hi: #d6f26b;            /* highlighter (measurements): 14:1 */
-  --hi-ink: #1a1f05;
-  --card-paper: #f3ecdc;    /* index cards */
-  --card-ink: #231d14;
-  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
-  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
-  --serif: "Iowan Old Style", Charter, "Bitstream Charter", Georgia, Cambria, "Times New Roman", serif;
+  --panel: var(--chapter);
+  --ink: #f1ebdf;
+  --body: #c5bdae;
+  --mark: #9d9586;
+  --soft: rgb(241 235 223 / .52);
+  --cite: #93a8f4;
+  --pencil: #ff8a6b;
+  --wash: rgb(241 235 223 / .09);
+  --line: rgb(241 235 223 / .2);
 }
-* { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
-body { margin: 0; background: var(--carbon); color: var(--paper); font: 17px/1.6 var(--sans); }
-a { color: var(--paper); text-decoration-color: var(--pencil); text-underline-offset: 4px; text-decoration-thickness: 2px; }
-:focus-visible { outline: 3px solid var(--hi); outline-offset: 3px; }
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.skip { position: absolute; left: -9999px; } .skip:focus { left: 16px; top: 12px; z-index: 99; background: var(--hi); color: var(--hi-ink); padding: 6px 12px; }
-.wrap { width: min(1200px, 100% - 32px); margin-inline: auto; }
-.mono { font-family: var(--mono); }
-.label { font: 600 12px/1.3 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
-.label b { color: var(--pencil); font-weight: 600; }
-h1, h2, h3 { margin: 0; font-weight: 500; overflow-wrap: break-word; }
-h2 { font: 400 clamp(34px, 5.4vw, 64px)/1.04 var(--serif); letter-spacing: -0.02em; }
-h2 i { color: var(--pencil); }
-p { margin: 0; }
-.dim { color: var(--dim); }
-button { font: inherit; color: inherit; }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation: none !important; transition: none !important; } }
+* { box-sizing: border-box }
+html { background: var(--page); scroll-padding-block: 12px }
+body { margin: 0 auto; max-width: 1720px; padding: 0 6px 6px; font: 400 clamp(1rem, 1.28vw, 1.125rem)/1.5 system-ui, sans-serif; color: var(--ink); overflow-wrap: anywhere }
+:where(h1,h2,h3,p,figure,ol,ul,dl,dd) { margin: 0 }
+:where(main, section, header, footer, div, figure, a, button) { min-width: 0 }
+:where(h1,h2,h3) { font: 500 1em/1.04 var(--sign); letter-spacing: -.035em; text-wrap: balance }
+h1 { font-size: clamp(3.15rem, 6.53vw, 7.1rem); line-height: .99; letter-spacing: -.033em }
+h2 { font-size: clamp(2.2rem, 4.05vw, 4.25rem); letter-spacing: -.03em }
+h3 { font-size: clamp(1.25rem, 1.8vw, 1.75rem); letter-spacing: -.025em; line-height: 1.2 }
+:is(h1,h2) { font-family: var(--book); font-weight: 400; letter-spacing: -.018em }
+:is(h1,h2) span { color: var(--soft); font-style: italic; letter-spacing: -.01em }
+p, dd { max-width: 50ch; color: var(--body); text-wrap: pretty }
+a { color: inherit; text-underline-offset: .18em; text-decoration-thickness: 1px }
+a:hover { text-decoration-thickness: 2px }
+svg { display: block; flex: none }
+button, summary, input { cursor: pointer }
+button, input { margin: 0; padding: 0; font: inherit; color: inherit }
+button { background: transparent; border: 0 }
+button, summary, .pill, nav a { touch-action: manipulation }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 4px }
+.pill:focus-visible, .round:focus-visible { outline-color: var(--ink) }
+.sr, .skip:not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+.skip:focus { display: block; margin: 18px }
+code { font: .92em/1.55 var(--mono); overflow-wrap: anywhere }
+.top, .brand, nav, .actions, .tools, .pill, .index, figcaption, .round, .foot, .links { display: flex; align-items: center }
+.top, .foot { padding: 0 var(--pad); justify-content: space-between; gap: 20px; flex-wrap: wrap }
+.top { min-height: 82px; padding-block: 15px }
+.brand, nav a, .pill, .tools a, .links a { color: var(--ink); text-decoration: none }
+.brand { gap: 10px; font: 600 22px/1.1 var(--sign); letter-spacing: -.033em }
+nav, .tools, .links { font: 500 15px/1.3 var(--sign); gap: clamp(18px, 2.5vw, 44px); flex-wrap: wrap }
+.tools { gap: 24px }
+nav a, .tools a, .links a { padding-block: 10px }
+:where(nav, .tools, .links) a:hover { text-decoration: underline }
+.actions { gap: 10px; flex-wrap: wrap; margin-top: clamp(26px, 2.7vw, 42px) }
+.pill, .round { justify-content: center; gap: 14px; background: var(--wash); border-radius: 999px; font: 500 16px/1.25 var(--sign); letter-spacing: -.012em; padding: 14px 22px; min-height: 48px; transition: background .25s var(--ease), color .25s var(--ease) }
+.pill.primary, .pill[aria-pressed=true], .round:hover { color: var(--panel); background: var(--ink) }
+.pill.primary { color: var(--page) }
+.pill.primary:hover { background: var(--body) }
+.pill:not(.primary, [aria-pressed=true]):hover { background: var(--line) }
+.tools .pill { gap: 9px; padding: 10px 16px; min-height: 41px; font-size: 15px }
+.round { width: 42px; min-height: 42px; padding: 0; flex: none }
+main { display: grid; gap: 6px }
+.panel { padding: var(--pad); background: var(--panel); color: var(--ink); border-radius: 14px }
+.split { display: grid; grid-template-columns: 46fr 50fr; gap: var(--pad) }
+main { counter-reset: folio }
+main > .panel { counter-increment: folio }
+.index { gap: 12px; font: 500 15px/1.4 var(--sign); letter-spacing: -.01em; margin-bottom: clamp(26px, 3vw, 50px) }
+.index::before { content: "§\2009" counter(folio, decimal-leading-zero); font: 500 15px/1 var(--sign); color: var(--mark); font-variant-numeric: lining-nums tabular-nums; flex: none }
+.registry .index::before { content: "§" }
+/* Measured sections: the label is highlighted. A flat fill keeps its contrast measurable (14:1). */
+.index span { padding: 1px 4px; margin-inline: -4px; border-radius: 2px; background: var(--highlight); color: #17150f }
+/* Evidence sections: a bracketed citation numeral. */
+.research .index::before { content: "[" counter(folio) "]"; color: var(--cite) }
+.research .index span { background: none; color: inherit; text-decoration: underline 1px var(--cite); text-underline-offset: .3em }
+/* Checks and limits: the proofreader's wavy correction line. */
+.review .index span { background: none; color: inherit; text-decoration: underline wavy 1.5px var(--pencil); text-underline-offset: .32em; text-decoration-skip-ink: none }
+.section-copy p { margin-top: 22px }
+.hero { align-items: center; padding-block: clamp(36px, 4vw, 68px); min-height: clamp(520px, 42vw, 720px) }
+.hero h1 { text-wrap: initial }
+.hero .index { margin-bottom: clamp(26px, 2.7vw, 44px) }
+.lede { font-size: clamp(1.0625rem, 1.43vw, 1.32rem); line-height: 1.48; max-width: 43ch; margin-top: clamp(22px, 2.05vw, 34px) }
+.specimen { align-self: stretch; display: flex; flex-direction: column; justify-content: center; position: relative }
+.plate { width: 100%; flex: auto; min-height: 0; height: auto; max-height: 550px; overflow: visible }
+.guides { stroke: var(--ink); stroke-opacity: .29; stroke-width: 1; fill: none }
+.cross { stroke: var(--ink); stroke-width: 1.1; fill: none }
+.glyph { fill: var(--ink); fill-rule: evenodd }
+.guide-text { font: 14px var(--mono); fill: var(--body); letter-spacing: 0 }
+.spot { fill: var(--highlight) }
+@media (prefers-color-scheme:dark) { .spot { fill: rgb(214 242 107 / .2) } }
+figcaption { gap: 9px; justify-content: center; margin-top: 6px }
+figcaption output { font: 500 15px/1.4 var(--sign); text-align: center; min-width: min(17em, 65%); font-variant-numeric: tabular-nums }
+figcaption small { font: 13px var(--mono); color: var(--body); margin-right: 10px }
+.changed .glyph:not([hidden]) { animation: ink .36s var(--ease) }
+[hidden] { display: none !important }
+@keyframes ink { from { opacity: .35; transform: translateY(3px) } }
+.questions { align-self: center }
+.questions:has(details[open]) { align-self: start }
+.questions summary { display: grid; align-items: center; grid-template-columns: 42px 1fr auto; gap: 16px; padding: 21px 0; font: 500 clamp(1.15rem, 1.66vw, 1.75rem)/1.28 var(--sign); letter-spacing: -.022em }
+.rows > * + *, details + details { border-top: 1px solid var(--line) }
+.pill svg { transition: transform .28s var(--ease) }
+.pill.primary:hover svg { transform: translateX(4px) }
+.questions summary:hover { text-decoration: underline }
+.questions details[open] summary { padding-bottom: 8px }
+.questions details[open] .symbol { color: var(--cite) }
+.questions p { margin-left: 58px; max-width: 46ch }
+.questions p a { text-decoration-color: var(--cite); text-decoration-thickness: 1.5px }
+.symbol { width: 36px; height: 36px; display: grid; place-items: center; font: 500 28px/1 var(--sign); letter-spacing: -.06em }
+.stats { display: flex; gap: clamp(22px, 3.3vw, 52px); margin-top: 36px; flex-wrap: wrap }
+.stats dt { font-size: 15px; color: var(--body); margin-top: 5px }
+.stats div { display: flex; flex-direction: column-reverse }
+.stats dd, .number { font: 700 clamp(2rem, 3.1vw, 3.2rem)/1 var(--sign); color: var(--ink); letter-spacing: -.04em; font-variant-numeric: tabular-nums }
+.textlink { font: 500 1rem/1.4 var(--sign); margin-top: 26px; display: inline-block }
+.intro { margin-bottom: var(--pad); align-items: end }
+.intro p { align-self: center }
+.bench { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 33%); gap: var(--pad); align-items: start; padding-block: 36px; border-block: 1px solid var(--line) }
+.stage { padding-inline: 64px 30px }
+.column { position: relative; max-width: 30em; font: 18px/1.5 Georgia, serif }
+.column p { max-width: none; color: var(--ink); text-wrap: wrap }
+.column p + p { margin-top: .75em }
+.gutter { position: absolute; left: -64px; top: 0; bottom: 0; width: 48px; pointer-events: none }
+.band { position: absolute; inset-block: 0; background: rgb(214 242 107 / .1) }
+.bar { position: absolute; right: 0; height: 3px; background: var(--highlight); transition: width .18s var(--ease), top .18s var(--ease) }
+.bar.out { background: var(--mark) }
+.handle { position: absolute; left: 100%; inset-block: 0; width: 28px; margin-left: 3px; cursor: ew-resize; display: grid; place-items: center; touch-action: pan-y }
+.handle::before { content: ""; position: absolute; inset-block: 0; left: 50%; border-left: 1px dashed var(--mark) }
+.handle span { position: relative; width: 27px; height: 44px; border-radius: 20px; background: var(--ink); color: var(--panel); display: grid; place-items: center; font: 700 16px var(--sign) }
+.dials { display: grid; gap: 8px; font: 500 16px/1.4 var(--sign) }
+.reading, .readout { display: flex; flex-wrap: wrap; align-items: start; gap: 20px; justify-content: space-between; color: var(--body) }
+.reading { margin-bottom: 16px; padding-right: 6%; font-size: 15px }
+.reading strong { display: block; margin-bottom: 8px }
+.dials label { display: grid; grid-template-columns: 7em minmax(0, 1fr) 3.5em; gap: 10px; align-items: center }
+.dials output { text-align: right; font-variant-numeric: tabular-nums }
+input[type=range] { width: 100%; min-width: 0; height: 40px; accent-color: var(--ink) }
+.readout { font-size: 15px; align-items: center; gap: 10px }
+#reset { padding: 8px 0; color: var(--ink); text-decoration: underline; text-underline-offset: 4px }
+.notes { margin-top: 28px; font-size: 16px }
+.result:empty { display: none }
+.rows { align-self: center }
+.rows > div { padding: 20px 0 }
+.rows > div:first-child { padding-top: 0 }
+.rows > div:last-child { padding-bottom: 0 }
+.rows dt, summary { font: 500 clamp(1.19rem, 1.62vw, 1.6rem)/1.26 var(--sign); letter-spacing: -.018em }
+.rows dd, details p { margin-top: 8px }
+.media { background: var(--stage); padding: clamp(12px, 3.5vw, 60px) clamp(12px, 7vw, 124px) 12px; border-radius: 10px }
+.wipe { position: relative; background: #fff; overflow: hidden; aspect-ratio: 1280 / 760; touch-action: pan-y; cursor: ew-resize; user-select: none; border-radius: 6px }
+.wipe img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; -webkit-user-drag: none }
+.wipe .after { clip-path: inset(0 0 0 var(--cut, 50%)) }
+.wipe .line { position: absolute; inset-block: 0; left: var(--cut, 50%); width: 2px; background: #15130f; pointer-events: none }
+.wipe .line::after { content: "↔"; position: absolute; top: 50%; transform: translate(-50%, -50%); width: 44px; height: 44px; border-radius: 50%; background: #15130f; color: #fff; display: grid; place-items: center; font: 500 22px var(--sign) }
+.wipe-ctrl { display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center; margin: 14px auto 0; max-width: 540px; font: 500 16px var(--sign); text-transform: capitalize }
+.changes { justify-content: space-between; gap: 30px }
+.changes dd { font-size: clamp(1.6rem, 2.6vw, 2.9rem) }
+.method { margin-top: 30px; border-top: 1px solid var(--line) }
+summary { display: flex; justify-content: space-between; padding-block: 22px; list-style: none; gap: 18px }
+summary::-webkit-details-marker { display: none }
+summary::after { content: "+"; font-weight: 400 }
+details[open] summary::after { content: "−" }
+details[open] summary { padding-bottom: 8px }
+details { padding-inline: 1px }
+details[open] { padding-bottom: 20px }
+details[open] p { animation: ink .26s var(--ease) }
+.galley { align-self: center }
+.slug { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; padding: 18px 0 }
+.slug + .slug { border-top: 1px solid var(--line) }
+.step { grid-column: 1 / -1; font: 500 15px var(--sign); color: var(--body) }
+.slug code { font-size: 15px; min-width: 0 }
+.copy { position: relative }
+.copy-button { padding: 9px 16px; background: var(--wash); border-radius: 999px; font: 500 15px/1.5 var(--sign) }
+.copy-button:hover { background: var(--line) }
+.tip:not(:empty) { position: absolute; right: 0; bottom: 100%; background: var(--ink); color: var(--panel); padding: 5px 10px; font-size: 15px; border-radius: 6px; width: max-content; max-width: min(50vw, 220px) }
+.foot { padding-block: 38px }
+.kit { align-items: center }
+.macro { display: block; width: 100%; height: auto; border-radius: 10px }
+.kit-details { margin-top: var(--pad); border-top: 1px solid var(--line) }
+.kit-details p { max-width: 60ch }
+.foot .brand { font-size: 19px }
 
-/* ---------- top bar ---------- */
-.top { border-bottom: 1px solid var(--rule); }
-.top .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px; min-height: 64px; }
-.brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font: 600 16px var(--sans); }
-.top nav { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-inline-start: auto; }
-.top nav a { text-decoration: none; color: var(--dim); font-size: 15px; }
-.top nav a:hover { color: var(--paper); }
-.chipbtn { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--rule-2); background: transparent; border-radius: 6px; padding: 7px 12px; font: 600 13px var(--mono); cursor: pointer; color: var(--paper); }
-.chipbtn kbd { font: 600 11px var(--mono); border: 1px solid var(--rule-2); border-radius: 4px; padding: 1px 5px; color: var(--dim); }
-.chipbtn[aria-pressed="true"] { background: var(--hi); color: var(--hi-ink); border-color: var(--hi); }
-.chipbtn[aria-pressed="true"] kbd { color: var(--hi-ink); border-color: var(--hi-ink); }
+/* The index shares the same type scale and chapter spacing. */
+.registry { max-width: 47rem; margin: 0 auto; padding-block: 6px; font-size: clamp(1.0625rem, 1.6vw, 1.125rem) }
+.registry h1 { font-size: clamp(2.65rem, 6vw, 5rem); margin-block: 32px 14px }
+.registry h2 { font-size: clamp(1.75rem, 3.1vw, 2.9rem); margin: 24px 0; line-height: 1.12; text-wrap: pretty }
+.registry :is(p, ul, ol) { max-width: 52ch; margin-block: 16px }
+.registry :is(ul,ol) { padding-left: 1.35em; color: var(--body) }
+.registry li + li { margin-top: 12px }
+.registry article:target { box-shadow: inset 5px 0 var(--cite); outline-offset: -3px }
+.registry .crosslinks { margin-block: 24px }
+.registry .crosslinks h3 { font: 500 17px/1.4 var(--sign); letter-spacing: 0 }
+.registry .crosslinks ul { list-style: none; padding-left: 0; margin-block: 10px }
+.crosslinks a { text-decoration-color: var(--cite) }
+.registry .record-nav { display: flex; flex-wrap: wrap; gap: 12px 24px; font: 500 16px/1.5 var(--sign) }
+.registry a:focus-visible { outline-offset: 2px }
+.registry .label { font: 500 15px/1.5 var(--sign); margin-top: 0 }
+.registry details { border-block: 1px solid var(--line); margin-block: 24px }
+.registry summary { font-size: 19px }
+.registry .topics { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; max-width: none; margin: 28px 0 0 }
+.registry .topics li { margin: 0 }
+.topics .pill { min-height: 40px; padding: 10px 16px }
+.registry .contents { padding: 0; list-style: none; max-width: none }
+.contents li + li { margin-top: 0; border-top: 1px solid var(--line) }
+.contents a { display: block; padding: 14px 0; text-decoration: none }
+.contents a:hover { text-decoration: underline }
 
-/* ---------- hero ---------- */
-.hero { position: relative; padding: 56px 0 24px; }
-.hero .meta { display: flex; flex-wrap: wrap; gap: 8px 22px; }
-.title-wrap { position: relative; margin: 30px 0 10px; }
-.hero h1 { font: 400 clamp(44px, 12.5vw, 176px)/1.02 var(--serif); letter-spacing: -0.035em; position: relative; z-index: 1; }
-.hero h1 .sel { position: relative; color: var(--pencil); }
-.hero h1 .sel::before { content: ""; position: absolute; inset: 0.08em -0.06em 0.02em; border: 1.5px solid var(--hi); pointer-events: none; }
-.hero h1 .sel .h { position: absolute; width: 9px; height: 9px; background: var(--carbon); border: 1.5px solid var(--hi); }
-.hero h1 .sel .h.tl { left: -0.06em; top: 0.08em; transform: translate(-50%, -50%); }
-.hero h1 .sel .h.tr { right: -0.06em; top: 0.08em; transform: translate(50%, -50%); }
-.hero h1 .sel .h.bl { left: -0.06em; bottom: 0.02em; transform: translate(-50%, 50%); }
-.hero h1 .sel .h.br { right: -0.06em; bottom: 0.02em; transform: translate(50%, 50%); }
-.hero h1 .sel .tag { position: absolute; left: calc(100% + 0.5em); top: 55%; font: 600 12px/1 var(--mono); letter-spacing: 0; background: var(--hi); color: var(--hi-ink); padding: 4px 6px; white-space: nowrap; }
-.hero h1 .sel .tag::before { content: ""; position: absolute; right: 100%; top: 50%; width: 0.35em; border-top: 1.5px solid var(--hi); }
-@media (max-width: 1100px) { .hero h1 .sel .tag { display: none; } }
-.anatomy { position: absolute; inset: 0; pointer-events: none; }
-.anatomy .g { position: absolute; left: -16px; right: -16px; height: 20px; border-top: 1px dashed rgba(255,138,107,.45); }
-.anatomy .g span { position: absolute; right: 0; top: 3px; font: 11px var(--mono); color: var(--pencil); background: var(--carbon); padding: 0 4px; }
-@media (max-width: 900px) { .anatomy .g { left: 0; right: 0; } .anatomy .g span { font-size: 10px; } }
-@media (max-width: 700px) { .anatomy .g span { display: none; } .top .chipbtn { display: none; } }
-.lede { max-width: 33em; font-size: clamp(18px, 2vw, 21px); color: var(--dim); margin-top: 34px; }
-.lede b { color: var(--paper); font-weight: 600; }
-
-/* specimen: drag the column */
-.bench { margin-top: 44px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, 300px); gap: 0; border: 1px solid var(--rule); background: var(--carbon-2); }
-@media (max-width: 860px) { .bench { grid-template-columns: minmax(0, 1fr); } }
-.bench .stage { position: relative; padding: 28px 28px 28px 74px; border-inline-end: 1px solid var(--rule); min-width: 0; }
-@media (max-width: 860px) { .bench .stage { border-inline-end: 0; border-bottom: 1px solid var(--rule); padding: 22px 16px 22px 58px; } }
-.bench .stage .label { position: absolute; left: 74px; top: 10px; }
-@media (max-width: 860px) { .bench .stage .label { position: static; display: block; margin-bottom: 10px; } }
-.column { position: relative; max-width: 30em; font: 18px/1.5 var(--serif); color: var(--paper); margin-top: 8px; }
-.column p + p { margin-top: .75em; }
-.gutter { position: absolute; left: -62px; top: 0; bottom: 0; width: 52px; pointer-events: none; }
-@media (max-width: 860px) { .gutter { left: -50px; width: 42px; } }
-.gutter .band { position: absolute; top: 0; bottom: 0; background: rgba(214,242,107,.10); border-inline: 1px solid rgba(214,242,107,.35); }
-.gutter .bar { position: absolute; right: 0; height: 0; border-top: 3px solid var(--hi); transition: width .18s, top .18s; }
-.gutter .bar.out { border-top-color: var(--pencil); }
-.handle { position: absolute; top: 0; bottom: 0; width: 26px; margin-left: 4px; cursor: ew-resize; display: grid; place-items: center; touch-action: pan-y; }
-.handle::before { content: ""; position: absolute; top: 0; bottom: 0; left: 12px; border-left: 1.5px dashed var(--hi); }
-.handle span { position: relative; width: 22px; height: 44px; border-radius: 6px; background: var(--hi); color: var(--hi-ink); display: grid; place-items: center; font: 700 12px var(--mono); box-shadow: 0 0 0 4px var(--carbon-2); }
-
-.dials { padding: 22px 22px 18px; display: grid; gap: 18px; align-content: start; }
-.dial .n { font: 400 clamp(54px, 7vw, 76px)/0.9 var(--serif); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-.dial .n small { font: 600 13px var(--mono); letter-spacing: 0; color: var(--dim); margin-left: 6px; }
-.dial .u { font: 12px var(--mono); color: var(--dim); margin-top: 6px; }
-.dial.cpl .n { color: var(--hi); }
-.dial .verdict { display: inline-block; margin-top: 8px; font: 600 11px var(--mono); text-transform: uppercase; letter-spacing: .06em; padding: 2px 7px; border: 1px solid currentColor; border-radius: 4px; }
-.tiny-ctrls { display: grid; gap: 10px; border-top: 1px solid var(--rule); padding-top: 14px; }
-.tiny-ctrls label { display: grid; grid-template-columns: 5.5em 1fr 3.4em; gap: 8px; align-items: center; font: 12px var(--mono); color: var(--dim); }
-.tiny-ctrls input { accent-color: var(--hi); width: 100%; min-height: 24px; }
-.tiny-ctrls output { color: var(--paper); text-align: end; }
-.bench-note { grid-column: 1 / -1; border-top: 1px solid var(--rule); padding: 12px 18px; font: 12.5px/1.5 var(--mono); color: var(--dim); }
-
-/* ---------- self-test strip ---------- */
-.selftest { margin-top: 64px; border-block: 1px solid var(--rule); background: repeating-linear-gradient(90deg, transparent 0 79px, rgba(255,255,255,.025) 79px 80px); }
-.selftest .wrap { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr); }
-@media (max-width: 900px) { .selftest .wrap { grid-template-columns: minmax(0, 1fr); } }
-.selftest .cell { padding: 30px 24px; border-inline-start: 1px solid var(--rule); background: var(--carbon); }
-.selftest .cell:first-child { border-inline-start: 0; padding-inline-start: 0; }
-@media (max-width: 900px) { .selftest .cell { border-inline-start: 0; border-top: 1px solid var(--rule); padding-inline: 0; } .selftest .cell:first-child { border-top: 0; } }
-.selftest h2 { font-size: clamp(30px, 3.8vw, 44px); }
-.selftest p { color: var(--dim); margin-top: 12px; }
-.bigbtn { margin-top: 18px; display: inline-flex; align-items: center; gap: 12px; border: 1.5px solid var(--paper); background: transparent; border-radius: 999px; padding: 12px 20px; font: 600 15px var(--sans); cursor: pointer; }
-.bigbtn:hover { background: var(--paper); color: var(--carbon); }
-.bigbtn[aria-pressed="true"] { background: var(--hi); color: var(--hi-ink); border-color: var(--hi); }
-.bigbtn kbd { font: 600 12px var(--mono); border: 1px solid currentColor; border-radius: 4px; padding: 0 5px; opacity: .8; }
-.result { margin-top: 14px; font: 13px/1.5 var(--mono); color: var(--hi); min-height: 3em; }
-
-/* ---------- section scaffolding ---------- */
-section.s { padding: 120px 0 0; }
-.shead { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: 24px; margin-bottom: 44px; align-items: baseline; }
-@media (max-width: 760px) { .shead { grid-template-columns: minmax(0, 1fr); gap: 10px; } }
-.shead p.lead { margin-top: 18px; color: var(--dim); font-size: 19px; max-width: 40em; }
-
-/* proof marks (finding kinds) */
-.marks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); border-top: 1px solid var(--rule); border-inline-start: 1px solid var(--rule); }
-.mark { border-inline-end: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: 24px 22px 26px; display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 16px; }
-.mark svg { width: 56px; height: 56px; }
-@media (max-width: 420px) { .mark { grid-template-columns: minmax(0, 1fr); } }
-.slug p, .slug .step, .spec-row p, .delta .what, .caveat, .label { overflow-wrap: anywhere; }
-.mark h3 { font: 500 20px/1.25 var(--serif); }
-.mark p { color: var(--dim); font-size: 16px; margin-top: 6px; }
-.mark .k { overflow-wrap: anywhere; font: 600 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
-.marks-note { margin-top: 16px; font: 13px var(--mono); color: var(--dim); }
-
-/* index cards */
-.evidence { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 56px; align-items: center; }
-@media (max-width: 900px) { .evidence { grid-template-columns: minmax(0, 1fr); } }
-.cards { position: relative; min-height: 430px; max-width: 520px; width: 100%; margin-inline: auto; padding-bottom: 60px; }
-.icard { position: absolute; inset: 0 0 auto 0; min-height: 330px; background: var(--card-paper); color: var(--card-ink); border-radius: 4px; padding: 26px 28px 22px; box-shadow: 0 18px 50px rgba(0,0,0,.5); transition: transform .4s cubic-bezier(.2,.8,.2,1); }
-/* Ruled lines only in the empty lower part of the card, never under text. */
-.icard::after { content: ""; position: absolute; left: 0; right: 0; bottom: 40px; height: 64px; background: repeating-linear-gradient(transparent 0 31px, rgba(60,110,170,.22) 31px 32px); pointer-events: none; }
-.icard::before { content: ""; position: absolute; left: 0; right: 0; top: 62px; border-top: 1.5px solid rgba(200,60,40,.45); }
-.icard .hole { position: absolute; left: 50%; bottom: 14px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--carbon); }
-.icard .cid { font: 600 12px var(--mono); color: #463c2c; display: flex; justify-content: space-between; gap: 10px; }
-.icard h3 { font: 600 24px/1.2 var(--serif); margin-top: 22px; }
-.icard p { font: 16px/1.6 var(--serif); margin-top: 12px; color: #3b3224; }
-.icard.c3 { transform: rotate(-7deg) translate(-26px, 28px); }
-.icard.c2 { transform: rotate(4deg) translate(22px, 14px); }
-.icard.c1 { position: relative; transform: rotate(-1deg); padding-bottom: 120px; }
-.cards:hover .icard.c3 { transform: rotate(-12deg) translate(-70px, 70px); }
-.cards:hover .icard.c2 { transform: rotate(9deg) translate(70px, 50px); }
-#evidence { overflow-x: clip; }
-@media (max-width: 600px) {
-  .icard.c3 { transform: rotate(-5deg) translate(-6px, 26px); } .icard.c2 { transform: rotate(3deg) translate(6px, 12px); }
-  .cards:hover .icard.c3 { transform: rotate(-7deg) translate(-10px, 40px); }
-  .cards:hover .icard.c2 { transform: rotate(5deg) translate(10px, 26px); }
+/* Page diagnostics */
+#xray { position: absolute; inset: 0 auto auto 0; pointer-events: none; z-index: 60; overflow: clip }
+#xray .ln { position: absolute; border: 1px solid var(--cite); background: rgb(53 80 200 / .08) }
+#xray .ln.out { border-color: var(--mark) }
+#xray .ln.final { border-style: dashed; opacity: .55 }
+#xray .n, #xray .cr { position: absolute; font: 700 11px/1 var(--mono); background: #15130f; color: white; padding: 2px 4px; white-space: nowrap }
+#xray .n.out { background: #47413a }
+#xray .cr { transform: translateY(-100%); background: white; color: #15130f }
+#xray .cr.low { border-left: 4px solid var(--pencil) }
+.hud { position: fixed; left: 16px; bottom: 16px; z-index: 70; max-width: min(540px, calc(100% - 32px)); background: #15130f; border-left: 5px solid var(--highlight); border-radius: 8px; padding: 16px; font-size: 15px; color: white; display: none }
+.hud.on { display: block }
+.hud .x { float: right; font-size: 26px; min-width: 40px; margin: -6px -6px 0 6px }
+@media (max-width: 1110px) {
+  .top { gap: 12px }
+  nav, .tools { gap: 18px }
+  .actions { gap: 8px }
+  .actions .pill { font-size: 15px; gap: 8px; padding: 12px 16px }
+  .plate { flex: none }
+  .guide-text { font-size: 18px }
+  .bench { grid-template-columns: minmax(0, 1fr) minmax(285px, 36%) }
 }
-.stamp { position: absolute; right: 18px; bottom: 56px; transform: rotate(-8deg); border: 3px double #9c2a14; color: #85230f; font: 800 13px/1.15 var(--mono); text-transform: uppercase; letter-spacing: .04em; padding: 8px 10px; max-width: 250px; text-align: center; background: var(--card-paper); }
-.evidence ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0; border-top: 1px solid var(--rule); }
-.evidence li { padding: 16px 0; border-bottom: 1px solid var(--rule); display: grid; grid-template-columns: 2.4em minmax(0, 1fr); gap: 10px; color: var(--dim); }
-.evidence li .no { font: 12px var(--mono); color: var(--pencil); padding-top: 4px; }
-.evidence li b { color: var(--paper); font-weight: 600; }
-.tally { display: flex; flex-wrap: wrap; gap: 26px; margin-top: 26px; }
-.tally div { font: 400 48px/1 var(--serif); }
-.tally small { display: block; font: 12px var(--mono); color: var(--dim); margin-top: 6px; }
-
-/* before / after wipe */
-.wipe { position: relative; border: 1px solid var(--rule-2); background: #fff; overflow: hidden; aspect-ratio: 1280 / 760; touch-action: pan-y; cursor: ew-resize; -webkit-user-select: none; user-select: none; }
-.wipe img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top left; display: block; pointer-events: none; -webkit-user-drag: none; }
-.wipe .after { clip-path: inset(0 0 0 var(--cut, 50%)); }
-.mt-14 { margin-top: 14px; } .mt-26 { margin-top: 26px; } .mw-26 { max-width: 26em; }
-.wipe .line { position: absolute; top: 0; bottom: 0; left: var(--cut, 50%); width: 0; border-left: 2px solid var(--pencil-deep); pointer-events: none; }
-.wipe .line::after { content: "⟷"; position: absolute; top: 50%; left: 0; transform: translate(-50%, -50%); width: 40px; height: 40px; border-radius: 50%; background: var(--pencil-deep); color: #fff; display: grid; place-items: center; font: 700 18px var(--sans); }
-.wipe .tagl, .wipe .tagr { position: absolute; bottom: 10px; font: 700 12px var(--mono); padding: 4px 8px; background: var(--carbon); color: var(--paper); }
-.wipe .tagl { left: 10px; } .wipe .tagr { right: 10px; background: var(--hi); color: var(--hi-ink); }
-.wipe-ctrl { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; margin-top: 12px; font: 12px var(--mono); color: var(--dim); }
-.wipe-ctrl input { accent-color: var(--pencil); width: 100%; }
-.deltas { margin-top: 28px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); border-top: 1px solid var(--rule); border-inline-start: 1px solid var(--rule); }
-.delta { padding: 18px 18px 20px; border-inline-end: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
-.delta .from { font: 400 26px var(--serif); color: var(--dim); text-decoration: line-through; text-decoration-color: var(--pencil); text-decoration-thickness: 2px; }
-.delta .to { font: 400 44px/1.05 var(--serif); color: var(--hi); }
-.delta .what { font: 12px var(--mono); color: var(--dim); margin-top: 8px; }
-.caveat { margin-top: 14px; font: 13px/1.6 var(--mono); color: var(--dim); max-width: 70em; }
-
-/* specimen list (surfaces) */
-.specimen { border-top: 1px solid var(--rule); }
-.spec-row { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, .9fr); gap: 24px; align-items: baseline; padding: 26px 0; border-bottom: 1px solid var(--rule); position: relative; }
-@media (max-width: 900px) { .spec-row { grid-template-columns: minmax(0, 1fr); gap: 8px; } }
-.spec-row h3 { font: 400 clamp(34px, 5vw, 60px)/1 var(--serif); letter-spacing: -0.02em; transition: color .2s, letter-spacing .3s; }
-.spec-row:hover h3 { color: var(--hi); letter-spacing: -0.005em; }
-.spec-row p { color: var(--dim); font-size: 16px; }
-.spec-row code { font: 13px var(--mono); color: var(--pencil); overflow-wrap: anywhere; }
-.spec-row .who { font: 11px var(--mono); text-transform: uppercase; letter-spacing: .1em; color: var(--dim); display: block; margin-bottom: 6px; }
-
-/* refusals */
-.refusals { list-style: none; margin: 0; padding: 0; }
-.refusals li { border-bottom: 1px solid var(--rule); padding: 22px 0; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 24px; align-items: center; }
-@media (max-width: 860px) { .refusals li { grid-template-columns: minmax(0, 1fr); gap: 6px; } }
-.refusals .no { font: 400 clamp(30px, 4.6vw, 56px)/1.05 var(--serif); letter-spacing: -0.02em; position: relative; display: inline-block; }
-/* The strike is a line drawn over the words (like a real strikethrough), not a background behind them. */
-.refusals .no::after { content: ""; position: absolute; left: -0.05em; right: -0.05em; top: 56%; height: 0; border-top: 4px solid var(--pencil); transform-origin: left center; transition: transform .9s cubic-bezier(.6,0,.2,1); }
-.refusals li.pending .no::after { transform: scaleX(0); }
-.refusals p { color: var(--dim); font-size: 16px; }
-
-/* start */
-.galley { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 0; border-top: 1px solid var(--rule); border-inline-start: 1px solid var(--rule); }
-.slug { border-inline-end: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: 20px; display: grid; gap: 12px; align-content: start; }
-.slug .step { font: 600 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--pencil); }
-.slug code { display: block; font: 14px var(--mono); background: var(--carbon-2); border: 1px solid var(--rule); padding: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
-.slug .copy { display: flex; align-items: center; gap: 10px; }
-.slug .copy-button { min-inline-size: 24px; min-block-size: 28px; border: 1px solid var(--rule-2); background: transparent; border-radius: 6px; padding: 5px 10px; font: 12px var(--mono); cursor: pointer; color: var(--dim); }
-.slug .copy-button:hover { color: var(--paper); border-color: var(--dim); }
-.slug .copy-button[data-copied] { color: var(--hi); border-color: var(--hi); }
-.slug .copy-button[data-failed] { color: var(--pencil); border-color: var(--pencil); }
-.slug .tip { font: 12px var(--mono); color: var(--hi); opacity: 0; transition: opacity .2s; }
-.slug .copy-button[data-failed] + .tip { color: var(--pencil); }
-.slug .copy-button:is([data-copied], [data-failed]) + .tip { opacity: 1; }
-.slug p { font-size: 14px; color: var(--dim); }
-
-/* status */
-.matrix { width: 100%; border-collapse: collapse; font-size: 15px; }
-.matrix th, .matrix td { text-align: start; padding: 14px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
-.matrix thead th { font: 600 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
-.matrix td:last-child { color: var(--dim); }
-.st { font: 700 11px var(--mono); text-transform: uppercase; letter-spacing: .06em; white-space: nowrap; }
-.st.ok { color: var(--hi); } .st.part { color: #f5c56b; } .st.plan { color: var(--dim); }
-.table-scroll { overflow-x: auto; }
-
-/* faq as margin notes */
-.faq { display: grid; gap: 0; border-top: 1px solid var(--rule); }
-.faq details { border-bottom: 1px solid var(--rule); }
-.faq summary { cursor: pointer; list-style: none; padding: 20px 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; font: 400 clamp(20px, 2.4vw, 26px)/1.25 var(--serif); }
-.faq summary::-webkit-details-marker { display: none; }
-.faq summary::after { content: "+"; font: 400 28px/1 var(--mono); color: var(--pencil); }
-.faq details[open] summary::after { content: "–"; }
-.faq details p { padding: 0 0 22px; color: var(--dim); max-width: 46em; }
-
-/* giant footer word */
-.colophon { margin-top: 140px; border-top: 1px solid var(--rule); padding: 40px 0 48px; }
-.giant { position: relative; font: 400 clamp(64px, 17vw, 260px)/0.85 var(--serif); letter-spacing: -0.05em; color: transparent; -webkit-text-stroke: 1.5px var(--rule-2); user-select: none; white-space: nowrap; overflow: hidden; }
-.giant span { color: var(--paper); -webkit-text-stroke: 0; }
-.fcols { display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)); gap: 28px; margin-top: 40px; font-size: 14px; color: var(--dim); }
-@media (max-width: 760px) { .fcols { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 420px) { .fcols { grid-template-columns: minmax(0, 1fr); } }
-.fcols .fh { margin: 0 0 10px; font: 600 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--paper); }
-.fcols ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.fcols a { color: var(--dim); text-decoration: none; } .fcols a:hover { color: var(--paper); text-decoration: underline; }
-.legal { margin-top: 30px; display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; font: 12px var(--mono); color: var(--dim); }
-
-/* ---------- user preferences ---------- */
+@media (min-width: 681px) and (max-width: 940px) {
+  .top { min-height: 70px }
+  .brand { font-size: 18px; gap: 6px }
+  .brand svg { width: 26px }
+  nav, .tools { gap: 13px; font-size: 14px }
+  .tools .pill { font-size: 14px; padding: 9px 12px }
+  h1 { font-size: 6.13vw }
+  h2 { font-size: 4.2vw }
+  .hero { min-height: 410px }
+  .lede { font-size: 16px }
+  .hero .actions .pill { font-size: 14px; min-height: 42px; padding: 10px 13px; gap: 6px }
+  .hero .actions svg { width: 15px }
+  .guide-text { font-size: 21px }
+  figcaption output { font-size: 14px; min-width: 0; flex: 1 }
+  figcaption small { font-size: 11px; margin-right: 3px }
+  .questions p { margin-left: 45px }
+  .questions summary { gap: 12px; grid-template-columns: 33px 1fr auto; font-size: 18px }
+  .bench, #proof, #start, #faq { grid-template-columns: 1fr }
+  .dials { grid-template-columns: 1fr 1.4fr; gap: 10px 30px }
+  .reading { grid-row: 1 / 4; padding: 0; justify-content: start }
+  .readout { grid-column: 2 }
+}
+@media (max-width: 680px) {
+  .split, .bench { grid-template-columns: minmax(0, 1fr) }
+  .top { gap: 4px 12px; padding-block: 14px 7px; padding-inline: 16px }
+  .brand { gap: 6px; font-size: 19px }
+  .brand svg { width: 27px }
+  .tools .pill { font-size: 14px; padding: 8px 12px; gap: 6px }
+  .tools a { font-size: 14px }
+  .tools { gap: 12px }
+  nav { order: 1; flex: 1 0 100%; justify-content: space-between; gap: 6px 12px }
+  .hero { padding-block: 30px 20px; gap: 28px; min-height: 0 }
+  h1 { font-size: clamp(2.35rem, 11.8vw, 4.45rem) }
+  h2 { font-size: clamp(2rem, 8.8vw, 3.3rem) }
+  .hero .index, .index { margin-bottom: 22px }
+  .lede { margin-top: 18px; font-size: 17px }
+  .actions { margin-top: 22px }
+  .actions .pill { padding-inline: 14px; min-height: 44px }
+  .specimen { width: min(100%, 440px); justify-self: center }
+  .guide-text { font-size: 21px }
+  figcaption { margin-top: 14px }
+  figcaption output { min-width: 0; flex: 1; font-size: 14px }
+  figcaption small { font-size: 12px; margin-right: 4px }
+  .questions p { margin-left: 0 }
+  .questions summary { font-size: 18px; grid-template-columns: 33px 1fr auto; gap: 14px; padding-block: 17px }
+  .stats { gap: 24px; margin-top: 24px }
+  .stats dt { font-size: 14px }
+  .intro { margin-bottom: 28px; gap: 18px }
+  .stage { padding-inline: 30px 24px }
+  .gutter { width: 22px; left: -30px }
+  .bench { padding-block: 24px }
+  .dials label { grid-template-columns: 1fr auto; gap: 0 8px }
+  .dials label input { grid-area: 2 / 1 / 3 / 3 }
+  .readout { font-size: 14px }
+  .media { margin-inline: -14px; padding: 8px }
+  .changes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .changes dd { font-size: clamp(1.04rem, 4.7vw, 1.55rem) }
+  .foot { gap: 16px }
+  .links { gap: 4px 18px }
+}
+@media (max-width: 440px) {
+  .tools a { display: none }
+  .guide-text { font-size: 23px }
+}
+@media (max-width: 375px) {
+  .top { padding-inline: 10px; column-gap: 6px }
+  .tools .pill { padding-inline: 10px }
+  .tools .pill svg { display: none }
+  .hero .actions { gap: 6px }
+  .hero .actions .pill svg { display: none }
+  .stats { gap: 18px }
+  .guide-text { font-size: 25px }
+  .brand { font-size: 17px }
+  .hero .actions .pill { padding: 12px; font-size: 14px; gap: 4px }
+  figcaption { gap: 5px }
+  figcaption small { display: block }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important }
+}
 @media (prefers-contrast: more) {
-  :root { --dim: #ddd5c6; --rule: #5a544b; --rule-2: #8a8275; }
-  .gutter .band { border-color: var(--hi); }
+  :root, .chapter { --soft: var(--ink); --body: var(--ink); --line: var(--ink) }
 }
 @media (forced-colors: active) {
-  :focus-visible { outline-color: Highlight; }
-  .chipbtn, .bigbtn, .slug .copy-button, .hud { border: 1px solid ButtonText; }
-  .chipbtn[aria-pressed="true"], .bigbtn[aria-pressed="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; }
-  .hero h1 .sel::before, .hero h1 .sel .h, .handle::before, .anatomy .g { border-color: CanvasText; }
-  .gutter .bar { border-top-color: CanvasText; } .gutter .bar.out { border-top-color: Highlight; }
-  .refusals .no::after { border-top-color: CanvasText; }
-  .wipe .line { border-left-color: Highlight; }
-  .handle span, .wipe .line::after { forced-color-adjust: none; background: Highlight; color: HighlightText; }
-  #xray .ln { border-color: CanvasText; } #xray .n, #xray .cr { forced-color-adjust: none; background: Canvas; color: CanvasText; border: 1px solid CanvasText; }
-  .giant { -webkit-text-stroke-color: CanvasText; }
+  .pill, .round, .copy-button, .handle span { border: 1px solid ButtonText }
+  .glyph, .guide-text { fill: CanvasText }
+  .spot { fill: Canvas }
+  .guides, .cross { stroke: CanvasText }
+  .bar { background: CanvasText }
 }
-/* Below-the-fold sections skip rendering until needed; sizes are remembered once rendered. */
-section.s, .colophon { content-visibility: auto; contain-intrinsic-size: auto none auto 760px; }
-
-/* ---------- X-ray overlay + HUD ---------- */
-#xray { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 60; }
-#xray .ln { position: absolute; border: 1px solid rgba(214,242,107,.55); background: rgba(214,242,107,.06); }
-#xray .ln.out { border-color: rgba(255,138,107,.7); background: rgba(255,138,107,.07); }
-#xray .ln.final { border-style: dashed; opacity: .55; }
-#xray .n { position: absolute; font: 700 10px/1 var(--mono); background: var(--hi); color: var(--hi-ink); padding: 2px 3px; transform: translate(4px, -1px); white-space: nowrap; }
-#xray .n.out { background: var(--pencil); color: #2a0d05; }
-#xray .cr { position: absolute; font: 700 10px/1 var(--mono); background: var(--paper); color: var(--carbon); padding: 2px 4px; transform: translateY(-100%); white-space: nowrap; }
-#xray .cr.low { background: var(--pencil); color: #2a0d05; }
-.hud { position: fixed; left: 16px; bottom: 16px; z-index: 70; max-width: min(560px, calc(100% - 32px)); background: var(--carbon-3); border: 1px solid var(--rule-2); border-left: 4px solid var(--hi); padding: 12px 14px; font: 12.5px/1.55 var(--mono); color: var(--paper); box-shadow: 0 20px 50px rgba(0,0,0,.55); display: none; }
-.hud.on { display: block; }
-.hud b { color: var(--hi); font-weight: 700; }
-.hud .x { float: right; border: 0; background: transparent; color: var(--dim); cursor: pointer; font: 700 16px var(--mono); min-width: 28px; min-height: 28px; margin: -6px -8px 0 8px; }
 </style>
 </head>
 <body>
@@ -300,141 +359,155 @@ section.s, .colophon { content-visibility: auto; contain-intrinsic-size: auto no
 <div id="xray" aria-hidden="true"></div>
 <div class="hud" id="hud" role="status" aria-live="polite"></div>
 
-<header class="top">
-  <div class="wrap">
-    <a class="brand" href="#top" aria-label="Readability Lab home">
-      <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#1e1c18" stroke="#45403a"/><path d="M7 10h18M7 16h12M7 22h15" stroke="#efe9dc" stroke-width="2.5" stroke-linecap="round"/><path d="M23 14l4 4-4 4" stroke="#ff8a6b" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>
-      Readability Lab
-    </a>
-    <nav aria-label="Main">
-      <a href="#proof">Findings</a><a href="#evidence">Evidence</a><a href="#real-page">Real page</a><a href="#tools">Tools</a><a href="#start">Start</a>
-    </nav>
-    <button class="chipbtn" type="button" data-xray-toggle aria-pressed="false">X-ray this page</button>
+<header class="top" id="top">
+  <a class="brand" href="#top" aria-label="Readability Lab home">
+    <svg width="34" height="32" viewBox="0 0 34 32" aria-hidden="true" fill="currentColor"><path d="M0 4h6v24H0zm9 0h6v24H9zm8 1 5.6-2 9 23-5.6 2z"/></svg>
+    Readability Lab
+  </a>
+  <nav aria-label="Main">
+    <a href="#evidence">Research</a><a href="#lab">Live lab</a><a href="#tools">Toolkit</a><a href="#faq">FAQ</a>
+  </nav>
+  <div class="tools">
+    <a href="https://github.com/emrecamasuvi/readability-lab">GitHub ↗</a>
+    <button class="pill" type="button" data-xray-toggle aria-pressed="false">
+      <svg width="18" height="18" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.7" fill="none" aria-hidden="true"><path d="M2 7V2h5m6 0h5v5m0 6v5h-5m-6 0H2v-5M1 10h18"/></svg>
+      X-ray page
+    </button>
   </div>
 </header>
 
 <main id="main">
-  <section class="hero" id="top" aria-labelledby="hero-title">
-    <div class="wrap">
-      <div class="meta">
-        <span class="label"><b>●</b> Open source · Apache-2.0</span>
-        <span class="label">v0.1 · runs on your machine</span>
-        <span class="label">evidence registry 2026.11.0</span>
+  <section class="panel hero split" aria-labelledby="hero-title">
+    <div>
+      <div class="index"><span>Research &amp; open-source tools</span></div>
+      <h1 id="hero-title">The science of<br> <span>readability.</span></h1>
+      <p class="lede">What makes text easier to read on a screen? Explore the evidence for type, spacing and contrast. Test a layout in your browser.</p>
+      <div class="actions">
+        <a class="pill primary" href="evidence/">Browse evidence <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M1 10h17m-7-7 7 7-7 7"/></svg></a>
+        <a class="pill" href="#lab">Try the lab <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M10 1v17m-7-7 7 7 7-7"/></svg></a>
       </div>
-      <div class="title-wrap" id="title-wrap">
-        <div class="anatomy" id="anatomy" aria-hidden="true"></div>
-        <h1 id="hero-title">Every line, <span class="sel">measured<span class="tag" id="sel-tag" aria-hidden="true">h1 · measuring…</span><i class="h tl" aria-hidden="true"></i><i class="h tr" aria-hidden="true"></i><i class="h bl" aria-hidden="true"></i><i class="h br" aria-hidden="true"></i></span>.</h1>
-      </div>
-      <p class="lede"><b>Readability Lab</b> is an open-source toolkit that reads your page the way a browser draws it. It counts characters on each rendered line, keeps accessibility failures apart from design heuristics, and links every recommendation to evidence you can check.</p>
+    </div>
+    <figure class="specimen" aria-label="Type specimens. Compare the shapes of lowercase g against the same guides.">
+      <svg class="plate" viewBox="0 0 600 420" aria-hidden="true">
+        <path class="spot" d="M164 47 L446 41 L448 159 L160 165 Z"/>
+        <g class="guides">
+          <path d="M19 45H581M19 277H581M19 386H581M175 12V407M431 12V407"/>
+          <path d="M19 161H581M303 12V407" stroke-dasharray="3 5"/>
+        </g>
+        <path class="cross" d="M169 45h12m-6-6v12m250-6h12m-6-6v12M169 277h12m-6-6v12m250-6h12m-6-6v12M169 386h12m-6-6v12m250-6h12m-6-6v12"/>
+        <g class="guide-text"><text x="20" y="35">x-height</text><text x="20" y="267">baseline</text><text x="20" y="376">descender</text></g>
+        <!-- Original outlines share a baseline, x-height and descender depth. -->
+        <g class="glyph" data-style="Double-storey g">
+          <path d="M293 41C322 41 346 49 363 62C381 44 395 35 415 35C435 35 446 45 446 60C446 74 436 83 423 83C398 83 404 54 387 58C381 59 376 63 370 68C386 83 395 101 395 122C395 170 352 204 291 204C274 204 257 201 243 196C221 207 211 217 211 228C211 243 226 249 253 249H341C401 249 431 270 431 309C431 357 375 391 294 391C222 391 175 369 175 337C175 315 199 299 232 292C203 286 188 269 188 246C188 221 207 203 233 192C206 178 189 154 189 124C189 77 232 41 293 41ZM291 50C260 50 244 75 244 122C244 170 261 195 292 195C324 195 340 171 340 122C340 75 324 50 291 50ZM249 296C226 305 217 317 217 334C217 363 247 381 302 381C363 381 403 359 403 329C403 306 385 296 344 296Z"/>
+        </g>
+        <g class="glyph" data-style="Single-storey g" hidden>
+          <path d="M431 45V271C431 346 387 391 305 391C233 391 194 360 184 311H235C244 339 267 350 306 350C355 350 380 325 380 273V244C364 269 335 282 298 282C227 282 175 232 175 161C175 92 227 41 298 41C335 41 365 55 381 80V45ZM304 83C259 83 227 114 227 161C227 207 259 239 304 239C349 239 381 207 381 161C381 114 349 83 304 83Z"/>
+        </g>
+        <g class="glyph" data-style="Italic g" hidden>
+          <path d="M440 45L378 276C357 354 310 391 238 391C189 391 157 370 157 342C157 325 168 313 184 313C198 313 208 322 208 335C208 352 197 352 197 363C197 374 212 381 237 381C286 381 308 348 327 276L342 219C317 258 284 282 250 282C206 282 184 251 184 209C184 127 259 41 323 41C354 41 371 54 377 80L386 45ZM363 107C371 73 357 52 329 52C279 52 240 162 240 221C240 250 249 263 267 263C302 263 341 199 352 153Z"/>
+        </g>
+      </svg>
+      <figcaption>
+        <button class="round" aria-label="Previous type specimen" type="button" data-direction="-1"><svg width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.5" fill="none" aria-hidden="true"><path d="M18 10H2m6-6-6 6 6 6"/></svg></button>
+        <output id="specimen-name" aria-live="polite"><small>Fig. 01</small> Double-storey g</output>
+        <button class="round" aria-label="Next type specimen" type="button" data-direction="1"><svg width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.5" fill="none" aria-hidden="true"><path d="M2 10h16m-6-6 6 6-6 6"/></svg></button>
+      </figcaption>
+    </figure>
+  </section>
 
-      <div class="bench" role="group" aria-labelledby="bench-label">
-        <div class="stage">
-          <span class="label" id="bench-label">Drag the column · every rendered line is charted in the margin</span>
-          <div class="column" id="column">
-            <div class="gutter" id="gutter" aria-hidden="true"><div class="band" id="band"></div></div>
-            <p>Most of what we read now arrives in a rectangle of light. The rectangle changes size from one moment to the next: a phone held in one hand on a train, a laptop on a kitchen table, a large monitor at work.</p>
-            <p>A line that is too short sends the eye back to the margin so often that a sentence loses its rhythm. A line that is too long makes the return journey harder. Between the two lies a wide middle ground, and nobody has found a single best point inside it.</p>
-            <div class="handle" id="handle" aria-hidden="true"><span>⇔</span></div>
-          </div>
+  <section class="panel split research" id="evidence" aria-labelledby="ev-title">
+    <div class="section-copy">
+      <div class="index"><span>Research index</span></div>
+      <h2 id="ev-title">What we know.<br> <span>What’s still open.</span></h2>
+      <p>Choose a question for a short answer. Follow the links to see who took part, what changed and how the researchers measured it.</p>
+      <dl class="stats">
+        <div><dt>Claims</dt><dd>{{claims}}</dd></div>
+        <div><dt>Sources</dt><dd>{{sources}}</dd></div>
+        <div><dt>Gaps</dt><dd>{{gaps}}</dd></div>
+      </dl>
+      <a class="textlink" href="evidence/">View the full index →</a>
+    </div>
+    <div class="questions">
+      <details>
+        <summary><span class="symbol" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h24M3 12h17M3 18h24M3 24h12"/></svg></span>How long should a line be?</summary>
+        <p>For Latin text, <a href="evidence/#C-BASE-002">50–75 characters</a> is a starting point. In one study, readers <a href="evidence/#C-CPL-002">understood more at 55 than at 100</a>. In another, they <a href="evidence/#C-CPL-003">read faster at 100 than at 25</a> but rated 55 easiest to read.</p>
+      </details>
+      <details>
+        <summary><span class="symbol" aria-hidden="true">Aa</span>Is there a fastest font?</summary>
+        <p>There is <a href="evidence/#C-FONT-004">no consistent winner</a>. In a study of adults, the fastest font <a href="evidence/#C-FONT-001">varied by reader</a>. A new passage may give a different result.</p>
+      </details>
+      <details>
+        <summary><span class="symbol" aria-hidden="true"><svg width="32" height="30" viewBox="0 0 32 30" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 4v22M30 4v22M6 15h20m-5-5 5 5-5 5m-10 0-5-5 5-5"/></svg></span>Does wider spacing help with dyslexia?</summary>
+        <p>Studies have found mixed results. Some children read aloud faster with <a href="evidence/#C-SPACE-001">wider gaps between letters and words</a>. Increasing letter spacing alone <a href="evidence/#C-SPACE-002">slowed reading in one study</a> and <a href="evidence/#C-SPACE-003">showed no clear benefit in another</a>.</p>
+      </details>
+      <details>
+        <summary><span class="symbol" aria-hidden="true"><svg width="29" height="29" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2"><circle cx="15" cy="15" r="12"/><path fill="currentColor" d="M15 3a12 12 0 0 0 0 24Z"/></svg></span>When does dark mode help?</summary>
+        <p>In one study, <a href="evidence/#C-THEME-005">some readers with low vision</a> read faster with light text on a dark background. A separate <a href="evidence/#C-THEME-001">phone study</a> found a small average speed advantage for dark text on light. Give readers a choice.</p>
+      </details>
+      <details>
+        <summary><span class="symbol" aria-hidden="true"><svg width="32" height="30" viewBox="0 0 32 30" stroke="currentColor" stroke-width="1.8" fill="none"><path d="M1 15Q16-6 31 15Q16 36 1 15Z"/><circle cx="16" cy="15" r="5"/></svg></span>Does preference predict performance?</summary>
+        <p><a href="evidence/#C-OUT-002">Preference alone cannot tell you</a> how well someone reads. Readers in one experiment often <a href="evidence/#C-FONT-001">preferred a different font</a> from the one they read fastest. Test comprehension separately.</p>
+      </details>
+    </div>
+  </section>
+  <section class="panel chapter" id="lab" aria-labelledby="lab-title">
+    <div class="index"><span>Live lab</span></div>
+    <div class="split intro">
+      <h2 id="lab-title">Shape the column.<br> <span>Watch the lines.</span></h2>
+      <p id="bench-label">Drag the edge of the passage or adjust the sliders. The bars show how many characters fit on each line in your browser.</p>
+    </div>
+    <div class="bench" role="group" aria-labelledby="bench-label">
+      <div class="stage">
+        <div class="column" id="column">
+          <div class="gutter" id="gutter" aria-hidden="true"><div class="band" id="band"></div></div>
+          <p>On the train home, I read the first chapter on my phone. At the kitchen table, I opened the same book on a larger screen. I knew where I had stopped. The sentence had been the last line on the page.</p>
+          <p>Now it sat halfway down a paragraph. The words were familiar, but the landmarks had moved.</p>
+          <div class="handle" id="handle" aria-hidden="true"><span>↔</span></div>
         </div>
-        <div class="dials">
-          <div class="dial cpl"><div class="n"><span id="d-cpl">—</span><small>CPL</small></div><div class="u">median characters per full line</div><span class="verdict" id="d-verdict">measuring</span></div>
-          <div class="dial"><div class="n"><span id="d-lines">—</span><small>lines</small></div><div class="u">rendered, paragraph-final excluded</div></div>
-          <div class="tiny-ctrls">
-            <label for="t-width">width <input id="t-width" type="range" min="12" max="40" step="0.5" value="30" aria-describedby="bench-label"><output for="t-width" id="o-width">30em</output></label>
-            <label for="t-size">size <input id="t-size" type="range" min="14" max="26" step="1" value="18"><output for="t-size" id="o-size">18px</output></label>
-            <label for="t-lh">leading <input id="t-lh" type="range" min="1.2" max="2" step="0.05" value="1.5"><output for="t-lh" id="o-lh">1.50</output></label>
-          </div>
-        </div>
-        <p class="bench-note">Counted from the browser's line boxes, not from width ÷ font size. 50–75 is a starting range from Latin-script research — not an optimum, not a rule. Bars in red fall outside it.</p>
       </div>
+      <div class="dials">
+        <div class="reading">
+          <div><strong class="number" id="d-cpl">—</strong> Median characters<br> per full line</div>
+          <div><strong class="number" id="d-lines">—</strong> Full lines<br> measured</div>
+        </div>
+        <label for="t-width">Column width <input id="t-width" type="range" min="12" max="40" step="0.5" value="30"><output for="t-width" id="o-width">30em</output></label>
+        <label for="t-size">Type size <input id="t-size" type="range" min="14" max="26" value="18"><output for="t-size" id="o-size">18px</output></label>
+        <label for="t-lh">Line height <input id="t-lh" type="range" min="1.2" max="2" step="0.05" value="1.5"><output for="t-lh" id="o-lh">1.50</output></label>
+        <div class="readout"><span id="d-verdict" role="status"></span><button type="button" id="reset">Reset</button></div>
+      </div>
+    </div>
+    <div class="notes split">
+      <p>Highlighted bars fall within 50–75 characters, a <a href="evidence/#C-BASE-002">starting range for Latin text</a>. The median excludes the last line of each paragraph. Your screen limits the available width.</p>
+      <p>Would changing the line height from 1.5 to 1.6 improve comprehension? <a href="evidence/#C-LH-003">Check the evidence</a>.</p>
     </div>
   </section>
 
-  <div class="selftest" aria-label="This page tests itself">
-    <div class="wrap">
-      <div class="cell">
-        <span class="label"><b>●</b> Live, on this page</span>
-        <h2 class="mt-14">This page proofreads <i>itself</i>.</h2>
-        <p>Two switches run the same kind of checks the toolkit runs on yours, right here in your browser. Nothing is sent anywhere.</p>
+  <section class="panel split review" id="proof" aria-labelledby="proof-title">
+    <div class="section-copy">
+      <div class="index"><span>Page checks</span></div>
+      <h2 id="proof-title">Inspect this page.<br> <span>Read the results.</span></h2>
+      <p>X-ray counts lines and estimates contrast in selected text blocks. The spacing test applies the <a href="evidence/#C-WCAG-001">WCAG text spacing overrides</a> and looks for clipped text.</p>
+      <div class="actions">
+        <button class="pill" type="button" data-xray-toggle aria-pressed="false">X-ray page</button>
+        <button class="pill" id="stress" type="button" aria-pressed="false">Test spacing</button>
       </div>
-      <div class="cell">
-        <span class="label">Measure</span>
-        <p>Outline every rendered line on the page, count its characters, and badge each block's text contrast.</p>
-        <button class="bigbtn" type="button" data-xray-toggle aria-pressed="false">X-ray this page</button>
-        <p class="result" id="xray-result" aria-live="polite"></p>
-      </div>
-      <div class="cell">
-        <span class="label">Stress</span>
-        <p>Apply the WCAG 1.4.12 spacing overrides to everything — line height 1.5, paragraph spacing 2×, letter spacing 0.12, word spacing 0.16 — and look for text that gets cut off.</p>
-        <button class="bigbtn" type="button" id="stress" aria-pressed="false">Stress-test spacing</button>
-        <p class="result" id="stress-result" aria-live="polite"></p>
-      </div>
+      <p class="result" id="stress-result" role="status"></p>
     </div>
-  </div>
-
-  <section class="s" id="proof" aria-labelledby="proof-title">
-    <div class="wrap">
-      <div class="shead">
-        <span class="label">01 · Findings</span>
-        <div>
-          <h2 id="proof-title">Six proof marks. <i>Never</i> blurred.</h2>
-          <p class="lead">A line longer than a guideline is a design choice, not a compliance failure. Every finding carries exactly one mark — and only a check that actually ran can fail your build.</p>
-        </div>
-      </div>
-      <div class="marks">
-        <div class="mark"><svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="22" fill="none" stroke="#ff8a6b" stroke-width="3"/><path d="M19 19l18 18M37 19 19 37" stroke="#ff8a6b" stroke-width="3" stroke-linecap="round"/></svg><div><span class="k">accessibility-failure</span><h3>A check ran, and failed.</h3><p>Contrast below 4.5:1, text lost under spacing overrides, two-direction scrolling at 320px.</p></div></div>
-        <div class="mark"><svg viewBox="0 0 56 56" aria-hidden="true"><path d="M8 46c10-2 30-2 40 0" stroke="#f5c56b" stroke-width="3" fill="none" stroke-linecap="round"/><text x="28" y="36" text-anchor="middle" font-family="Georgia, serif" font-size="30" fill="#f5c56b">?</text></svg><div><span class="k">needs-review</span><h3>We couldn't be sure.</h3><p>A gradient behind text, an overlay, an approximation. Unknown is never a pass.</p></div></div>
-        <div class="mark"><svg viewBox="0 0 56 56" aria-hidden="true"><path d="M6 30h44" stroke="#d6f26b" stroke-width="3" stroke-dasharray="4 5" stroke-linecap="round"/><path d="M40 20l10 10-10 10" stroke="#d6f26b" stroke-width="3" fill="none" stroke-linecap="round"/></svg><div><span class="k">heuristic-deviation</span><h3>Outside a starting range.</h3><p>135 characters per line, 15px text. Worth a look — not a WCAG failure.</p></div></div>
-        <div class="mark"><svg viewBox="0 0 56 56" aria-hidden="true"><rect x="10" y="12" width="36" height="32" rx="3" fill="none" stroke="#b4ab9c" stroke-width="3"/><path d="M10 12l36 32" stroke="#b4ab9c" stroke-width="3"/></svg><div><span class="k">unsupported-check</span><h3>Out of reach.</h3><p>Canvas text, cross-origin frames, closed components, scripts the research doesn't cover.</p></div></div>
-        <div class="mark"><svg viewBox="0 0 56 56" aria-hidden="true"><path d="M14 40c4-14 12-22 28-26" stroke="#b4ab9c" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="14" cy="40" r="4" fill="#b4ab9c"/><circle cx="42" cy="14" r="4" fill="none" stroke="#b4ab9c" stroke-width="3"/></svg><div><span class="k">experiment-idea · preference</span><h3>Worth testing with readers.</h3><p>1.5 vs 1.6 line height, a font shortlist. Proposed as experiments, never as fixes.</p></div></div>
-        <div class="mark"><svg viewBox="0 0 56 56" aria-hidden="true"><path d="M12 30l10 10 22-24" stroke="#d6f26b" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><div><span class="k">pass</span><h3>Completed, and listed.</h3><p>Only for checks that actually finished — every report says what was not tested.</p></div></div>
-      </div>
-      <p class="marks-note">Default CI policy fails only on accessibility-failure. Exceptions need a reason and a review date.</p>
-    </div>
+    <dl class="rows">
+      <div><dt>Accessibility failure</dt><dd>A measured violation, such as ordinary text below the 4.5:1 AA contrast threshold.</dd></div>
+      <div><dt>Needs review</dt><dd>A gradient hides the background colour, text disappears on a phone, or the scan reaches its limit.</dd></div>
+      <div><dt>Design guidance</dt><dd>A long line may warrant a closer look. It carries no automatic penalty in the default policy.</dd></div>
+      <div><dt>Pass</dt><dd>The listed check ran and passed. The report identifies unsupported checks separately.</dd></div>
+    </dl>
   </section>
 
-  <section class="s" id="evidence" aria-labelledby="ev-title">
-    <div class="wrap evidence">
-      <div>
-        <span class="label">02 · Evidence</span>
-        <h2 id="ev-title" class="mt-14">Every recommendation keeps its <i>receipt</i>.</h2>
-        <div class="tally">
-          <div>69<small>claims</small></div>
-          <div>40<small>sources</small></div>
-          <div>38<small>checked against originals</small></div>
-          <div>11<small>known gaps, published</small></div>
-        </div>
-        <ul class="mt-26">
-          <li><span class="no">a.</span><span><b>Outcomes stay apart.</b> Speed, comprehension, recognition, comfort, preference and eye movements are never merged into one score.</span></li>
-          <li><span class="no">b.</span><span><b>Missing numbers stay missing</b> — with the reason they're missing.</span></li>
-          <li><span class="no">c.</span><span><b>Contradictions are linked,</b> not averaged away.</span></li>
-          <li><span class="no">d.</span><span><b>Revise a claim</b> and every rule, preset and recipe that cites it is flagged.</span></li>
-        </ul>
-      </div>
-      <div class="cards">
-        <div class="icard c3" aria-hidden="true"><span class="hole"></span></div>
-        <div class="icard c2" aria-hidden="true"><span class="hole"></span></div>
-        <article class="icard c1">
-          <div class="cid"><span>C-LH-003 · rev 1</span><span>hypothesis</span></div>
-          <h3>Is 1.6 line height better than 1.5?</h3>
-          <p>Moderate spacing is sensible. No study isolates a gain from this exact change.</p>
-          <span class="stamp">No reliable quantitative improvement established.</span>
-          <span class="hole"></span>
-        </article>
-      </div>
+  <section class="panel" id="real-page" aria-labelledby="real-title">
+    <div class="index"><span>Layout comparison</span></div>
+    <div class="split intro">
+      <h2 id="real-title">One article.<br> <span>Two layouts.</span></h2>
+      <p>Drag the divider across <a href="https://tip.org.tr/raporlar-belgeler/habas-toplu-isci-katliami-duzenin-aynasidir" hreflang="tr">this published article</a>. The Balanced preset changes the reading column while leaving the surrounding page intact.</p>
     </div>
-  </section>
-
-  <section class="s" id="real-page" aria-labelledby="real-page-title">
-    <div class="wrap">
-      <div class="shead">
-        <span class="label">03 · Real page</span>
-        <div>
-          <h2 id="real-page-title">A published article, re‑set. <i>Drag</i> to see.</h2>
-          <p class="lead">We ran <code>rlab check</code> on <a href="https://tip.org.tr/raporlar-belgeler/habas-toplu-isci-katliami-duzenin-aynasidir" lang="tr" hreflang="tr">a live article on tip.org.tr</a>, applied the Balanced recipe to the article region only, and re-ran the same checks. The rest of the page is untouched.</p>
-        </div>
-      </div>
+    <div class="media">
       <div class="wipe" id="wipe">
         <picture>
           <source type="image/webp" srcset="assets/tip-before-640.webp 640w, assets/tip-before-1280.webp 1280w" sizes="(max-width: 1232px) calc(100vw - 32px), 1200px">
@@ -445,124 +518,83 @@ section.s, .colophon { content-visibility: auto; contain-intrinsic-size: auto no
           <img class="after" src="assets/tip-after-1280.jpg" srcset="assets/tip-after-640.jpg 640w, assets/tip-after-1280.jpg 1280w" sizes="(max-width: 1232px) calc(100vw - 32px), 1200px" alt="Same article with the recipe: a centred column of larger text, about 65 characters per line" width="1280" height="760" draggable="false" loading="lazy" decoding="async">
         </picture>
         <span class="line" aria-hidden="true"></span>
-        <span class="tagl">before</span><span class="tagr">after</span>
+
       </div>
       <div class="wipe-ctrl"><span>before</span><input id="wipe-r" type="range" min="0" max="100" value="50" aria-label="Before/after divider" aria-valuetext="half before, half after"><span>after</span></div>
-      <div class="deltas">
-        <div class="delta"><div class="from">111</div><div class="to">64.5</div><div class="what">median characters per line · desktop</div></div>
-        <div class="delta"><div class="from">16.3px</div><div class="to">18px</div><div class="what">body text size</div></div>
-        <div class="delta"><div class="from">1.75</div><div class="to">1.5</div><div class="what">line height</div></div>
-        <div class="delta"><div class="from">2</div><div class="to">0</div><div class="what">heuristic deviations · desktop</div></div>
+
+    </div>
+    <dl class="stats changes">
+      <div><dt>Characters per line, desktop</dt><dd>111 → 64.5</dd></div>
+      <div><dt>Type size</dt><dd>16.3 → 18px</dd></div>
+      <div><dt>Characters per line, phone</dt><dd>40 → 36</dd></div>
+      <div><dt>Article height, desktop</dt><dd>3,613 → 5,065px</dd></div>
+    </dl>
+    <details class="method"><summary>How we measured the change</summary>
+      <p>On 12 November 2026 we checked <code>#postContent &gt; article</code> in Chromium 158 at 1280 × 800 and 390 × 844. Line lengths are medians. Line height changed from 1.75 to 1.5. Both runs used a fallback font because Gabarito failed to load.</p>
+      <p>The layout changed. We did not test reading speed or comprehension. <a href="https://github.com/emrecamasuvi/readability-lab/tree/main/examples/real-page">View both reports and the recipe</a>.</p>
+    </details>
+  </section>
+
+  <section class="panel research" id="tools" aria-labelledby="tools-title">
+    <div class="split kit">
+      <div class="section-copy">
+        <div class="index"><span>Toolkit</span></div>
+        <h2 id="tools-title">Your reading setup.<br> <span>From page to page.</span></h2>
+        <p>Compare layouts in the workbench and take your settings into the browser. Choose what applies to one site and what travels with you.</p>
+        <a class="textlink" href="https://github.com/emrecamasuvi/readability-lab#quickstart-from-source">Run the tools from source ↗</a>
       </div>
-      <p class="caveat">Region <code>#postContent &gt; article</code>, Chromium 158 at 1280×800 and 390×844, captured 12 November 2026, same checks before and after. These are layout measurements: no speed or comprehension change is implied. The costs show too. The article got taller (3613 → 5065px). On a phone the column already fills the width, so the larger text drops lines from 40 to 36 characters. One needs-review item stays in both runs: the declared font, Gabarito, did not load, so the text renders in a fallback. Reports and the recipe are in <code>examples/real-page/</code>.</p>
+      <img class="macro" src="assets/workbench-800.webp" srcset="assets/workbench-800.webp 800w, assets/workbench-1200.webp 1200w, assets/workbench.webp 1600w" sizes="(max-width: 680px) 94vw, 46vw" width="1600" height="1120" loading="lazy" decoding="async" alt="Close-up of the workbench controls for line length, line height and weight.">
+    </div>
+    <div class="kit-details">
+      <details><summary>Compare layouts in the workbench</summary><p>View the same passage at actual size, check a citation without losing your draft and export your preferences. The preview scale travels with each choice.</p></details>
+      <details><summary>Read with the browser extension</summary><p>Adjust type, colour and spacing, open reader view or switch back to the original. Site-specific presets leave your defaults intact.</p></details>
+      <details><summary>Give readers controls on your site</summary><p>Embed a keyboard-accessible <a href="https://www.npmjs.com/package/@camasuvi/readability-lab-controls">reading panel</a> or use the underlying API to build your own.</p></details>
+      <details><summary>Run checks with the CLI or MCP</summary><p>Inspect a page in Chromium, compare reports and follow a finding back to its sources. <a href="#start">Try the command line</a> or <a href="https://github.com/emrecamasuvi/readability-lab/tree/main/packages/mcp">connect an MCP client</a>.</p></details>
     </div>
   </section>
 
-  <section class="s" id="tools" aria-labelledby="tools-title">
-    <div class="wrap">
-      <div class="shead">
-        <span class="label">04 · Specimen</span>
-        <div><h2 id="tools-title">One engine, <i>every</i> surface.</h2><p class="lead">Same profile format, same measurements, same rules — so the extension, the workbench, CI and your agent always agree.</p></div>
-      </div>
-      <div class="specimen">
-        <div class="spec-row"><h3>Extension</h3><p><span class="who">for readers</span>Adjust any article or open a calm reader view. Presets as starting points, per-site choices, shortcuts, compare, exact reset.</p><code>Chromium · Firefox build</code></div>
-        <div class="spec-row"><h3>Workbench</h3><p><span class="who">for designers</span>Same text, side by side, on desktop, tablet, phone and enlarged. Blind fonts, apparent-size matching, token export.</p><code>#/compare · #/atlas · #/explore</code></div>
-        <div class="spec-row"><h3>rlab</h3><p><span class="who">for developers</span>Inspect local dev pages or live URLs, gate pull requests on a policy, keep JSON, Markdown and screenshots.</p><code>rlab check &lt;url&gt; --policy policy.json</code></div>
-        <div class="spec-row"><h3>Controls</h3><p><span class="who">for publishers</span>A keyboard-friendly reading panel and headless API. Your defaults, their choices — access needs protected.</p><code>&lt;rl-reading-controls&gt;</code></div>
-        <div class="spec-row"><h3>MCP + skill</h3><p><span class="who">for agents</span>Seven tools over the same engine and a skill that measures, changes, re-checks and reports what it didn't test.</p><code>rl_inspect · rl_compare · rl_claims</code></div>
-      </div>
+  <section class="panel chapter split" id="start" aria-labelledby="start-title">
+    <div class="section-copy">
+      <div class="index"><span>Quick start</span></div>
+      <h2 id="start-title">Check a page.<br> <span>Keep the report.</span></h2>
+      <p>Install the <a href="https://www.npmjs.com/package/@camasuvi/readability-lab-cli">published CLI</a> with Node 24. Replace the example URL with your own, then open <code>reports/demo/report.md</code>.</p>
+      <p>For the latest changes, use the <a href="https://github.com/emrecamasuvi/readability-lab#quickstart-from-source">source build</a> with pnpm 10.</p>
     </div>
-  </section>
-
-  <section class="s" aria-labelledby="no-title">
-    <div class="wrap">
-      <div class="shead">
-        <span class="label">05 · Refusals</span>
-        <div><h2 id="no-title">Useful because it <i>doesn't</i> overclaim.</h2></div>
-      </div>
-      <ul class="refusals">
-        <li><span class="no">A readability score</span><p>One number hides the trade-offs. You get measurements, findings and their evidence.</p></li>
-        <li><span class="no">The best preset</span><p>Balanced, Larger Text and Compact are labelled as starting choices. No universal optimum has been established.</p></li>
-        <li><span class="no">“Reads 20% faster”</span><p>Nothing promises speed, comprehension or less eye strain. A test fails the build if such a claim appears. <!-- no-percent-claims-allow: quoted as a refusal --></p></li>
-        <li><span class="no">Guessing about you</span><p>Viewing distance, glare, brightness and visual needs are never inferred from page styles.</p></li>
-        <li><span class="no">Latin rules everywhere</span><p>Line-length ranges come from Latin-script research and are not applied to Japanese, Arabic or other scripts.</p></li>
-      </ul>
-    </div>
-  </section>
-
-  <section class="s" id="start" aria-labelledby="start-title">
-    <div class="wrap">
-      <div class="shead">
-        <span class="label">06 · Galley</span>
-        <div><h2 id="start-title">Set it in <i>three</i> commands.</h2><p class="lead">Node 20+ and pnpm 10. Free, Apache-2.0, no account, no telemetry. Run each command on its own.</p></div>
-      </div>
       <div class="galley">
-        <div class="slug"><span class="step">Step 1 · install</span><code id="cmd-install">pnpm install</code><span class="copy"><button type="button" class="copy-button" command="--copy" commandfor="cmd-install">Copy<span class="sr"> command: pnpm install</span></button><span class="tip" role="status"></span></span></div>
+        <div class="slug"><span class="step">Step 1 · install</span><code id="cmd-install">npm install --save-dev @camasuvi/readability-lab-cli</code><span class="copy"><button type="button" class="copy-button" command="--copy" commandfor="cmd-install">Copy<span class="sr"> command: npm install --save-dev @camasuvi/readability-lab-cli</span></button><span class="tip" role="status"></span></span></div>
         <div class="slug"><span class="step">Step 2 · browser</span><code id="cmd-browser">npx playwright install chromium</code><span class="copy"><button type="button" class="copy-button" command="--copy" commandfor="cmd-browser">Copy<span class="sr"> command: npx playwright install chromium</span></button><span class="tip" role="status"></span></span></div>
-        <div class="slug"><span class="step">Step 3 · build</span><code id="cmd-build">pnpm build</code><span class="copy"><button type="button" class="copy-button" command="--copy" commandfor="cmd-build">Copy<span class="sr"> command: pnpm build</span></button><span class="tip" role="status"></span></span></div>
-        <div class="slug"><span class="step">Then · inspect</span><code id="cmd-inspect">node packages/cli/bin/rlab.mjs check fixtures/broken-clipping.html --out reports/demo</code><span class="copy"><button type="button" class="copy-button" command="--copy" commandfor="cmd-inspect">Copy<span class="sr"> command: node packages/cli/bin/rlab.mjs check fixtures/broken-clipping.html --out reports/demo</span></button><span class="tip" role="status"></span></span><p>Exits with code 1 on purpose: that fixture is broken. Open <span class="mono">reports/demo/report.md</span>.</p></div>
+        <div class="slug"><span class="step">Step 3 · inspect</span><code id="cmd-inspect">npx rlab check https://example.com --out reports/demo</code><span class="copy"><button type="button" class="copy-button" command="--copy" commandfor="cmd-inspect">Copy<span class="sr"> command: npx rlab check https://example.com --out reports/demo</span></button><span class="tip" role="status"></span></span></div>
       </div>
-    </div>
+
   </section>
 
-  <section class="s" aria-labelledby="status-title">
-    <div class="wrap">
-      <div class="shead">
-        <span class="label">07 · Status</span>
-        <div><h2 id="status-title">What's <i>verified</i> today.</h2><p class="lead">68 browser tests and 34 unit tests pass in this release.</p></div>
-      </div>
-      <div class="table-scroll" tabindex="0" role="region" aria-labelledby="status-caption">
-        <table class="matrix">
-          <caption id="status-caption" class="sr">Verification status of each surface in this release</caption>
-          <thead><tr><th scope="col">Surface</th><th scope="col">Status</th><th scope="col">How we know</th></tr></thead>
-          <tbody>
-            <tr><th scope="row">CLI &amp; inspector</th><td><span class="st ok">Tested</span></td><td>Chromium 158; real WCAG 1.4.12 and 1.4.10 scenarios; exact counts on ground-truth fixtures.</td></tr>
-            <tr><th scope="row">Extension · Chromium</th><td><span class="st ok">Tested</span></td><td>Save, reuse, exact restore, modal reader view, privacy checks.</td></tr>
-            <tr><th scope="row">Extension · Firefox</th><td><span class="st part">Builds</span></td><td>Passes web-ext lint with 0 errors; not yet exercised at runtime.</td></tr>
-            <tr><th scope="row">Workbench &amp; controls</th><td><span class="st ok">Tested</span></td><td>Exports reproduce in the CLI within ±2 CPL; axe-core finds no A/AA violations in the controls.</td></tr>
-            <tr><th scope="row">MCP server</th><td><span class="st ok">Tested</span></td><td>Exercised with the official MCP SDK client.</td></tr>
-            <tr><th scope="row">Safari · Figma plugin</th><td><span class="st plan">Planned</span></td><td>On the roadmap with guided reading experiments.</td></tr>
-          </tbody>
-        </table>
-      </div>
+  <section class="panel split review" id="faq" aria-labelledby="faq-title">
+    <div>
+      <div class="index"><span>FAQ</span></div>
+      <h2 id="faq-title">The limits of <br> <span>measurement.</span></h2>
     </div>
-  </section>
-
-  <section class="s" aria-labelledby="faq-title">
-    <div class="wrap">
-      <div class="shead"><span class="label">08 · Margin notes</span><div><h2 id="faq-title">Asked, <i>answered</i> plainly.</h2></div></div>
-      <div class="faq">
-        <details><summary>Is 65 characters per line the right answer?</summary><p>It is a defensible starting point inside a 50–75 range, not a proven optimum. Some studies found longer lines faster; others favoured intermediate widths for comprehension or preference. The tools show your measured distribution and let you decide.</p></details>
-        <details><summary>Does passing these checks mean my site is accessible?</summary><p>No — it means the listed checks passed. Every report names what was not tested, including screen readers, keyboard use of your own controls and text-only zoom.</p></details>
-        <details><summary>Will the extension send my reading anywhere?</summary><p>No. It processes everything in the page and stores settings locally. Shared profiles contain settings only, never the sites you visit, and reader view makes no new network requests.</p></details>
-        <details><summary>What about dyslexia fonts or dark mode?</summary><p>Specialist fonts have not consistently outperformed conventional ones, and light versus dark depends on the reader. Readability Lab offers choices and protects your access needs instead of prescribing one answer.</p></details>
-        <details><summary>What did the X-ray on this page just do?</summary><p>It measured the rendered line boxes of every text block on this page and computed WCAG contrast from the computed colours — a simplified version of the inspector, run in your browser. The full inspector also resolves overlays and backgrounds and reports what it could not measure.</p></details>
-      </div>
+    <div>
+      <details><summary>Does a pass mean my site is accessible?</summary><p>A report covers the checks it lists. Test keyboard navigation, screen readers, real zoom and task completion separately.</p></details>
+      <details><summary>How do I know a fix worked?</summary><p>Repeat the check under the same conditions. A missing finding stays unverified until a follow-up measurement supports the fix. Changing a solid colour to a gradient can make a previously measured background uncertain.</p></details>
+      <details><summary>Can I use these ranges for every script?</summary><p>Line length and spacing guidance comes from Latin-script research. The inspector still reports measurements for other scripts and leaves those ranges out.</p></details>
+      <details><summary>Which tools have been tested?</summary><p>Automated checks cover Chromium, the workbench, controls, CLI and MCP. The Firefox extension builds and passes lint with warnings. Firefox runtime and Safari remain unverified. <a href="https://github.com/emrecamasuvi/readability-lab/blob/main/docs/SUPPORT.md">Check coverage</a> or <a href="https://github.com/emrecamasuvi/readability-lab/actions/workflows/ci.yml">see test runs</a>.</p></details>
+      <details><summary>What leaves my browser?</summary><p>This page makes no external requests. The extension processes text locally. Shared profiles contain your settings and omit the sites you visit.</p></details>
     </div>
   </section>
 </main>
-
-<footer class="colophon">
-  <div class="wrap">
-    <div class="giant" aria-hidden="true"><span>Read</span>ability</div>
-    <div class="fcols">
-      <div><p class="mw-26">An open-source toolkit grounded in digital-reading research. Set in the reader's own system fonts. “Readability Lab” is a working name.</p></div>
-      <div><h2 class="fh">Product</h2><ul><li><a href="#tools">Extension</a></li><li><a href="#tools">Workbench</a></li><li><a href="#tools">rlab CLI</a></li><li><a href="#tools">Controls</a></li></ul></div>
-      <div><h2 class="fh">Evidence</h2><ul><li><a href="#evidence">Registry</a></li><li><a href="#proof">Findings</a></li><li><a href="#real-page">Real page</a></li></ul></div>
-      <div><h2 class="fh">Try</h2><ul><li><button class="chipbtn" type="button" data-xray-toggle aria-pressed="false">X-ray</button></li><li><a href="#start">Get started</a></li></ul></div>
-    </div>
-    <div class="legal"><span>Code Apache-2.0 · Evidence &amp; docs CC BY 4.0</span><span>This page makes no external requests.</span></div>
-  </div>
+<footer class="foot">
+  <a href="#top" class="brand">Readability Lab ↑</a>
+  <div class="links"><a href="evidence/">Registry {{registry}}</a><a href="https://github.com/emrecamasuvi/readability-lab">GitHub ↗</a><a href="https://github.com/emrecamasuvi/readability-lab/blob/main/LICENSE">Apache 2.0</a><a href="https://creativecommons.org/licenses/by/4.0/">Evidence CC BY 4.0</a></div>
 </footer>
-
 <script>
 (() => {
   const seg = "Segmenter" in Intl ? new Intl.Segmenter("en", { granularity: "word" }) : null;
   const words = (text) => seg ? Array.from(seg.segment(text), (s) => ({ s: s.segment, i: s.index })) : (() => { const out = []; const re = /\s+|\S+/g; let m; while ((m = re.exec(text))) out.push({ s: m[0], i: m.index }); return out; })();
-  const graphemes = (s) => Array.from(s).length;
+  const chars = typeof Intl.Segmenter === "function" ? new Intl.Segmenter(undefined, { granularity: "grapheme" }) : null;
+  const graphemes = (s) => Array.from(chars ? chars.segment(s) : s).length;
 
   /* Rendered lines of one element: [{n, left, right, top, bottom}] (simplified inspector method). */
-  function linesOf(el) {
+  function linesOf(el, holders) {
     const out = [];
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: (t) => (t.parentElement?.closest("[aria-hidden='true'], script, style, button.handle, .gutter") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
     const r = document.createRange();
@@ -573,6 +605,7 @@ section.s, .colophon { content-visibility: auto; contain-intrinsic-size: auto no
         const rect = Array.from(r.getClientRects()).find((x) => x.width > 0.5);
         if (!rect) continue;
         const space = /^\s+$/.test(s);
+        if (!space) holders?.add(t.parentElement);
         const overlap = prev ? Math.max(0, Math.min(prev.bottom, rect.bottom) - Math.max(prev.top, rect.top)) / Math.max(1, Math.min(prev.height, rect.height)) : 1;
         if (!cur || (!space && overlap < 0.5)) { cur = { parts: [] }; out.push(cur); }
         cur.parts.push({ n: space ? 1 : graphemes(s), space, rect });
@@ -587,35 +620,21 @@ section.s, .colophon { content-visibility: auto; contain-intrinsic-size: auto no
       return { n: l.parts.reduce((a, p) => a + p.n, 0), left: Math.min(...g.map((p) => p.rect.left)), right: Math.max(...g.map((p) => p.rect.right)), top: Math.min(...g.map((p) => p.rect.top)), bottom: Math.max(...g.map((p) => p.rect.bottom)) };
     }).filter(Boolean);
   }
-  const median = (a) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+  const median = (a) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); const i = Math.floor(s.length / 2); return s.length % 2 ? s[i] : (s[i - 1] + s[i]) / 2; };
 
-  /* ---------- hero: type anatomy guides ---------- */
-  function anatomy() {
-    const h1 = document.getElementById("hero-title");
-    const host = document.getElementById("anatomy");
-    const wrap = document.getElementById("title-wrap");
-    host.textContent = "";
-    const cs = getComputedStyle(h1);
-    const fs = parseFloat(cs.fontSize);
-    const c = document.createElement("canvas").getContext("2d");
-    c.font = `${cs.fontWeight} ${fs}px ${cs.fontFamily}`;
-    const x = c.measureText("x").actualBoundingBoxAscent;
-    const cap = c.measureText("H").actualBoundingBoxAscent;
-    // Baseline of the first line: from a zero-height inline marker.
-    const probe = document.createElement("span");
-    probe.style.cssText = "display:inline-block;width:0;height:0;vertical-align:baseline";
-    h1.prepend(probe);
-    const base = probe.getBoundingClientRect().top - wrap.getBoundingClientRect().top;
-    probe.remove();
-    for (const [y, name] of [[base, "baseline"], [base - x, `x-height ${Math.round(x)}px`], [base - cap, "cap height"]]) {
-      const g = document.createElement("div");
-      g.className = "g"; g.style.top = `${y}px`;
-      const s = document.createElement("span"); s.textContent = name; g.append(s);
-      host.append(g);
-    }
-    document.getElementById("sel-tag").textContent = `h1 · ${Math.round(fs)}px · x-height ${(x / fs).toFixed(2)}`;
-  }
-
+  const glyphs = Array.from(document.querySelectorAll(".glyph"));
+  const caption = document.getElementById("specimen-name");
+  let current = 0;
+  document.querySelectorAll("[data-direction]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelector(".plate").classList.add("changed");
+      current = (current + Number(btn.dataset.direction) + glyphs.length) % glyphs.length;
+      glyphs.forEach((glyph, i) => glyph.toggleAttribute("hidden", current !== i));
+      const index = document.createElement("small");
+      index.textContent = `Fig. 0${current + 1}`;
+      caption.replaceChildren(index, " " + glyphs[current].dataset.style);
+    });
+  });
   /* ---------- hero: draggable column with margin chart ---------- */
   const column = document.getElementById("column");
   const gutter = document.getElementById("gutter");
@@ -628,7 +647,6 @@ section.s, .colophon { content-visibility: auto; contain-intrinsic-size: auto no
     // --- read ---
     const colRect = column.getBoundingClientRect();
     const gw = gutter.getBoundingClientRect().width;
-    const parentW = column.parentElement.getBoundingClientRect().width;
     const rows = [];
     for (const p of column.querySelectorAll("p")) {
       const ls = linesOf(p);
@@ -641,7 +659,7 @@ section.s, .colophon { content-visibility: auto; contain-intrinsic-size: auto no
     const frag = document.createDocumentFragment();
     for (const r of rows) {
       const bar = document.createElement("div");
-      bar.className = "bar" + (!r.final && (r.n < 50 || r.n > 75) ? " out" : "");
+      bar.className = "bar" + (r.final || r.n < 50 || r.n > 75 ? " out" : "");
       bar.style.cssText = `top:${r.mid - 1.5}px;width:${Math.min(1, r.n / MAXBAR) * gw}px${r.final ? ";opacity:.35" : ""}`;
       frag.append(bar);
     }
@@ -652,40 +670,59 @@ section.s, .colophon { content-visibility: auto; contain-intrinsic-size: auto no
     document.getElementById("d-cpl").textContent = med ?? "—";
     document.getElementById("d-lines").textContent = full.length;
     const v = document.getElementById("d-verdict");
-    if (med === null) { v.textContent = "no full lines"; v.style.color = ""; }
-    else if (med < 50 || med > 75) { v.textContent = "outside 50–75 · heuristic only"; v.style.color = "var(--pencil)"; }
-    else { v.textContent = "inside starting range"; v.style.color = "var(--hi)"; }
-    handle.style.left = `${Math.min(colRect.width, parentW)}px`;
+    v.textContent = med === null ? "No full lines" : med < 50 || med > 75 ? "Outside the starting range" : "Within the starting range";
     width.setAttribute("aria-valuetext", `${width.value} em wide, median ${med ?? "unknown"} characters per line`);
   }
   let benchQueued = false;
-  const queueBench = () => { if (benchQueued) return; benchQueued = true; requestAnimationFrame(() => { benchQueued = false; bench(); }); };
-  function setWidth(em) {
-    width.value = String(Math.max(12, Math.min(40, em)));
+  const queueBench = () => { if (benchQueued) return; benchQueued = true; requestAnimationFrame(() => { benchQueued = false; bench(); if (xrayOn) xray(); }); };
+  // Limit the slider to the rendered stage, including split layouts on laptops.
+  // Preserve the requested width when the reader rotates the screen or changes type size.
+  let requestedWidth = Number(width.defaultValue);
+  function fitWidth() {
+    const stage = column.parentElement;
+    const style = getComputedStyle(stage);
+    const available = stage.getBoundingClientRect().width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    const room = Math.floor(2 * available / parseFloat(getComputedStyle(column).fontSize)) / 2;
+    width.min = String(Math.min(12, Math.max(1, room - 5)));
+    width.max = String(Math.min(40, Math.max(room, 1)));
+    width.value = String(requestedWidth);
     column.style.maxWidth = `${width.value}em`;
     document.getElementById("o-width").textContent = `${width.value}em`;
     queueBench();
   }
+  function setWidth(em) {
+    requestedWidth = Math.max(Number(width.min), Math.min(Number(width.max), em));
+    fitWidth();
+  }
   width.addEventListener("input", () => setWidth(Number(width.value)));
   // Pointer dragging on the decorative handle mirrors the native range input (keyboard and AT use the input).
-  let dragging = false;
-  handle.addEventListener("pointerdown", (e) => { dragging = true; handle.setPointerCapture(e.pointerId); });
+  let dragOffset = 0;
+  handle.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    dragOffset = e.clientX - column.getBoundingClientRect().right;
+    handle.setPointerCapture(e.pointerId);
+  });
   handle.addEventListener("pointermove", (e) => {
-    if (!dragging) return;
+    if (!handle.hasPointerCapture(e.pointerId)) return;
     const left = column.getBoundingClientRect().left;
     const fs = parseFloat(getComputedStyle(column).fontSize);
-    setWidth(Math.round(((e.clientX - left) / fs) * 2) / 2);
+    setWidth(Math.round(((e.clientX - dragOffset - left) / fs) * 2) / 2);
   });
-  handle.addEventListener("pointerup", () => (dragging = false));
-  handle.addEventListener("pointercancel", () => (dragging = false));
   const size = document.getElementById("t-size"), lh = document.getElementById("t-lh");
   const tweak = () => {
     column.style.fontSize = `${size.value}px`; column.style.lineHeight = lh.value;
     document.getElementById("o-size").textContent = `${size.value}px`;
     document.getElementById("o-lh").textContent = Number(lh.value).toFixed(2);
-    queueBench();
+    fitWidth();
   };
   size.addEventListener("input", tweak); lh.addEventListener("input", tweak);
+
+  document.getElementById("reset").addEventListener("click", () => {
+    requestedWidth = Number(width.defaultValue);
+    size.value = size.defaultValue;
+    lh.value = lh.defaultValue;
+    tweak();
+  });
 
   /* ---------- contrast (WCAG 2.x) ---------- */
   const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
@@ -714,6 +751,7 @@ section.s, .colophon { content-visibility: auto; contain-intrinsic-size: auto no
   const hud = document.getElementById("hud");
   const toggles = Array.from(document.querySelectorAll("[data-xray-toggle]"));
   let xrayOn = false;
+  let xrayTrigger;
   // Build HUD content from nodes (no HTML strings), so the page can enforce Trusted Types.
   function hudSet(parts, closable) {
     const nodes = parts.map((p) => {
@@ -730,14 +768,16 @@ section.s, .colophon { content-visibility: auto; contain-intrinsic-size: auto no
       x.addEventListener("click", () => setXray(false));
       nodes.unshift(x);
     }
+    const hadFocus = hud.contains(document.activeElement);
     hud.replaceChildren(...nodes);
+    if (hadFocus && closable) hud.querySelector("button").focus({ preventScroll: true });
   }
   const yieldToMain = () => ("scheduler" in window && "yield" in scheduler ? scheduler.yield() : new Promise((r) => setTimeout(r, 0)));
   let xrayRun = 0;
   // Measure in slices (yielding between them) and paint the overlay once at the end.
   async function xray() {
     const run = ++xrayRun;
-    const blocks = Array.from(document.querySelectorAll("main p, main h1, main h2, main h3, main li, main summary, main td, main th, footer p, .icard.c1 p"))
+    const blocks = Array.from(document.querySelectorAll("main p:not(.result), main h1, main h2, main h3, main li, main summary, main dd, main dt, main td, main th, footer p"))
       .filter((b) => b.checkVisibility?.() ?? b.offsetParent !== null)
       .filter((b) => !b.closest("[aria-hidden='true'], details:not([open]) > p, .hud"))
       .slice(0, 260);
@@ -747,21 +787,29 @@ section.s, .colophon { content-visibility: auto; contain-intrinsic-size: auto no
       if (i % 25 === 24) { await yieldToMain(); if (run !== xrayRun || !xrayOn) return; }
       const sx = scrollX, sy = scrollY;
       const b = blocks[i];
-      const ls = linesOf(b);
+      const holders = new Set();
+      const ls = linesOf(b, holders);
+      const prose = b.tagName === "P";
       ls.forEach((l, k) => {
         const final = k === ls.length - 1 && ls.length > 1;
-        const out = !final && ls.length > 1 && (l.n < 50 || l.n > 75);
+        const out = prose && !final && ls.length > 1 && (l.n < 50 || l.n > 75);
         items.push({ t: "ln", cls: "ln" + (out ? " out" : "") + (final ? " final" : ""), css: `left:${l.left + sx - 2}px;top:${l.top + sy}px;width:${l.right - l.left + 4}px;height:${l.bottom - l.top}px` });
         items.push({ t: "n", cls: "n" + (out ? " out" : ""), text: l.n, css: `left:${l.right + sx}px;top:${l.top + sy}px` });
         total++;
-        if (ls.length > 1 && !final) full.push(l.n);
+        if (prose && ls.length > 1 && !final) full.push(l.n);
       });
-      const cr = ls.length ? contrast(b) : null;
+      // A heading can mix full-strength and translucent ink. Label the weakest
+      // visible text run, counting each line only once.
+      const samples = Array.from(holders, contrast).filter((ratio) => ratio !== null);
+      const cr = samples.length ? Math.min(...samples) : null;
       if (cr) {
         ratios.push(cr);
         items.push({ t: "cr", cls: "cr" + (cr < 7 ? " low" : ""), text: `${cr.toFixed(1)}:1`, css: `left:${ls[0].left + sx}px;top:${ls[0].top + sy - 2}px` });
       }
     }
+    if (run !== xrayRun || !xrayOn) return;
+    layer.replaceChildren();
+    layer.removeAttribute("style");
     const docW = document.documentElement.scrollWidth, docH = document.documentElement.scrollHeight;
     const frag = document.createDocumentFragment();
     for (const it of items) {
@@ -770,17 +818,18 @@ section.s, .colophon { content-visibility: auto; contain-intrinsic-size: auto no
       if (it.text !== undefined) el.textContent = it.text;
       frag.append(el);
     }
-    layer.replaceChildren(frag);
+    layer.append(frag);
     layer.style.width = `${docW}px`; layer.style.height = `${docH}px`;
     const lowest = ratios.length ? Math.min(...ratios) : null;
-    hudSet([["b", "X-RAY"], ` · ${total} rendered lines in ${blocks.length} blocks · median `, ["b", String(median(full) ?? "—")], " chars per multi-line line · lowest text contrast ", ["b", lowest ? lowest.toFixed(2) + ":1" : "—"], ". Line lengths outside 50–75 are marked red as a heuristic, not a failure. ", ["span.dim", "Esc to exit."]], true);
-    document.getElementById("xray-result").textContent = `${total} lines measured · lowest contrast ${lowest ? lowest.toFixed(2) + ":1" : "—"}`;
+    hudSet([["b", "X-RAY"], ` · ${total} rendered lines in ${blocks.length} sampled blocks · median `, ["b", String(median(full) ?? "—")], " chars per full paragraph line · lowest estimated contrast ", ["b", lowest ? lowest.toFixed(2) + ":1" : "—"], ". Grey marks show full paragraph lines outside 50–75. ", ["span.dim", "Esc to exit."]], true);
   }
   function setXray(on) {
+    if (on) xrayTrigger = document.activeElement;
+    else if (hud.contains(document.activeElement)) xrayTrigger?.focus();
     xrayOn = on;
     toggles.forEach((t) => t.setAttribute("aria-pressed", String(on)));
     if (on) { hudSet([["b", "X-RAY"], " · measuring…"], false); hud.classList.add("on"); xray(); }
-    else { xrayRun++; layer.textContent = ""; hud.classList.remove("on"); }
+    else { xrayRun++; layer.replaceChildren(); layer.removeAttribute("style"); hud.classList.remove("on"); }
   }
   toggles.forEach((t) => t.addEventListener("click", () => setXray(!xrayOn)));
 
@@ -800,7 +849,7 @@ section.s, .colophon { content-visibility: auto; contain-intrinsic-size: auto no
       checked++;
       if (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1) {
         // ignore deliberate decoration containers without readable text overflow
-        if (!el.classList.contains("giant") && !el.classList.contains("wipe")) n++;
+        if (!el.classList.contains("wipe")) n++;
       }
     }
     return { n, checked };
@@ -815,12 +864,12 @@ section.s, .colophon { content-visibility: auto; contain-intrinsic-size: auto no
       requestAnimationFrame(() => {
         const { n, checked } = clippedText();
         document.getElementById("stress-result").textContent = n === 0 ? `Spacing applied page-wide · 0 of ${checked} clipping containers cut off text · press the button again to undo` : `${n} container(s) cut off text — we have work to do`;
-        anatomy(); queueBench(); if (xrayOn) xray();
+        fitWidth();
       });
     } else {
       document.adoptedStyleSheets = document.adoptedStyleSheets.filter((x) => x !== stressStyle); stressStyle = null;
       document.getElementById("stress-result").textContent = "";
-      requestAnimationFrame(() => { anatomy(); queueBench(); if (xrayOn) xray(); });
+      requestAnimationFrame(() => { fitWidth(); });
     }
   }
   stressBtn.addEventListener("click", () => setStress(stressBtn.getAttribute("aria-pressed") !== "true"));
@@ -858,14 +907,6 @@ section.s, .colophon { content-visibility: auto; contain-intrinsic-size: auto no
     });
   }
 
-  /* ---------- refusals: strike through as they scroll in ---------- */
-  const items = Array.from(document.querySelectorAll(".refusals li"));
-  if ("IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    items.forEach((li) => li.classList.add("pending"));
-    const io = new IntersectionObserver((es) => es.forEach((en) => { if (en.isIntersecting) { en.target.classList.remove("pending"); io.unobserve(en.target); } }), { threshold: 0.7 });
-    items.forEach((li) => io.observe(li));
-  }
-
   /* ---------- copy buttons (Invoker Commands with a click fallback) ---------- */
   const copyTimers = new WeakMap();
   let lastMessage = "";
@@ -897,8 +938,10 @@ section.s, .colophon { content-visibility: auto; contain-intrinsic-size: auto no
     });
   }
 
-  const relayout = () => { anatomy(); queueBench(); if (xrayOn) xray(); };
-  let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(relayout, 120); });
+  const relayout = fitWidth;
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", relayout);
+  document.querySelectorAll("details").forEach((d) => d.addEventListener("toggle", relayout));
+  addEventListener("resize", relayout);
   (document.fonts?.ready ?? Promise.resolve()).then(relayout);
   relayout();
 })();

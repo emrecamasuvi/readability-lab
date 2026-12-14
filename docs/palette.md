@@ -1,12 +1,13 @@
 # Color palettes
 
-Every text color pair our interfaces use meets **7:1** (the WCAG AAA level and our own baseline target), in both light and dark themes. Non-text graphics meet at least 4.5:1. `tests/unit/palette.test.ts` reads the colors straight from the source files, so a palette edit cannot drift below these targets unnoticed.
+The website targets **7:1 for reading text** in light and dark mode. Only large display headings use translucent secondary ink. The palette test composites that ink over each panel and enforces a 4.5:1 target for large headings. The extra-contrast preference restores solid headings. The extension and workbench retain their 7:1 text target.
 
-Pairs were also checked in Clearleft's [This hue shall pass](https://thishueshallpass.clearleft.com/). Where a color fell short, only its **OKLCH lightness** was changed, the same approach as the tool's adjuster, so each hue stays within 0.3°.
+Highlighter lime marks the specimen and live measures. Citation blue identifies the research index and toolkit. Red pencil marks checks and limitations. The stroke behind the specimen becomes translucent on dark surfaces. Highlighted labels retain a solid lime background with carbon ink. Actions use neutral surfaces. See [the palette tests](../tests/unit/palette.test.ts).
 
 | Palette | Colors | Check in the tool |
 |---|---|---|
-| Website (dark) | carbon `#0e0d0b`, raised `#161512`, card `#1e1c18`, paper `#efe9dc`, dim `#b4ab9c`, pencil `#ff8a6b`, pencil-deep `#d0441c`, highlighter `#d6f26b`, highlighter ink `#1a1f05`, index card `#f3ecdc` / `#231d14` | [open](https://thishueshallpass.clearleft.com/?colors=0e0d0b%2C161512%2C1e1c18%2Cefe9dc%2Cb4ab9c%2Cff8a6b%2Cd0441c%2Cd6f26b%2C1a1f05%2Cf3ecdc%2C231d14) |
+| Website (light) | page `#fdfcf8`, panel `#f4f0e6`, media `#e9e3d5`, headline `#17150f`, reading text `#47413a`, citation `#3550c8`, pencil `#b83a14` | [open](https://thishueshallpass.clearleft.com/?colors=fdfcf8%2Cf4f0e6%2Ce9e3d5%2C17150f%2C47413a%2C3550c8%2Cb83a14) |
+| Website (dark) | page `#0d0c0a`, panel `#171512`, media `#211e19`, headline `#f1ebdf`, reading text `#c5bdae`, citation `#93a8f4`, pencil `#ff8a6b` | [open](https://thishueshallpass.clearleft.com/?colors=0d0c0a%2C171512%2C211e19%2Cf1ebdf%2Cc5bdae%2C93a8f4%2Cff8a6b) |
 | Workbench & extension (light) | text `#1b1b1b`, background `#ffffff`, panel `#f6f7f9`, muted `#525252`, accent `#014abb`, warn `#774702`, fail `#a5130f`, ok `#0d5f2a` | [open](https://thishueshallpass.clearleft.com/?colors=1b1b1b%2Cffffff%2Cf6f7f9%2C525252%2C014abb%2C774702%2Ca5130f%2C0d5f2a) |
 | Workbench & extension (dark) | text `#e6e3de`, background `#16181b`, panel `#1f2226`, muted `#b0b0b0`, accent `#8ab4f8`, accent ink `#0b1b33`, warn `#f0b35a`, fail `#fa9289`, ok `#81c995` | [open](https://thishueshallpass.clearleft.com/?colors=e6e3de%2C16181b%2C1f2226%2Cb0b0b0%2C8ab4f8%2C0b1b33%2Cf0b35a%2Cfa9289%2C81c995) |
 

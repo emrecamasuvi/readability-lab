@@ -18,7 +18,7 @@ if (!existsSync(join(root, "node_modules"))) {
   console.log("› Installing dependencies (first run)…");
   run("pnpm", ["install"]);
 }
-const outputs = ["apps/site/dist/index.html", "apps/workbench/dist/index.html", "packages/controls/dist/reading-controls.iife.js", "packages/cli/dist/cli.js", "apps/extension/dist/chromium/manifest.json"];
+const outputs = ["apps/site/dist/index.html", "apps/site/dist/evidence/index.html", "apps/workbench/dist/index.html", "packages/controls/dist/reading-controls.iife.js", "packages/cli/dist/cli.js", "apps/extension/dist/chromium/manifest.json"];
 /** Newest modification time under the source folders, so edits are picked up without --rebuild. */
 function newestSource() {
   let newest = 0;
@@ -30,6 +30,8 @@ function newestSource() {
   };
   for (const group of ["packages", "apps"]) for (const pkg of readdirSync(join(root, group))) for (const part of ["src", "static", "assets", "index.html", "build.mjs", "package.json"]) visit(join(root, group, pkg, part));
   visit(join(root, "evidence"));
+  visit(join(root, "apps/site/evidence.mjs"));
+  visit(join(root, "package.json"));
   return newest;
 }
 const missing = outputs.some((p) => !existsSync(join(root, p)));

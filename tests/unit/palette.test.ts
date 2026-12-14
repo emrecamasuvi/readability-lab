@@ -1,10 +1,10 @@
-// Every foreground/background pair our own UIs use must meet our 7:1 text target (WCAG AAA level)
+// Body text targets 7:1. Large secondary display type targets 4.5:1.
 // — the same pairs checked in "This hue shall pass" (thishueshallpass.clearleft.com).
 // Colors are read from the source files so a palette edit can't silently drift below target.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { contrastRatio, parseColor } from "../../packages/core/src/index.js";
+import { composite, contrastRatio, parseColor } from "../../packages/core/src/index.js";
 
 const root = resolve(__dirname, "../..");
 const read = (p: string) => readFileSync(resolve(root, p), "utf8");
@@ -12,12 +12,25 @@ const varsIn = (css: string) => Object.fromEntries(Array.from(css.matchAll(/--([
 const ratio = (a: string, b: string) => contrastRatio(parseColor(a)!, parseColor(b)!);
 
 describe("UI palettes meet the 7:1 text target", () => {
-  it("website (dark)", () => {
-    const v = varsIn(read("apps/site/index.html").split(":root {")[1]!.split("}")[0]!);
-    const text = [["paper", "carbon"], ["dim", "carbon"], ["pencil", "carbon"], ["hi", "carbon"], ["paper", "carbon-2"], ["dim", "carbon-2"], ["hi", "carbon-2"], ["pencil", "carbon-2"], ["paper", "carbon-3"], ["dim", "carbon-3"], ["hi", "carbon-3"], ["hi-ink", "hi"], ["carbon", "paper"], ["card-ink", "card-paper"]];
-    for (const [fg, bg] of text) expect(ratio(v[fg]!, v[bg]!), `${fg} on ${bg}`).toBeGreaterThanOrEqual(7);
-    // Glyph on the wipe handle: non-text graphic, but kept at text AA.
-    expect(ratio("#ffffff", v["pencil-deep"]!)).toBeGreaterThanOrEqual(4.5);
+  it("website reading text, large display type and controls in both schemes", () => {
+    const css = read("apps/site/index.html");
+    const blocks = [...css.matchAll(/(?:^|\n)\s*(?::root|\.chapter) \{([^}]+)\}/g)].map((m) => m[1]!);
+    expect(blocks).toHaveLength(3);
+    const chapters = blocks.slice(0, 2).map((b) => varsIn(b).chapter!);
+    for (const [i, block] of blocks.entries()) {
+      const v = varsIn(block);
+      const surfaces = i === 2 ? chapters : [v.page!, v.panel!, v.stage!];
+      const soft = parseColor(block.match(/--soft: ([^;]+);/)![1]!)!;
+      for (const bg of surfaces) {
+        for (const fg of [v.ink!, v.body!]) expect(ratio(fg, bg), `${fg} on ${bg}`).toBeGreaterThanOrEqual(7);
+        expect(ratio(v.mark!, bg)).toBeGreaterThanOrEqual(4.5);
+        // The two-tone headings are at least 24 CSS px and sit on panels.
+        if (bg !== v.stage) {
+          const surface = parseColor(bg)!;
+          expect(contrastRatio(composite(soft, surface), surface)).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+    }
   });
   it("workbench (light and dark)", () => {
     const css = read("apps/workbench/src/styles.css");

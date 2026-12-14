@@ -4,7 +4,17 @@ import { createHash } from "node:crypto";
 import { transform } from "esbuild";
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 
-const html = readFileSync("index.html", "utf8");
+import { evidencePage } from "./evidence.mjs";
+
+const reg = JSON.parse(readFileSync("../../evidence/registry.json", "utf8"));
+const values = {
+  registry: reg.registryVersion, claims: reg.claims.length, sources: reg.sources.length,
+  gaps: reg.gaps.length,
+};
+const html = readFileSync("index.html", "utf8").replace(/{{(\w+)}}/g, (_, key) => {
+  if (!/^[0-9.]+$/.test(String(values[key]))) throw Error(`Invalid site value: ${key}`);
+  return values[key];
+});
 let out = html;
 const hashes = { style: [], script: [] };
 const sha = (code) => `'sha256-${createHash("sha256").update(code, "utf8").digest("base64")}'`;
@@ -52,7 +62,7 @@ ${SECURITY}${base}/
 ${base}/assets/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 `;
-out = out.replace('<meta name="color-scheme" content="dark">', `<meta name="color-scheme" content="dark">\n<meta http-equiv="Content-Security-Policy" content="${csp.join("; ")}">`);
+out = out.replace('<meta name="color-scheme" content="light dark">', `<meta name="color-scheme" content="light dark">\n<meta http-equiv="Content-Security-Policy" content="${csp.join("; ")}">`);
 
 /** Write the site into `dir`, nested under `base` when it is served from a sub-path. */
 function emit(dir, base = "") {
@@ -60,6 +70,8 @@ function emit(dir, base = "") {
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(root, { recursive: true });
   writeFileSync(`${root}/index.html`, out);
+  mkdirSync(`${root}/evidence`, { recursive: true });
+  writeFileSync(`${root}/evidence/index.html`, evidencePage(reg, csp.join("; "), out.match(/<style>.*?<\/style>/s)[0]));
   writeFileSync(`${dir}/_headers`, headersFor(base));
   cpSync("assets", `${root}/assets`, { recursive: true });
   // Crawlers read robots.txt only at the origin root, so a copy under a sub-path would do nothing.
