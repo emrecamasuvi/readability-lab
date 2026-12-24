@@ -119,8 +119,8 @@ const settings: NumericSettings & { font: FontId } = { ...PRESETS.balanced, ...N
 type Theme = "light dark" | "light" | "dark";
 
 const READING_WPM = 240;
-/** Characters of ordinary Latin prose that fit in one CSS `ch` (the width of "0"), before measuring. */
-const DEFAULT_CHARS_PER_CH = 1.15;
+/** Characters assumed to fit in one `em` before measuring. Low for Latin prose, so CJK text keeps a usable column. */
+const DEFAULT_CHARS_PER_EM = 1.775;
 const SAMPLE_LINES = 60;
 const SAMPLE_BLOCKS = 60;
 
@@ -283,7 +283,7 @@ function startReader(main: HTMLElement): void {
   /* ---------- Reading view ---------- */
 
   let counts = "";
-  let charsPerCh = DEFAULT_CHARS_PER_CH;
+  let charsPerEm = DEFAULT_CHARS_PER_EM;
   let theme: Theme = "light dark";
 
   const readout = h("p", { class: "readout-line", id: "reader-readout" });
@@ -411,7 +411,7 @@ function startReader(main: HTMLElement): void {
   }
 
   function writeWidth(): void {
-    docArea.style.setProperty("--rl-measure", `${(settings.cpl / charsPerCh).toFixed(2)}ch`);
+    docArea.style.setProperty("--rl-measure", `${(settings.cpl / charsPerEm).toFixed(2)}em`);
   }
 
   let measureTimer = 0;
@@ -474,20 +474,21 @@ function startReader(main: HTMLElement): void {
   }
 
   /**
-   * `ch` is the width of "0", not of an average character. Set the column from the default ratio, count the
-   * characters that really fit, correct the ratio once, then report the median that is on screen.
+   * Set the column from the default ratio, count the characters that really fit, correct the ratio once, then
+   * report the median that is on screen. The width is in `em`, not `ch`: `ch` follows the "0" of whichever font is
+   * showing, so the column would jump when a web font replaces its fallback.
    */
   function calibrate(): void {
     if (!article.isConnected) return;
-    charsPerCh = DEFAULT_CHARS_PER_CH;
+    charsPerEm = DEFAULT_CHARS_PER_EM;
     writeWidth();
     const { wanted, actual } = column();
     // The mean, unlike the median, does not jump with where single long words happen to wrap.
     const first = mean(sampleFullLines().map((l) => l.chars));
     // The target describes Latin-like text. CJK characters are about twice as wide, so keep the default column.
     if (first !== null && wanted > 0 && !cjk) {
-      const renderedCh = (settings.cpl / DEFAULT_CHARS_PER_CH) * Math.min(1, actual / wanted);
-      charsPerCh = Math.min(1.7, Math.max(0.7, first / renderedCh));
+      const renderedEm = (settings.cpl / DEFAULT_CHARS_PER_EM) * Math.min(1, actual / wanted);
+      charsPerEm = Math.min(2.6, Math.max(1.1, first / renderedEm));
       writeWidth();
     }
     const cpl = median(sampleFullLines().map((l) => l.chars));

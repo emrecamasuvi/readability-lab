@@ -58,11 +58,11 @@ html { scroll-padding-block: calc(var(--reader-top, 0px) + 12px) 12px }
 
 /* Reading surface */
 .reader-doc { padding: clamp(24px, 5vw, 64px) clamp(10px, 4vw, 56px) 96px }
-/* The note repeats the article's font so that its ch-based width, and therefore its edge, matches the column. */
-.reader-note, .doc-prose { width: 100%; max-width: var(--rl-measure, 56ch); margin-inline: auto; font-family: var(--rl-font, var(--sign)); font-size: var(--rl-size, 1.125rem) }
+/* The note repeats the article's font size so that its em-based width, and therefore its edge, matches the column. */
+.reader-note, .doc-prose { width: 100%; max-width: var(--rl-measure, 36em); margin-inline: auto; font-size: var(--rl-size, 1.125rem) }
 .reader-note { margin-block-end: 28px; padding-inline-start: 14px; border-inline-start: 3px solid var(--mark) }
 .reader-note span { display: block; font: 500 1rem/1.5 var(--sign) }
-.doc-prose { line-height: var(--rl-lh, 1.5); letter-spacing: var(--rl-ls, 0); word-spacing: var(--rl-ws, 0); color: var(--body) }
+.doc-prose { font-family: var(--rl-font, var(--sign)); line-height: var(--rl-lh, 1.5); letter-spacing: var(--rl-ls, 0); word-spacing: var(--rl-ws, 0); color: var(--body) }
 .doc-prose:focus { outline: none }
 .doc-prose > * + *, .doc-prose :is(li, dd, blockquote, details, figure, td, th) > :is(p, ul, ol, dl, blockquote, figure, details, .doc-table-wrap, .doc-code-wrap):not(:first-child) { margin-top: var(--rl-gap, .75em) }
 .doc-prose :is(p, dd, li) { max-width: none; color: var(--body); text-wrap: wrap }

@@ -10,6 +10,34 @@ import { buildReport, buildShareSummary, encodeReportShare, encodeShareSummary, 
 const SITE = "http://localhost:4330/";
 const VIEW = `${SITE}view/`;
 
+for (const path of ["", "evidence/", "view/", "read/#sample"]) {
+  test(`late web fonts do not move the layout of /${path}`, async ({ page }) => {
+    // The fallbacks are tuned to Arial and Georgia, which Linux machines often lack.
+    const tuned = await page.evaluate(() =>
+      Promise.all(["Arial", "Georgia"].map((name) => new FontFace("probe", `local("${name}")`).load())).then(() => true, () => false));
+    test.skip(!tuned, "Arial or Georgia is not installed");
+    await page.route("**/*.woff2", async (route) => {
+      await new Promise((done) => setTimeout(done, 400));
+      await route.continue();
+    });
+    await page.addInitScript(() => {
+      const w = window as typeof window & { shift: number };
+      w.shift = 0;
+      new PerformanceObserver((list) => {
+        for (const e of list.getEntries()) w.shift += (e as PerformanceEntry & { value: number }).value;
+      }).observe({ type: "layout-shift", buffered: true });
+    });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    // Preloads hold back the load event, so do not wait for it.
+    await page.goto(`${SITE}${path}`, { waitUntil: "domcontentloaded" });
+    // Text was painted in the fallback first; otherwise this test would prove nothing.
+    expect(await page.evaluate(() => document.fonts.status)).toBe("loading");
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => (window as typeof window & { shift: number }).shift)).toBeLessThan(0.02);
+  });
+}
+
 test("/view/ loads only the font files its text can use", async ({ page }) => {
   const fonts: string[] = [];
   page.on("request", (req) => { if (req.url().endsWith(".woff2")) fonts.push(req.url().split("/").pop()!); });

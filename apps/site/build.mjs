@@ -34,16 +34,31 @@ const FONT_FILES = [
   { pkg: "@fontsource-variable/literata", file: "literata-latin-ext-wght-italic.woff2", family: "Literata Variable", style: "italic", weight: "200 900", range: LATIN_EXT_RANGE },
 ];
 
+// Local stand-ins shown until a web font arrives. `size` is the measured width of the web font's text relative to
+// the local font's at that weight (Atkinson on evidence prose, Literata on the site's headings), so lines wrap in
+// the same places before and after the swap. Weight changes each font's width differently, hence one face per weight.
+// Do not combine with `font-size-adjust`, which would rescale these faces a second time.
+const FALLBACK_FACES = [
+  { family: "Atkinson Fallback", local: ["Arial"], weight: "400", size: 0.99, ascent: 0.984, descent: 0.316 },
+  { family: "Atkinson Fallback", local: ["Arial"], weight: "500", size: 1.0205, ascent: 0.984, descent: 0.316 },
+  { family: "Atkinson Fallback", local: ["Arial Bold", "Arial"], weight: "600 800", size: 0.97, ascent: 0.984, descent: 0.316 },
+  { family: "Literata Fallback", local: ["Georgia"], weight: "400 500", size: 1.056, ascent: 1.177, descent: 0.308 },
+  { family: "Literata Fallback", local: ["Georgia Bold", "Georgia"], weight: "600 900", size: 0.95, ascent: 1.177, descent: 0.308 },
+  { family: "Literata Fallback", local: ["Georgia Italic", "Georgia"], style: "italic", weight: "400 900", size: 0.993, ascent: 1.177, descent: 0.308 },
+];
+
+function fallbackFaceCss({ family, local, style = "normal", weight, size, ascent, descent }) {
+  const pct = (n) => `${(n * 100).toFixed(2)}%`;
+  const src = local.map((name) => `local("${name}")`).join(",");
+  // Vertical overrides are relative to the adjusted size, so divide it out to keep the web font's line box.
+  return `@font-face{font-family:"${family}";font-style:${style};font-weight:${weight};src:${src};size-adjust:${pct(size)};ascent-override:${pct(ascent / size)};descent-override:${pct(descent / size)};line-gap-override:0%}`;
+}
+
 function fontFacesCss(prefix, files = FONT_FILES) {
   const faces = files.map(
     (f) => `@font-face{font-family:"${f.family}";font-style:${f.style};font-weight:${f.weight};font-display:swap;src:url("${prefix}${f.file}") format("woff2");unicode-range:${f.range}}`,
   );
-  // Metric-matched local fallbacks reduce layout shift before webfont swap on browsers without font-size-adjust.
-  faces.push(
-    `@font-face{font-family:"Atkinson Fallback";src:local("Arial");size-adjust:99.03%;ascent-override:99.37%;descent-override:31.91%;line-gap-override:0%}`,
-    `@font-face{font-family:"Literata Fallback";font-style:normal;src:local("Georgia");size-adjust:108.33%;ascent-override:108.65%;descent-override:28.43%;line-gap-override:0%}`,
-    `@font-face{font-family:"Literata Fallback";font-style:italic;src:local("Georgia Italic"),local("Georgia");size-adjust:100.67%;ascent-override:116.91%;descent-override:30.59%;line-gap-override:0%}`,
-  );
+  faces.push(...FALLBACK_FACES.map(fallbackFaceCss));
   return faces.join("\n");
 }
 
