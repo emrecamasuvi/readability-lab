@@ -2,7 +2,7 @@
 @media (prefers-color-scheme: dark) { :root { --fg: #e6e3de; --bg: #1b1d20; --muted: #b5b5b5; --line: #3c3f44; --accent: #8ab4f8; --accent-fg: #0b1b33; color-scheme: dark; } }
 :root { accent-color: var(--accent); }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; min-width: 300px; max-width: 420px; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45 "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif; min-width: 300px; max-width: 420px; }
 main { padding: 10px 14px 14px; }
 h1 { font-size: 1.15em; margin: 0; } h2 { font-size: 1em; margin: 12px 0 4px; }
 .hint { color: var(--muted); font-size: 0.9em; margin: 2px 0; }

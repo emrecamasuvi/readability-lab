@@ -237,9 +237,9 @@ export const REPORT_CSS = `:root{
   --pencil:#b83a14;
   --line:rgb(23 21 15 / .16);
   --pad:clamp(18px,3vw,40px);
-  --sign:"Helvetica Neue",Helvetica,Arial,sans-serif;
+  --sign:"Atkinson Hyperlegible Next","Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Helvetica,Arial,sans-serif;
   --figure:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  --book:"Iowan Old Style",Charter,"Bitstream Charter",Georgia,Cambria,serif;
+  --book:Literata,"Iowan Old Style",Charter,"Bitstream Charter",Georgia,Cambria,serif;
   --mono:ui-monospace,"SF Mono","SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace;
 }
 @media (prefers-color-scheme:dark){
@@ -258,7 +258,7 @@ export const REPORT_CSS = `:root{
 }
 *{box-sizing:border-box}
 html{background:var(--page);scroll-padding-block:12px}
-body{margin:0;background:var(--page);color:var(--ink);font:400 clamp(1rem,1.15vw,1.0625rem)/1.55 var(--figure);overflow-wrap:break-word}
+body{margin:0;background:var(--page);color:var(--ink);font:400 clamp(1rem,1.15vw,1.0625rem)/1.55 var(--sign);overflow-wrap:break-word}
 .shell{max-width:72rem;margin:0 auto;padding:0 6px 24px}
 :where(header,main,section,footer,div,ul,li){min-width:0}
 .top,.foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 20px;padding:14px var(--pad)}

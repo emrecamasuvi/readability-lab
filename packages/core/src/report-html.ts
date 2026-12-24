@@ -535,7 +535,7 @@ h3+.finding{border-top:0;padding-top:2px}
 .finding-top h4{margin:0;font:600 1.0625rem/1.35 var(--sign);letter-spacing:-.01em;flex:1 1 16rem;min-width:0}
 .finding-sub{margin:6px 0 0;max-width:none;font-size:.9375rem;color:var(--body)}
 .finding-sub code{font-size:.85em}
-blockquote.sample{margin:12px 0 0;padding:6px 0 6px 14px;border-inline-start:3px solid var(--highlight);font:400 1.0625rem/1.45 var(--book);color:var(--ink);max-width:52ch}
+blockquote.sample{margin:12px 0 0;padding:6px 0 6px 14px;border-inline-start:3px solid var(--highlight);font:400 1.0625rem/1.45 var(--sign);color:var(--ink);max-width:52ch}
 .why{margin-top:10px}
 .callout{margin:12px 0 0;padding:10px 14px;border-radius:10px;background:var(--stage);border:1px solid var(--line);max-width:56ch}
 .callout-k{display:block;font:600 .875rem/1.4 var(--sign);color:var(--ink)}
