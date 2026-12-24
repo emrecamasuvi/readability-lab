@@ -78,6 +78,12 @@ importers:
 
   apps/workbench:
     dependencies:
+      '@fontsource-variable/atkinson-hyperlegible-next':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource-variable/literata':
+        specifier: ^5.3.1
+        version: 5.3.1
       dompurify:
         specifier: ^3.4.17
         version: 3.4.17

@@ -7,11 +7,13 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node ../../scripts/licenses.mjs dist dompurify marked preact zod",
+    "build": "vite build && node ../../scripts/licenses.mjs dist @fontsource-variable/atkinson-hyperlegible-next @fontsource-variable/literata dompurify marked preact zod",
     "preview": "vite preview --port 4173",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.1",
+    "@fontsource-variable/literata": "^5.3.1",
     "dompurify": "^3.4.17",
     "marked": "^15.0.12",
     "preact": "^10.29.8"

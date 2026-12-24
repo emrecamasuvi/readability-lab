@@ -1,3 +1,7 @@
+import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
+import "@fontsource-variable/atkinson-hyperlegible-next/wght-italic.css";
+import "@fontsource-variable/literata/wght.css";
+import "@fontsource-variable/literata/wght-italic.css";
 import { render } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { getRegistry, VERSION } from "@camasuvi/readability-lab-core";
