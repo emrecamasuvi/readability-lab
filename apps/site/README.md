@@ -2,7 +2,7 @@
 
 Live at **https://camasuvi.net/readability/**. It is deployed from `main` after CI passes (Cloudflare Workers static assets, configured in `wrangler.jsonc`); see "Deploy pipeline" below. `pnpm -C apps/site deploy` does a full deploy, including routes, from a machine whose wrangler login can administer the account.
 
-`index.html` uses inline CSS and JS, system fonts, original SVG letterforms and local WebP images. It makes no external requests. `pnpm build` (or `pnpm -C apps/site build`) writes a minified `dist/` with the responsive WebP/JPEG screenshots and a `_headers` file for long-lived asset caching and a strict CSP. `pnpm start` at the repo root serves it at http://localhost:4330 next to the workbench and demos (caching off, so a rebuild shows on reload). To preview with gzip and production cache headers:
+`index.html` uses inline CSS and JS, self-hosted variable fonts (Atkinson Hyperlegible Next and Literata under `font-src 'self'`), original SVG letterforms and local WebP images. It makes no external requests. `pnpm build` (or `pnpm -C apps/site build`) writes a minified `dist/` with the responsive WebP/JPEG screenshots, local WOFF2 fonts and a `_headers` file for asset caching and a strict CSP. `pnpm start` at the repo root serves it at http://localhost:4330 next to the workbench and demos (caching off, so a rebuild shows on reload). To preview with gzip and production cache headers:
 
 ```sh
 pnpm -C apps/site build

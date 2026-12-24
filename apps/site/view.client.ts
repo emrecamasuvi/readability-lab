@@ -666,6 +666,16 @@ async function renderFromHash(main: HTMLElement, focusHeading = false): Promise<
 
 const root = document.querySelector<HTMLElement>("main.report");
 if (root) {
+  // Activate all self-hosted subsets upfront so opening a local extended-Latin report never triggers a post-load fetch.
+  if (document.fonts?.load) {
+    const sampleChars = "Aağüş";
+    void Promise.allSettled([
+      document.fonts.load('400 1em "Atkinson Hyperlegible Next Variable"', sampleChars),
+      document.fonts.load('italic 400 1em "Atkinson Hyperlegible Next Variable"', sampleChars),
+      document.fonts.load('400 1em "Literata Variable"', sampleChars),
+      document.fonts.load('italic 400 1em "Literata Variable"', sampleChars),
+    ]);
+  }
   void renderFromHash(root, false);
   addEventListener("hashchange", () => void renderFromHash(root, true));
 }

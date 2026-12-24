@@ -59,7 +59,7 @@ html { scroll-padding-block: calc(var(--reader-top, 0px) + 12px) 12px }
 /* Reading surface */
 .reader-doc { padding: clamp(24px, 5vw, 64px) clamp(10px, 4vw, 56px) 96px }
 /* The note repeats the article's font so that its ch-based width, and therefore its edge, matches the column. */
-.reader-note, .doc-prose { width: 100%; max-width: var(--rl-measure, 56ch); margin-inline: auto; font-family: var(--rl-font, var(--book)); font-size: var(--rl-size, 1.125rem) }
+.reader-note, .doc-prose { width: 100%; max-width: var(--rl-measure, 56ch); margin-inline: auto; font-family: var(--rl-font, var(--sign)); font-size: var(--rl-size, 1.125rem) }
 .reader-note { margin-block-end: 28px; padding-inline-start: 14px; border-inline-start: 3px solid var(--mark) }
 .reader-note span { display: block; font: 500 1rem/1.5 var(--sign) }
 .doc-prose { line-height: var(--rl-lh, 1.5); letter-spacing: var(--rl-ls, 0); word-spacing: var(--rl-ws, 0); color: var(--body) }
@@ -67,6 +67,7 @@ html { scroll-padding-block: calc(var(--reader-top, 0px) + 12px) 12px }
 .doc-prose > * + *, .doc-prose :is(li, dd, blockquote, details, figure, td, th) > :is(p, ul, ol, dl, blockquote, figure, details, .doc-table-wrap, .doc-code-wrap):not(:first-child) { margin-top: var(--rl-gap, .75em) }
 .doc-prose :is(p, dd, li) { max-width: none; color: var(--body); text-wrap: wrap }
 .doc-prose :is(h1, h2, h3, h4, h5, h6) { font-family: inherit; font-weight: 600; line-height: 1.25; letter-spacing: var(--rl-ls, 0); color: var(--ink); text-wrap: balance }
+.doc-prose :is(h1, h2, h3) { font-family: var(--book) }
 .doc-prose :is(h1, h2, h3, h4, h5, h6) span { color: inherit; font-style: inherit; letter-spacing: inherit }
 .doc-prose h1 { font-size: min(2em, 1.1em + 3.4vw); line-height: 1.15 }
 .doc-prose h2 { font-size: min(1.5em, 1.05em + 2vw) }
@@ -77,7 +78,7 @@ html { scroll-padding-block: calc(var(--reader-top, 0px) + 12px) 12px }
 .doc-prose a { color: var(--ink); text-decoration: underline 1.5px var(--cite); text-underline-offset: .18em }
 .doc-prose a:hover { text-decoration-thickness: 3px }
 .doc-prose :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px }
-.doc-prose :is(strong, b, dt, summary) { color: var(--ink); font-weight: 650 }
+.doc-prose :is(strong, b, dt, summary) { color: var(--ink); font-weight: var(--bold-w, 650) }
 .doc-prose :is(ul, ol) { padding-inline-start: 1.5em }
 .doc-prose li + li { margin-top: .35em }
 .doc-prose dd { margin-inline-start: 1.5em }
@@ -96,7 +97,7 @@ html { scroll-padding-block: calc(var(--reader-top, 0px) + 12px) 12px }
 /* Undo the site's accordion look: summaries hold arbitrary inline content here. */
 .doc-prose details { padding: .6em 0; border-block: 1px solid var(--line) }
 .doc-prose details p { animation: none }
-.doc-prose summary, .doc-prose details[open] summary { display: block; padding: .2em 0; font: inherit; font-weight: 650; letter-spacing: inherit }
+.doc-prose summary, .doc-prose details[open] summary { display: block; padding: .2em 0; font: inherit; font-weight: var(--bold-w, 650); letter-spacing: inherit }
 .doc-prose summary::before { content: "+"; display: inline-block; width: 1.1em; font-family: var(--mono) }
 .doc-prose details[open] > summary::before { content: "−" }
 .doc-prose summary::after { content: none }
@@ -108,7 +109,7 @@ html { scroll-padding-block: calc(var(--reader-top, 0px) + 12px) 12px }
 .doc-table-wrap :is(p, code, a) { overflow-wrap: normal }
 .doc-table-wrap caption { padding: .6em .8em; text-align: start; color: var(--ink) }
 .doc-table-wrap :is(th, td) { min-width: 5em; padding: .5em .8em; text-align: start; vertical-align: top; border-block-end: 1px solid var(--line) }
-.doc-table-wrap th { font-weight: 650; color: var(--ink) }
+.doc-table-wrap th { font-weight: var(--bold-w, 650); color: var(--ink) }
 .doc-table-wrap thead th { background: var(--panel) }
 .doc-table-wrap tbody > tr:last-child > :is(th, td) { border-block-end: 0 }
 .doc-table-wrap [data-align=center] { text-align: center }
@@ -133,7 +134,7 @@ html { scroll-padding-block: calc(var(--reader-top, 0px) + 12px) 12px }
 }
 `;
 
-export function readPage({ siteStyle, themeCss, script }) {
+export function readPage({ fontHead = "", siteStyle, themeCss, script }) {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -145,6 +146,7 @@ export function readPage({ siteStyle, themeCss, script }) {
 <meta name="robots" content="noindex">
 <title>Paste &amp; read · Readability Lab</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%23111113'/%3E%3Cpath d='M5 9h5v22H5zm8 0h5v22h-5zm7 1 5-2 9 21-5 2z' fill='white'/%3E%3C/svg%3E">
+${fontHead}
 ${siteStyle}
 <style>${themeCss}\n${READ_CSS}</style>
 </head>

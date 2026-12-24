@@ -297,7 +297,9 @@ test.describe("report summary #hash viewer (/view/)", () => {
       page.on("console", (m) => { if (m.type() === "error" || /Content Security Policy|TrustedHTML|Trusted Type/i.test(m.text())) problems.push(m.text()); });
       page.on("pageerror", (e) => problems.push(String(e)));
       page.on("request", (req) => {
-        if (!req.url().startsWith(VIEW)) extraRequests.push(req.url());
+        const u = req.url();
+        const isStaticFont = u.startsWith(`${SITE}assets/fonts/`) && u.endsWith(".woff2");
+        if (!u.startsWith(VIEW) && !isStaticFont) extraRequests.push(u);
       });
       await page.goto(url);
       await expect(page.locator("main.report")).toHaveAttribute("data-state", "rendered");
@@ -345,10 +347,17 @@ test.describe("report summary #hash viewer (/view/)", () => {
 
     const dir = mkdtempSync(join(tmpdir(), "rl-view-up-"));
     const file = join(dir, "report.json");
-    writeFileSync(file, JSON.stringify(makeViewerReport()));
+    const uploaded = makeViewerReport();
+    uploaded.target.title = "Başlık şğ — Essay on Screen Reading";
+    writeFileSync(file, JSON.stringify(uploaded));
     try {
+      await page.evaluate(() => document.fonts.ready);
+      const postLoadReqs: string[] = [];
+      page.on("request", (req) => postLoadReqs.push(req.url()));
       await page.locator("#report-file-input").setInputFiles(file);
       await expect(page.locator("main.report")).toHaveAttribute("data-state", "rendered");
+      await expect(page.locator("main.report")).toContainText("Başlık şğ");
+      expect(postLoadReqs).toEqual([]);
       // A local file renders in place: no summary in the address bar and no link to copy.
       expect(page.url()).not.toContain("#v1.");
       await expect(page.getByRole("button", { name: /share link/i })).toHaveCount(0);

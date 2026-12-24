@@ -1,9 +1,9 @@
 // Production build: minifies inline CSS and JS per page, pins each page with its own <meta> CSP
 // hashes (no 'unsafe-inline'), enforces Trusted Types, emits a single union CSP in _headers, and
-// copies assets to dist/ and dist-deploy/readability/.
+// copies assets (including self-hosted variable fonts) to dist/ and dist-deploy/readability/.
 import { createHash } from "node:crypto";
 import { build, transform } from "esbuild";
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 
 import { writeLicenses } from "../../scripts/licenses.mjs";
 import { evidencePage } from "./evidence.mjs";
@@ -20,10 +20,44 @@ const values = {
 
 const sha = (code) => `'sha256-${createHash("sha256").update(code, "utf8").digest("base64")}'`;
 
+const LATIN_RANGE = "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD";
+const LATIN_EXT_RANGE = "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF";
+
+const FONT_FILES = [
+  { pkg: "@fontsource-variable/atkinson-hyperlegible-next", file: "atkinson-hyperlegible-next-latin-wght-normal.woff2", family: "Atkinson Hyperlegible Next Variable", style: "normal", weight: "200 800", range: LATIN_RANGE },
+  { pkg: "@fontsource-variable/atkinson-hyperlegible-next", file: "atkinson-hyperlegible-next-latin-ext-wght-normal.woff2", family: "Atkinson Hyperlegible Next Variable", style: "normal", weight: "200 800", range: LATIN_EXT_RANGE },
+  { pkg: "@fontsource-variable/atkinson-hyperlegible-next", file: "atkinson-hyperlegible-next-latin-wght-italic.woff2", family: "Atkinson Hyperlegible Next Variable", style: "italic", weight: "200 800", range: LATIN_RANGE },
+  { pkg: "@fontsource-variable/atkinson-hyperlegible-next", file: "atkinson-hyperlegible-next-latin-ext-wght-italic.woff2", family: "Atkinson Hyperlegible Next Variable", style: "italic", weight: "200 800", range: LATIN_EXT_RANGE },
+  { pkg: "@fontsource-variable/literata", file: "literata-latin-wght-normal.woff2", family: "Literata Variable", style: "normal", weight: "200 900", range: LATIN_RANGE },
+  { pkg: "@fontsource-variable/literata", file: "literata-latin-ext-wght-normal.woff2", family: "Literata Variable", style: "normal", weight: "200 900", range: LATIN_EXT_RANGE },
+  { pkg: "@fontsource-variable/literata", file: "literata-latin-wght-italic.woff2", family: "Literata Variable", style: "italic", weight: "200 900", range: LATIN_RANGE },
+  { pkg: "@fontsource-variable/literata", file: "literata-latin-ext-wght-italic.woff2", family: "Literata Variable", style: "italic", weight: "200 900", range: LATIN_EXT_RANGE },
+];
+
+function fontFacesCss(prefix) {
+  const faces = FONT_FILES.map(
+    (f) => `@font-face{font-family:"${f.family}";font-style:${f.style};font-weight:${f.weight};font-display:swap;src:url("${prefix}${f.file}") format("woff2");unicode-range:${f.range}}`,
+  );
+  // Metric-matched local fallbacks reduce layout shift before webfont swap on browsers without font-size-adjust.
+  faces.push(
+    `@font-face{font-family:"Atkinson Fallback";src:local("Arial");size-adjust:99.03%;ascent-override:99.37%;descent-override:31.91%;line-gap-override:0%}`,
+    `@font-face{font-family:"Literata Fallback";font-style:normal;src:local("Georgia");size-adjust:108.33%;ascent-override:108.65%;descent-override:28.43%;line-gap-override:0%}`,
+    `@font-face{font-family:"Literata Fallback";font-style:italic;src:local("Georgia Italic"),local("Georgia");size-adjust:100.67%;ascent-override:116.91%;descent-override:30.59%;line-gap-override:0%}`,
+  );
+  return faces.join("\n");
+}
+
+function preloadTags(prefix, files) {
+  return files
+    .map((f) => `<link rel="preload" as="font" type="font/woff2" href="${prefix}${f}" crossorigin>`)
+    .join("\n");
+}
+
 function cspFor({ style, script, connectSrc = "'self'" }) {
   const dirs = [
     "default-src 'none'",
     "img-src 'self' data:",
+    "font-src 'self'",
     `connect-src ${connectSrc}`,
     `style-src ${style.join(" ")}`,
     `script-src ${script.length ? script.join(" ") : "'none'"}`,
@@ -131,18 +165,42 @@ const READER_FORBIDDEN_SINKS = [
   /\bdocument\.cookie\b/,
 ];
 
+// Minified @font-face stylesheets per directory depth (root `/` vs nested `/evidence/`, `/view/`, `/read/`).
+const rootFontCss = (await transform(fontFacesCss("assets/fonts/"), { loader: "css", minify: true, target: ["chrome110", "firefox115", "safari16"] })).code.trim();
+const nestedFontCss = (await transform(fontFacesCss("../assets/fonts/"), { loader: "css", minify: true, target: ["chrome110", "firefox115", "safari16"] })).code.trim();
+const rootFontStyleTag = `<style>${rootFontCss}</style>`;
+const nestedFontStyleTag = `<style>${nestedFontCss}</style>`;
+const nestedFontHash = sha(nestedFontCss);
+
+const HOME_PRELOADS = preloadTags("assets/fonts/", [
+  "atkinson-hyperlegible-next-latin-wght-normal.woff2",
+  "literata-latin-wght-normal.woff2",
+  "literata-latin-wght-italic.woff2",
+]);
+const SUBPAGE_PRELOADS = preloadTags("../assets/fonts/", [
+  "atkinson-hyperlegible-next-latin-wght-normal.woff2",
+  "literata-latin-wght-normal.woff2",
+  "literata-latin-wght-italic.woff2",
+]);
+// Preload all 8 subsets on /read/ so pasting italic or extended-Latin text never triggers a post-load fetch.
+const READ_PRELOADS = preloadTags("../assets/fonts/", FONT_FILES.map((f) => f.file));
+
 // 1. Main page
-const indexRaw = readFileSync("index.html", "utf8").replace(/{{(\w+)}}/g, (_, key) => {
-  if (!/^[0-9.]+$/.test(String(values[key]))) throw Error(`Invalid site value: ${key}`);
-  return values[key];
-});
+const indexRaw = readFileSync("index.html", "utf8")
+  .replace(/{{(\w+)}}/g, (_, key) => {
+    if (!/^[0-9.]+$/.test(String(values[key]))) throw Error(`Invalid site value: ${key}`);
+    return values[key];
+  })
+  .replace("<style>", () => `${HOME_PRELOADS}\n${rootFontStyleTag}\n<style>`);
 const indexPinned = await pin(indexRaw);
-const siteStyleTag = indexPinned.out.match(/<style>.*?<\/style>/s)[0];
+const indexStyles = [...indexPinned.out.matchAll(/<style>.*?<\/style>/gs)].map((m) => m[0]);
+const siteStyleTag = indexStyles[1];
+const siteStyleHash = indexPinned.style[1];
 const themeCss = buildThemeOverrideCss(indexRaw);
 
-// 2. Evidence index (reuses main site stylesheet; no script, no fetches)
-const evidenceCsp = cspFor({ style: [indexPinned.style[0]], script: [], connectSrc: "'none'" });
-const evidenceHtml = evidencePage(reg, evidenceCsp.join("; "), siteStyleTag);
+// 2. Evidence index (reuses main site stylesheet + nested font stylesheet; no script, no fetches)
+const evidenceCsp = cspFor({ style: [nestedFontHash, siteStyleHash], script: [], connectSrc: "'none'" });
+const evidenceHtml = evidencePage(reg, evidenceCsp.join("; "), `${SUBPAGE_PRELOADS}\n${nestedFontStyleTag}\n${siteStyleTag}`);
 
 // 3. Report summary viewer (/view/): bundle browser-only decoder + DOM renderer (no zod, no HTML sinks)
 const viewBundle = await build({
@@ -157,7 +215,10 @@ const viewScript = viewBundle.outputFiles[0].text.trim();
 for (const re of COMMON_FORBIDDEN_SINKS) {
   if (re.test(viewScript)) throw Error(`Viewer bundle failed safety check: matched ${re}`);
 }
-const viewPinned = await pin(viewPage({ siteStyle: siteStyleTag, script: viewScript }), { connectSrc: "'none'" });
+const viewPinned = await pin(
+  viewPage({ fontHead: `${READ_PRELOADS}\n${nestedFontStyleTag}`, siteStyle: siteStyleTag, script: viewScript }),
+  { connectSrc: "'none'" },
+);
 
 // 4. Ephemeral Markdown & HTML reader (/read/): DOM-free parse + allowlist DOM builder, zero network/storage
 const readBundle = await build({
@@ -172,11 +233,14 @@ const readScript = readBundle.outputFiles[0].text.trim();
 for (const re of READER_FORBIDDEN_SINKS) {
   if (re.test(readScript)) throw Error(`Reader bundle failed safety check: matched ${re}`);
 }
-const readPinned = await pin(readPage({ siteStyle: siteStyleTag, themeCss, script: readScript }), { connectSrc: "'none'" });
+const readPinned = await pin(
+  readPage({ fontHead: `${READ_PRELOADS}\n${nestedFontStyleTag}`, siteStyle: siteStyleTag, themeCss, script: readScript }),
+  { connectSrc: "'none'" },
+);
 
 // Union of all page hashes for the single _headers CSP (Cloudflare comma-joins multiple matching rules,
 // which enforces BOTH policies simultaneously; one union header + per-page <meta> keeps each page tight).
-const unionStyle = [...new Set([...indexPinned.style, ...viewPinned.style, ...readPinned.style])];
+const unionStyle = [...new Set([...indexPinned.style, nestedFontHash, ...viewPinned.style, ...readPinned.style])];
 const unionScript = [...new Set([...indexPinned.script, ...viewPinned.script, ...readPinned.script])];
 const headerCsp = [...cspFor({ style: unionStyle, script: unionScript }), "frame-ancestors 'none'"].join("; ");
 
@@ -218,7 +282,17 @@ function emit(dir, base = "") {
   writeFileSync(`${root}/read/index.html`, readPinned.out);
   writeFileSync(`${dir}/_headers`, headersFor(base));
   cpSync("assets", `${root}/assets`, { recursive: true });
-  writeLicenses(root, ["entities", "htmlparser2", "marked"]);
+  mkdirSync(`${root}/assets/fonts`, { recursive: true });
+  for (const f of FONT_FILES) {
+    copyFileSync(`node_modules/${f.pkg}/files/${f.file}`, `${root}/assets/fonts/${f.file}`);
+  }
+  writeLicenses(root, [
+    "entities",
+    "htmlparser2",
+    "marked",
+    "@fontsource-variable/atkinson-hyperlegible-next",
+    "@fontsource-variable/literata",
+  ]);
   // Crawlers read robots.txt only at the origin root, so a copy under a sub-path would do nothing.
   if (!base) cpSync("robots.txt", `${root}/robots.txt`);
 }

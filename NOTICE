@@ -11,6 +11,8 @@ This product includes or depends on third-party software:
 - marked — MIT License — bundled in the workbench and website reader. Includes Markdown, Copyright (c) 2004 John Gruber — BSD-style licence.
 - htmlparser2 — MIT License — bundled in the website reader.
 - entities — BSD-2-Clause License — bundled in the website reader.
+- Atkinson Hyperlegible Next (@fontsource-variable/atkinson-hyperlegible-next) — SIL Open Font License 1.1 — self-hosted in the website.
+- Literata (@fontsource-variable/literata) — SIL Open Font License 1.1 — self-hosted in the website.
 - Playwright — Apache License 2.0 — runtime dependency of the CLI and MCP server (not bundled).
 - @modelcontextprotocol/sdk — MIT License — runtime dependency of the MCP server (not bundled).
 - axe-core — Mozilla Public License 2.0 — optional dependency of the CLI (cross-check) and used in tests; not bundled.

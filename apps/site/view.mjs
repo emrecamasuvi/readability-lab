@@ -67,7 +67,7 @@ const VIEW_CSS = `
 .report .upload-error:empty { display: none }
 `;
 
-export function viewPage({ siteStyle, script }) {
+export function viewPage({ fontHead = "", siteStyle, script }) {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -78,6 +78,7 @@ export function viewPage({ siteStyle, script }) {
 <meta name="robots" content="noindex">
 <title>Report viewer · Readability Lab</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%23111113'/%3E%3Cpath d='M5 9h5v22H5zm8 0h5v22h-5zm7 1 5-2 9 21-5 2z' fill='white'/%3E%3C/svg%3E">
+${fontHead}
 ${siteStyle}
 <style>${VIEW_CSS}</style>
 </head>

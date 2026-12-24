@@ -30,14 +30,16 @@ test.describe("ephemeral Markdown & HTML reader (/read/)", () => {
     await page.locator("header nav").getByRole("link", { name: "Read your text" }).click();
     await expect(page).toHaveURL(READ);
     await expect(page.locator("main.reader")).toHaveAttribute("data-state", "empty");
+    await page.evaluate(() => document.fonts.ready);
 
     const csp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute("content");
     expect(csp).toMatch(/require-trusted-types-for 'script'/);
     expect(csp).toMatch(/trusted-types 'none'/);
     expect(csp).toMatch(/connect-src 'none'/);
+    expect(csp).toMatch(/font-src 'self'/);
 
     page.on("request", (req) => {
-      if (!req.url().startsWith(READ)) extraRequests.push(req.url());
+      extraRequests.push(req.url());
     });
 
     await page.getByRole("button", { name: "Try a sample" }).click();
@@ -45,6 +47,22 @@ test.describe("ephemeral Markdown & HTML reader (/read/)", () => {
     await expect(page.locator("article.doc-prose h1")).toHaveText("Reading long text on a screen");
     await expect(page.locator("#reader-readout")).toContainText(/ch\/line/);
     await expect(page.locator("#reader-readout")).toContainText(/words/);
+
+    // Verify Atkinson body + Literata heading pairing and top-level Font switcher in Aa panel
+    expect(await page.locator("article.doc-prose").evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/Atkinson Hyperlegible Next/);
+    expect(await page.locator("article.doc-prose h1").evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/Literata/);
+    await page.getByRole("button", { name: /Aa, reading settings/ }).click();
+    await expect(page.getByRole("button", { name: "Atkinson", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Literata", exact: true }).click();
+    expect(await page.locator("article.doc-prose").evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/Literata/);
+    await page.getByRole("button", { name: "Atkinson", exact: true }).click();
+    await page.getByRole("button", { name: "Close settings" }).click();
+
+    // Pasting italic Turkish / Latin-Ext text must trigger zero post-load font requests
+    await page.getByRole("button", { name: "← Edit" }).click();
+    await page.locator("#reader-input").fill("# Başlık ve Özet\n\n*Türkçe eğik metin: ğüşiöç — ĞÜŞİÖÇ, Łuniewska 2022.*");
+    await page.getByRole("button", { name: "Read", exact: true }).click();
+    await expect(page.locator("article.doc-prose em")).toContainText("ğüşiöç");
 
     expect(problems).toEqual([]);
     expect(extraRequests).toEqual([]);
@@ -59,8 +77,9 @@ test.describe("ephemeral Markdown & HTML reader (/read/)", () => {
     page.on("pageerror", (e) => problems.push(String(e)));
 
     await page.goto(READ);
+    await page.evaluate(() => document.fonts.ready);
     page.on("request", (req) => {
-      if (!req.url().startsWith(READ)) externalReqs.push(req.url());
+      externalReqs.push(req.url());
     });
 
     const hostile = `<!doctype html>
@@ -113,12 +132,13 @@ test.describe("ephemeral Markdown & HTML reader (/read/)", () => {
     expect(persisted.cookies).toBe("");
     expect(persisted.url).toBe(READ);
 
+    expect(externalReqs).toEqual([]);
+
     await page.reload();
     await expect(page.locator("main.reader")).toHaveAttribute("data-state", "empty");
     await expect(page.locator("#reader-input")).toHaveValue("");
 
     expect(problems).toEqual([]);
-    expect(externalReqs).toEqual([]);
   });
 
   test("supports Escape, browser Back, Clear, and file drag-and-drop cleanly", async ({ page }) => {

@@ -96,9 +96,9 @@ const PRESETS = {
 type PresetId = keyof typeof PRESETS;
 
 const FONTS = {
-  serif: 'Charter, "Bitstream Charter", "Iowan Old Style", Georgia, Cambria, "Times New Roman", serif',
+  atkinson: '"Atkinson Hyperlegible Next Variable", "Atkinson Hyperlegible Next", "Atkinson Fallback", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+  literata: '"Literata Variable", Literata, "Literata Fallback", Georgia, Cambria, serif',
   sans: 'system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif',
-  humanist: '"Atkinson Hyperlegible", Verdana, "Trebuchet MS", "Segoe UI", sans-serif',
 } as const;
 type FontId = keyof typeof FONTS;
 
@@ -113,7 +113,7 @@ interface NumericSettings {
 type NumericKey = keyof NumericSettings;
 
 const NO_SPACING = { letter: 0, word: 0 };
-const settings: NumericSettings & { font: FontId } = { ...PRESETS.balanced, ...NO_SPACING, font: "serif" };
+const settings: NumericSettings & { font: FontId } = { ...PRESETS.balanced, ...NO_SPACING, font: "atkinson" };
 
 type Theme = "light dark" | "light" | "dark";
 
@@ -298,9 +298,12 @@ function startReader(main: HTMLElement): void {
 
   const presetGroup = toggleGroup<PresetId>("reader-presets", "Preset", [["balanced", "Balanced"], ["larger-text", "Larger Text"], ["compact", "Compact"]], applyPreset);
   const themeGroup = toggleGroup<Theme>("reader-theme", "Theme", [["light dark", "System"], ["light", "Light"], ["dark", "Dark"]], setTheme);
-  const fontGroup = toggleGroup<FontId>("reader-font", "Font", [["serif", "Book serif"], ["sans", "System sans"], ["humanist", "Humanist sans"]], (font) => {
+  const fontGroup = toggleGroup<FontId>("reader-font", "Font", [["atkinson", "Atkinson"], ["literata", "Literata"], ["sans", "System UI"]], (font) => {
     settings.font = font;
     applySettings();
+    void document.fonts?.ready.then(() => {
+      if (article.isConnected) keepPlace(calibrate);
+    });
   });
 
   interface Dial {
@@ -345,16 +348,16 @@ function startReader(main: HTMLElement): void {
     "section",
     { class: "reader-settings", id: "reader-settings", "aria-label": "Reading settings", hidden: true },
     presetGroup.el,
+    fontGroup.el,
     ...mainDials.map((d) => d.el),
     themeGroup.el,
     h(
       "details",
       null,
       h("summary", null, "More typography"),
-      fontGroup.el,
       ...moreDials.map((d) => d.el),
       button("Reset typography", () => {
-        settings.font = "serif";
+        settings.font = "atkinson";
         applyPreset("balanced");
       }),
     ),
@@ -740,5 +743,17 @@ function startReader(main: HTMLElement): void {
   addEventListener("pageshow", (e) => {
     if (e.persisted) boot();
   });
+  // Activate all self-hosted subsets upfront so pasting italic or extended-Latin text never triggers a post-load fetch.
+  if (document.fonts?.load) {
+    const sampleChars = "Aağüş";
+    void Promise.allSettled([
+      document.fonts.load('400 1em "Atkinson Hyperlegible Next Variable"', sampleChars),
+      document.fonts.load('italic 400 1em "Atkinson Hyperlegible Next Variable"', sampleChars),
+      document.fonts.load('400 1em "Literata Variable"', sampleChars),
+      document.fonts.load('italic 400 1em "Literata Variable"', sampleChars),
+    ]).then(() => {
+      if (article.isConnected) keepPlace(calibrate);
+    });
+  }
   boot();
 }

@@ -24,9 +24,10 @@
   --cite: #3550c8;
   --pencil: #b83a14;
   --pad: clamp(24px, 4vw, 56px);
-  --sign: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --bold-w: 650;
+  --sign: "Atkinson Hyperlegible Next Variable", "Atkinson Hyperlegible Next", "Atkinson Fallback", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --figure: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --book: "Iowan Old Style", Charter, "Bitstream Charter", Georgia, Cambria, serif;
+  --book: "Literata Variable", Literata, "Literata Fallback", Georgia, Cambria, serif;
   --mono: ui-monospace, "SF Mono", "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
   --ease: cubic-bezier(.22, 1, .36, 1);
   --wash: rgb(23 21 15 / .07);
@@ -46,6 +47,7 @@
     --pencil: #ff8a6b;
     --wash: rgb(241 235 223 / .09);
     --line: rgb(241 235 223 / .18);
+    --bold-w: 600;
   }
 }
 .chapter {
@@ -59,14 +61,15 @@
   --pencil: #ff8a6b;
   --wash: rgb(241 235 223 / .09);
   --line: rgb(241 235 223 / .2);
+  --bold-w: 600;
 }
 * { box-sizing: border-box }
 html { background: var(--page); scroll-padding-block: 12px }
-body { margin: 0 auto; max-width: 1720px; padding: 0 6px 6px; font: 400 clamp(1rem, 1.28vw, 1.125rem)/1.5 system-ui, sans-serif; color: var(--ink); overflow-wrap: anywhere }
+body { margin: 0 auto; max-width: 1720px; padding: 0 6px 6px; font: 400 clamp(1rem, 1.28vw, 1.125rem)/1.5 var(--sign); font-size-adjust: from-font; color: var(--ink); overflow-wrap: anywhere }
 :where(h1,h2,h3,p,figure,ol,ul,dl,dd) { margin: 0 }
 :where(main, section, header, footer, div, figure, a, button) { min-width: 0 }
 :where(h1,h2,h3) { font: 500 1em/1.04 var(--sign); letter-spacing: -.035em; text-wrap: balance }
-h1 { font-size: clamp(3.15rem, 6.53vw, 7.1rem); line-height: .99; letter-spacing: -.033em }
+h1 { font-size: clamp(3.15rem, 6.3vw, 7.1rem); line-height: .99; letter-spacing: -.033em }
 h2 { font-size: clamp(2.2rem, 4.05vw, 4.25rem); letter-spacing: -.03em }
 h3 { font-size: clamp(1.25rem, 1.8vw, 1.75rem); letter-spacing: -.025em; line-height: 1.2 }
 :is(h1,h2) { font-family: var(--book); font-weight: 400; letter-spacing: -.018em }
@@ -165,7 +168,7 @@ figcaption small { font: 13px var(--mono); color: var(--body); margin-right: 10p
 .intro p { align-self: center }
 .bench { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 33%); gap: var(--pad); align-items: start; padding-block: 36px; border-block: 1px solid var(--line) }
 .stage { padding-inline: 64px 30px }
-.column { position: relative; max-width: 30em; font: 18px/1.5 Georgia, serif }
+.column { position: relative; max-width: 30em; font: 18px/1.5 var(--sign) }
 .column p { max-width: none; color: var(--ink); text-wrap: wrap }
 .column p + p { margin-top: .75em }
 .gutter { position: absolute; left: -64px; top: 0; bottom: 0; width: 48px; pointer-events: none }

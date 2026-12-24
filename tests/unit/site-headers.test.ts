@@ -44,12 +44,14 @@ describe("site _headers and per-page CSP alignment", () => {
     const headerDirs = parseDirectives(headerCspLine);
     expect(headerDirs.get("require-trusted-types-for")?.has("'script'")).toBe(true);
     expect(headerDirs.get("trusted-types")?.has("'none'")).toBe(true);
+    expect(headerDirs.get("font-src")?.has("'self'")).toBe(true);
 
     for (const rel of ["index.html", "evidence/index.html", "view/index.html", "read/index.html"]) {
       const html = readFileSync(resolve(root, "apps/site/dist-deploy/readability", rel), "utf8");
       const metaMatch = /<meta http-equiv="Content-Security-Policy" content="([^"]+)">/.exec(html);
       expect(metaMatch, rel).toBeTruthy();
       const metaDirs = parseDirectives(metaMatch![1]!);
+      expect(metaDirs.get("font-src")?.has("'self'"), `${rel} meta font-src`).toBe(true);
 
       for (const m of html.matchAll(/<style>([\s\S]*?)<\/style>/g)) {
         const h = sha(m[1]!);
@@ -98,5 +100,9 @@ describe("site _headers and per-page CSP alignment", () => {
     ]) {
       expect(readScript).not.toMatch(forbidden);
     }
+
+    const licenses = readFileSync(resolve(root, "apps/site/dist-deploy/readability/THIRD-PARTY-LICENSES.txt"), "utf8");
+    expect(licenses).toContain("@fontsource-variable/atkinson-hyperlegible-next");
+    expect(licenses).toContain("@fontsource-variable/literata");
   });
 });
