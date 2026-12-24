@@ -6,6 +6,7 @@ import {
   type ShareFinding,
   type ShareSummaryV1,
 } from "../../packages/core/src/share.js";
+import { loadDeclaredFonts } from "./fonts.js";
 import { plural } from "../../packages/core/src/labels.js";
 import type { Report } from "../../packages/core/src/schemas/report.js";
 
@@ -666,16 +667,7 @@ async function renderFromHash(main: HTMLElement, focusHeading = false): Promise<
 
 const root = document.querySelector<HTMLElement>("main.report");
 if (root) {
-  // Activate all self-hosted subsets upfront so opening a local extended-Latin report never triggers a post-load fetch.
-  if (document.fonts?.load) {
-    const sampleChars = "Aağüş";
-    void Promise.allSettled([
-      document.fonts.load('400 1em "Atkinson Hyperlegible Next Variable"', sampleChars),
-      document.fonts.load('italic 400 1em "Atkinson Hyperlegible Next Variable"', sampleChars),
-      document.fonts.load('400 1em "Literata Variable"', sampleChars),
-      document.fonts.load('italic 400 1em "Literata Variable"', sampleChars),
-    ]);
-  }
+  void loadDeclaredFonts();
   void renderFromHash(root, false);
   addEventListener("hashchange", () => void renderFromHash(root, true));
 }

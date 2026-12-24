@@ -12,6 +12,7 @@ import {
   type FormatChoice,
   type ParsedDocument,
 } from "./read-parse.js";
+import { loadDeclaredFonts } from "./fonts.js";
 import { renderDocument } from "./read-render.js";
 import { SAMPLE_MARKDOWN } from "./read-sample.js";
 
@@ -87,7 +88,7 @@ function toggleGroup<T extends string>(id: string, label: string, options: reado
 
 /* ---------- Typography settings ---------- */
 
-// Mirrors PRESETS and FONT_STACKS in packages/core/src/presentation.ts, whose schema library is too heavy for this page.
+// Mirrors PRESETS in packages/core/src/presentation.ts, whose schema library is too heavy for this page.
 const PRESETS = {
   balanced: { size: 18, cpl: 65, lineHeight: 1.5, gap: 0.75 },
   "larger-text": { size: 20, cpl: 60, lineHeight: 1.6, gap: 0.75 },
@@ -743,17 +744,8 @@ function startReader(main: HTMLElement): void {
   addEventListener("pageshow", (e) => {
     if (e.persisted) boot();
   });
-  // Activate all self-hosted subsets upfront so pasting italic or extended-Latin text never triggers a post-load fetch.
-  if (document.fonts?.load) {
-    const sampleChars = "Aağüş";
-    void Promise.allSettled([
-      document.fonts.load('400 1em "Atkinson Hyperlegible Next Variable"', sampleChars),
-      document.fonts.load('italic 400 1em "Atkinson Hyperlegible Next Variable"', sampleChars),
-      document.fonts.load('400 1em "Literata Variable"', sampleChars),
-      document.fonts.load('italic 400 1em "Literata Variable"', sampleChars),
-    ]).then(() => {
-      if (article.isConnected) keepPlace(calibrate);
-    });
-  }
+  void loadDeclaredFonts().then(() => {
+    if (article.isConnected) keepPlace(calibrate);
+  });
   boot();
 }

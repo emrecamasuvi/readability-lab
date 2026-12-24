@@ -34,8 +34,8 @@ const FONT_FILES = [
   { pkg: "@fontsource-variable/literata", file: "literata-latin-ext-wght-italic.woff2", family: "Literata Variable", style: "italic", weight: "200 900", range: LATIN_EXT_RANGE },
 ];
 
-function fontFacesCss(prefix) {
-  const faces = FONT_FILES.map(
+function fontFacesCss(prefix, files = FONT_FILES) {
+  const faces = files.map(
     (f) => `@font-face{font-family:"${f.family}";font-style:${f.style};font-weight:${f.weight};font-display:swap;src:url("${prefix}${f.file}") format("woff2");unicode-range:${f.range}}`,
   );
   // Metric-matched local fallbacks reduce layout shift before webfont swap on browsers without font-size-adjust.
@@ -49,8 +49,13 @@ function fontFacesCss(prefix) {
 
 function preloadTags(prefix, files) {
   return files
-    .map((f) => `<link rel="preload" as="font" type="font/woff2" href="${prefix}${f}" crossorigin>`)
+    .map((f) => `<link rel="preload" as="font" type="font/woff2" href="${prefix}${f.file}" crossorigin>`)
     .join("\n");
+}
+
+/** Preloads and font styles for a page that shows private text: it declares only `files` and loads them all at once. */
+function privateFontHead(files) {
+  return `${preloadTags("../assets/fonts/", files)}\n<style>${fontFacesCss("../assets/fonts/", files)}</style>`;
 }
 
 function cspFor({ style, script, connectSrc = "'self'" }) {
@@ -172,18 +177,10 @@ const rootFontStyleTag = `<style>${rootFontCss}</style>`;
 const nestedFontStyleTag = `<style>${nestedFontCss}</style>`;
 const nestedFontHash = sha(nestedFontCss);
 
-const HOME_PRELOADS = preloadTags("assets/fonts/", [
-  "atkinson-hyperlegible-next-latin-wght-normal.woff2",
-  "literata-latin-wght-normal.woff2",
-  "literata-latin-wght-italic.woff2",
-]);
-const SUBPAGE_PRELOADS = preloadTags("../assets/fonts/", [
-  "atkinson-hyperlegible-next-latin-wght-normal.woff2",
-  "literata-latin-wght-normal.woff2",
-  "literata-latin-wght-italic.woff2",
-]);
-// Preload all 8 subsets on /read/ so pasting italic or extended-Latin text never triggers a post-load fetch.
-const READ_PRELOADS = preloadTags("../assets/fonts/", FONT_FILES.map((f) => f.file));
+// Faces visible on first paint of the static pages; the browser fetches the others only if text needs them.
+const FIRST_PAINT_FACES = FONT_FILES.filter((f) => f.file.includes("-latin-wght-") && !(f.style === "italic" && f.file.startsWith("atkinson")));
+// /view/ sets only its own fixed heading text in italics; report text is always upright.
+const VIEW_FACES = FONT_FILES.filter((f) => f.style === "normal" || FIRST_PAINT_FACES.includes(f));
 
 // 1. Main page
 const indexRaw = readFileSync("index.html", "utf8")
@@ -191,7 +188,7 @@ const indexRaw = readFileSync("index.html", "utf8")
     if (!/^[0-9.]+$/.test(String(values[key]))) throw Error(`Invalid site value: ${key}`);
     return values[key];
   })
-  .replace("<style>", () => `${HOME_PRELOADS}\n${rootFontStyleTag}\n<style>`);
+  .replace("<style>", () => `${preloadTags("assets/fonts/", FIRST_PAINT_FACES)}\n${rootFontStyleTag}\n<style>`);
 const indexPinned = await pin(indexRaw);
 const indexStyles = [...indexPinned.out.matchAll(/<style>.*?<\/style>/gs)].map((m) => m[0]);
 const siteStyleTag = indexStyles[1];
@@ -200,7 +197,7 @@ const themeCss = buildThemeOverrideCss(indexRaw);
 
 // 2. Evidence index (reuses main site stylesheet + nested font stylesheet; no script, no fetches)
 const evidenceCsp = cspFor({ style: [nestedFontHash, siteStyleHash], script: [], connectSrc: "'none'" });
-const evidenceHtml = evidencePage(reg, evidenceCsp.join("; "), `${SUBPAGE_PRELOADS}\n${nestedFontStyleTag}\n${siteStyleTag}`);
+const evidenceHtml = evidencePage(reg, evidenceCsp.join("; "), `${preloadTags("../assets/fonts/", FIRST_PAINT_FACES)}\n${nestedFontStyleTag}\n${siteStyleTag}`);
 
 // 3. Report summary viewer (/view/): bundle browser-only decoder + DOM renderer (no zod, no HTML sinks)
 const viewBundle = await build({
@@ -216,7 +213,7 @@ for (const re of COMMON_FORBIDDEN_SINKS) {
   if (re.test(viewScript)) throw Error(`Viewer bundle failed safety check: matched ${re}`);
 }
 const viewPinned = await pin(
-  viewPage({ fontHead: `${READ_PRELOADS}\n${nestedFontStyleTag}`, siteStyle: siteStyleTag, script: viewScript }),
+  viewPage({ fontHead: privateFontHead(VIEW_FACES), siteStyle: siteStyleTag, script: viewScript }),
   { connectSrc: "'none'" },
 );
 
@@ -234,7 +231,7 @@ for (const re of READER_FORBIDDEN_SINKS) {
   if (re.test(readScript)) throw Error(`Reader bundle failed safety check: matched ${re}`);
 }
 const readPinned = await pin(
-  readPage({ fontHead: `${READ_PRELOADS}\n${nestedFontStyleTag}`, siteStyle: siteStyleTag, themeCss, script: readScript }),
+  readPage({ fontHead: privateFontHead(FONT_FILES), siteStyle: siteStyleTag, themeCss, script: readScript }),
   { connectSrc: "'none'" },
 );
 

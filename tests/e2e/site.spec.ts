@@ -10,6 +10,20 @@ import { buildReport, buildShareSummary, encodeReportShare, encodeShareSummary, 
 const SITE = "http://localhost:4330/";
 const VIEW = `${SITE}view/`;
 
+test("/view/ loads only the font files its text can use", async ({ page }) => {
+  const fonts: string[] = [];
+  page.on("request", (req) => { if (req.url().endsWith(".woff2")) fonts.push(req.url().split("/").pop()!); });
+  await page.goto(VIEW);
+  await page.evaluate(() => document.fonts.ready);
+  expect([...new Set(fonts)].sort()).toEqual([
+    "atkinson-hyperlegible-next-latin-ext-wght-normal.woff2",
+    "atkinson-hyperlegible-next-latin-wght-normal.woff2",
+    "literata-latin-ext-wght-normal.woff2",
+    "literata-latin-wght-italic.woff2",
+    "literata-latin-wght-normal.woff2",
+  ]);
+});
+
 test("runs under its strict CSP and Trusted Types without violations", async ({ page }) => {
   const problems: string[] = [];
   page.on("console", (m) => { if (m.type() === "error" || /Content Security Policy|TrustedHTML|Trusted Type/i.test(m.text())) problems.push(m.text()); });
