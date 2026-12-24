@@ -45,7 +45,7 @@ describe("site _headers and per-page CSP alignment", () => {
     expect(headerDirs.get("require-trusted-types-for")?.has("'script'")).toBe(true);
     expect(headerDirs.get("trusted-types")?.has("'none'")).toBe(true);
 
-    for (const rel of ["index.html", "evidence/index.html", "view/index.html"]) {
+    for (const rel of ["index.html", "evidence/index.html", "view/index.html", "read/index.html"]) {
       const html = readFileSync(resolve(root, "apps/site/dist-deploy/readability", rel), "utf8");
       const metaMatch = /<meta http-equiv="Content-Security-Policy" content="([^"]+)">/.exec(html);
       expect(metaMatch, rel).toBeTruthy();
@@ -70,6 +70,33 @@ describe("site _headers and per-page CSP alignment", () => {
     expect(viewScript.length).toBeGreaterThan(100);
     for (const forbidden of [/\bzod\b/, /\binnerHTML\b/, /\bouterHTML\b/, /\binsertAdjacentHTML\b/, /\bdocument\.write\b/, /\bsrcdoc\b/]) {
       expect(viewScript).not.toMatch(forbidden);
+    }
+
+    const readHtml = readFileSync(resolve(root, "apps/site/dist-deploy/readability/read/index.html"), "utf8");
+    const readCsp = /<meta http-equiv="Content-Security-Policy" content="([^"]+)">/.exec(readHtml)?.[1] ?? "";
+    expect(parseDirectives(readCsp).get("connect-src")?.has("'none'")).toBe(true);
+    const readScript = readHtml.match(/<script>([\s\S]*?)<\/script>/)?.[1] ?? "";
+    expect(readScript.length).toBeGreaterThan(100);
+    for (const forbidden of [
+      /\bzod\b/,
+      /\binnerHTML\b/,
+      /\bouterHTML\b/,
+      /\binsertAdjacentHTML\b/,
+      /\bdocument\.write\b/,
+      /\bsrcdoc\b/,
+      /\bDOMParser\b/,
+      /\bparseHTMLUnsafe\b/,
+      /\bsetHTMLUnsafe\b/,
+      /\bcreateContextualFragment\b/,
+      /\bfetch\s*\(/,
+      /\bXMLHttpRequest\b/,
+      /\bsendBeacon\b/,
+      /\blocalStorage\b/,
+      /\bsessionStorage\b/,
+      /\bindexedDB\b/,
+      /\bdocument\.cookie\b/,
+    ]) {
+      expect(readScript).not.toMatch(forbidden);
     }
   });
 });

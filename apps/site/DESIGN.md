@@ -17,6 +17,8 @@ Someone arriving with a question should be able to find a study, understand its 
 
 The evidence index works without JavaScript. Topic links lead to compact lists. Each claim retains its stable URL. The title, scope and limitations come before the disclosure containing study details and citations. Related findings appear by title outside the disclosure. Each record links back to its topic, the index and the home page.
 
+The ephemeral reader (`/read/`) lets visitors paste or drop Markdown or HTML and read it in a clean column using the site's light and dark themes. Everything is parsed into a strict allowlist DOM locally with `connect-src 'none'`, zero persistence (reload or close clears the tab), and live line-length measurement with optional typography and theme controls.
+
 ## Identity
 
 Each section label pairs a folio with an editing mark.

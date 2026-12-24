@@ -8,7 +8,9 @@ This product includes or depends on third-party software:
   Its build embeds regenerator-runtime, Copyright (c) 2014-present Facebook, Inc. — MIT License.
 - Zod — MIT License — bundled in core-based builds.
 - Preact — MIT License — bundled in the workbench.
-- marked — MIT License — bundled in the workbench. Includes Markdown, Copyright (c) 2004 John Gruber — BSD-style licence.
+- marked — MIT License — bundled in the workbench and website reader. Includes Markdown, Copyright (c) 2004 John Gruber — BSD-style licence.
+- htmlparser2 — MIT License — bundled in the website reader.
+- entities — BSD-2-Clause License — bundled in the website reader.
 - Playwright — Apache License 2.0 — runtime dependency of the CLI and MCP server (not bundled).
 - @modelcontextprotocol/sdk — MIT License — runtime dependency of the MCP server (not bundled).
 - axe-core — Mozilla Public License 2.0 — optional dependency of the CLI (cross-check) and used in tests; not bundled.
