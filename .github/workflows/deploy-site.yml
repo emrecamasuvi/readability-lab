@@ -52,7 +52,11 @@ jobs:
           version=$(sed -n 's/^Worker Version ID: *//p' upload.log)
           test -n "$version"
           pnpm exec wrangler versions deploy "$version@100%" --yes --message "${GITHUB_SHA::12}"
-      - name: Check the live page and an asset
+      # A new version takes up to a minute to reach every edge, so 404s are retried too.
+      - name: Check the live pages, an image and the fonts
         run: |
-          curl --fail --silent --show-error --max-time 15 --retry 5 --retry-delay 5 https://camasuvi.net/readability/ | grep -q "<title>Readability Lab"
-          curl --fail --silent --show-error --max-time 15 --retry 5 --retry-delay 5 --output /dev/null https://camasuvi.net/readability/assets/tip-after-640.webp
+          get() { curl --fail --silent --show-error --max-time 15 --retry 10 --retry-delay 6 --retry-all-errors "https://camasuvi.net/readability/$1"; }
+          home=$(get "")
+          grep -q "<title>Readability Lab" <<< "$home"
+          for path in evidence/ view/ read/ assets/tip-after-640.webp; do get "$path" > /dev/null; done
+          for font in apps/site/dist-deploy/readability/assets/fonts/*.woff2; do get "assets/fonts/${font##*/}" > /dev/null; done
