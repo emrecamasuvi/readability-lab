@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@mozilla/readability": "^0.6.0",
-    "dompurify": "^3.4.17"
+    "dompurify": "^3.5.0"
   },
   "devDependencies": {
     "@camasuvi/readability-lab-core": "workspace:*",
